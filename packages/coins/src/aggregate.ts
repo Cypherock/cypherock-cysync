@@ -1,4 +1,5 @@
 import { btcCoinList, BtcId } from './btc';
+import { cardanoCoinList, CardanoId } from './cardano';
 import { cantonCoinList, CantonId, ICantonToken } from './canton';
 import { evmCoinList, EvmId, IEvmErc20Token } from './evm';
 import { icpCoinList, IcpId, IIcpIcrcToken } from './icp';
@@ -21,7 +22,8 @@ export const coinList: Record<
   | IcpId
   | StellarId
   | SiaId
-  | CantonId,
+  | CantonId
+  | CardanoId,
   ICoinInfo
 > = {
   ...btcCoinList,
@@ -35,6 +37,7 @@ export const coinList: Record<
   ...stellarCoinList,
   ...siaCoinList,
   ...cantonCoinList,
+  ...cardanoCoinList,
 };
 
 export type CoinTypes =
@@ -47,7 +50,8 @@ export type CoinTypes =
   | IcpId
   | StellarId
   | SiaId
-  | CantonId;
+  | CantonId
+  | CardanoId;
 export type TokenTypes =
   | IEvmErc20Token
   | ITronTrc20Token
