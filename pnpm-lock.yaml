@@ -7,6 +7,7 @@ settings:
 overrides:
   write-file-atomic: 5.0.1
   signal-exit: 4.1.0
+  '@cypherock/sdk-app-cardano': link:./submodules/sdk/packages/app-cardano
 
 patchedDependencies:
   '@solana/web3.js@1.87.6':
@@ -101,6 +102,9 @@ importers:
       '@cypherock/coin-support-btc':
         specifier: workspace:^
         version: link:../../packages/coin-support-btc
+      '@cypherock/coin-support-cardano':
+        specifier: workspace:^
+        version: link:../../packages/coin-support-cardano
       '@cypherock/coin-support-evm':
         specifier: workspace:^
         version: link:../../packages/coin-support-evm
@@ -691,6 +695,9 @@ importers:
       '@cypherock/coin-support-canton':
         specifier: workspace:^
         version: link:../coin-support-canton
+      '@cypherock/coin-support-cardano':
+        specifier: workspace:^
+        version: link:../coin-support-cardano
       '@cypherock/coin-support-evm':
         specifier: workspace:^
         version: link:../coin-support-evm
@@ -943,6 +950,97 @@ importers:
       '@stryker-mutator/typescript-checker':
         specifier: ^7.0.2
         version: 7.0.2(@stryker-mutator/core@7.0.2)(typescript@4.9.5)
+      '@types/jest':
+        specifier: ^29.5.2
+        version: 29.5.2
+      '@types/lodash':
+        specifier: ^4.14.195
+        version: 4.14.195
+      '@types/node':
+        specifier: 18.15.11
+        version: 18.15.11
+      eslint:
+        specifier: ^8.43.0
+        version: 8.43.0
+      jest:
+        specifier: ^29.5.0
+        version: 29.5.0(@types/node@18.15.11)(ts-node@10.9.1)
+      lint-staged:
+        specifier: ^13.2.2
+        version: 13.2.2
+      prettier:
+        specifier: ^2.8.8
+        version: 2.8.8
+      rimraf:
+        specifier: ^5.0.1
+        version: 5.0.1
+      ts-jest:
+        specifier: ^29.1.0
+        version: 29.1.0(@babel/core@7.28.0)(esbuild@0.18.20)(jest@29.5.0)(typescript@4.9.5)
+      typescript:
+        specifier: ^4.9.5
+        version: 4.9.5
+
+  packages/coin-support-cardano:
+    dependencies:
+      '@cypherock/coin-support-interfaces':
+        specifier: workspace:^
+        version: link:../coin-support-interfaces
+      '@cypherock/coin-support-utils':
+        specifier: workspace:^
+        version: link:../coin-support-utils
+      '@cypherock/coins':
+        specifier: workspace:^
+        version: link:../coins
+      '@cypherock/cysync-interfaces':
+        specifier: workspace:^
+        version: link:../interfaces
+      '@cypherock/cysync-utils':
+        specifier: workspace:^
+        version: link:../utils
+      '@cypherock/db-interfaces':
+        specifier: workspace:^
+        version: link:../db-interfaces
+      '@cypherock/sdk-app-cardano':
+        specifier: link:../../submodules/sdk/packages/app-cardano
+        version: link:../../submodules/sdk/packages/app-cardano
+      '@cypherock/sdk-interfaces':
+        specifier: ^0.0.16
+        version: 0.0.16
+      '@cypherock/sdk-utils':
+        specifier: ^0.0.21
+        version: 0.0.21
+      '@noble/curves':
+        specifier: ^1.9.2
+        version: 1.9.2
+      '@noble/hashes':
+        specifier: ^1.8.0
+        version: 1.8.0
+      bech32:
+        specifier: ^2.0.0
+        version: 2.0.0
+      lodash:
+        specifier: ^4.17.21
+        version: 4.17.21
+      rxjs:
+        specifier: ^7.8.1
+        version: 7.8.1
+    devDependencies:
+      '@cypherock/eslint-config':
+        specifier: workspace:^
+        version: link:../util-eslint-config
+      '@cypherock/jest-config':
+        specifier: workspace:^
+        version: link:../util-jest-config
+      '@cypherock/prettier-config':
+        specifier: workspace:^
+        version: link:../util-prettier-config
+      '@cypherock/tsconfig':
+        specifier: workspace:^
+        version: link:../util-tsconfig
+      '@jest/globals':
+        specifier: ^29.5.0
+        version: 29.5.0
       '@types/jest':
         specifier: ^29.5.2
         version: 29.5.2
@@ -20541,6 +20639,7 @@ packages:
   /image-size@0.5.5:
     resolution: {integrity: sha512-6TDAlDPZxUFCv+fuOkIoXT/V/f3Qbq8e37p+YOiYrUv3v9cc3/6x78VdfPgFVaB9dZYeLUfKgHRebpkm/oP2VQ==}
     engines: {node: '>=0.10.0'}
+    deprecated: Please migrate to image-size@2.x
     hasBin: true
     requiresBuild: true
     dev: true
