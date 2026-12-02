@@ -1,22 +1,29 @@
+// set to 'testnet' for development, the X1 firmware and the sdk app must be
+// built for the same network
+const network = 'mainnet' as 'mainnet' | 'testnet';
+const isTestnet = network === 'testnet';
+
+const abbr = isTestnet ? 'tADA' : 'ADA';
+
 export default [
   {
-    id: 'cardano-testnet',
-    abbr: 'tADA',
-    name: 'Cardano Testnet',
-    isTest: true,
+    id: 'cardano',
+    abbr,
+    name: isTestnet ? 'Cardano Testnet' : 'Cardano',
+    isTest: isTestnet,
     // test ADA has no market value
-    isZeroPriceCoin: true,
+    isZeroPriceCoin: isTestnet,
     isUnderDevelopment: true,
     coinGeckoId: 'cardano',
     coinIndex: '80000717', // SLIP-0044 index for Cardano (1815')
-    feesUnit: 'tADA',
+    feesUnit: abbr,
     color: '#0033AD',
     family: 'cardano',
-    network: 'testnet',
+    network,
     units: [
       {
         name: 'ada',
-        abbr: 'tADA',
+        abbr,
         magnitude: 6,
       },
       {

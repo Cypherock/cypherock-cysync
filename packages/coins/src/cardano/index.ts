@@ -12,7 +12,7 @@ export interface ICardanoCoinInfo extends ICoinInfo {
 }
 
 export const CardanoIdMap = {
-  cardanoTestnet: 'cardano-testnet',
+  cardano: 'cardano',
 } as const;
 
 export type CardanoId = (typeof CardanoIdMap)[keyof typeof CardanoIdMap];
