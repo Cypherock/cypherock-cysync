@@ -1,5 +1,24 @@
 # @cypherock/cysync-cli
 
+## 0.2.18
+
+### Patch Changes
+
+- Updated dependencies [[`e2b74d76`](https://github.com/Cypherock/cypherock-cysync/commit/e2b74d7698bae519322e3b53c1b0fc5e857253f9)]:
+  - @cypherock/coins@0.7.1
+  - @cypherock/coin-support@0.2.17
+  - @cypherock/coin-support-btc@0.0.35
+  - @cypherock/coin-support-evm@0.1.12
+  - @cypherock/coin-support-icp@1.0.17
+  - @cypherock/coin-support-near@0.0.33
+  - @cypherock/coin-support-sia@2.0.8
+  - @cypherock/coin-support-solana@0.3.1
+  - @cypherock/coin-support-starknet@1.0.20
+  - @cypherock/coin-support-stellar@1.0.14
+  - @cypherock/coin-support-utils@0.2.2
+  - @cypherock/coin-support-xrp@1.1.21
+  - @cypherock/cysync-core-services@0.3.10
+
 ## 0.2.18-pre.0
 
 ### Patch Changes
