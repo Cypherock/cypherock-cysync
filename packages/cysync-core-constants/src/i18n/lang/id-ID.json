@@ -219,17 +219,20 @@
         "accountIdPrefix": "ID Akun untuk ",
         "principalIdPrefix": "ID Utama untuk ",
         "partyIdPrefix": "ID Partai untuk ",
+        "stakeAddressPrefix": "Alamat stake untuk ",
         "suffix": "di ${walletName}"
       },
       "addressLabel": "Alamat",
       "accountIdLabel": "ID Akun",
       "principalIdLabel": "ID Utama",
       "partyIdLabel": "ID Partai",
+      "stakeAddressLabel": "Alamat Stake",
       "actions": {
         "verify": "Verifikasi apakah alamat pada -=DEVICE_NAME=- sesuai dengan alamat yang ditampilkan di atas",
         "verifyAccountId": "Verifikasi ID Akun di -=DEVICE_NAME=- cocok persis dengan ID Akun yang ditampilkan di atas",
         "verifyPrincipalId": "Verifikasi ID Principal di -=DEVICE_NAME=- cocok persis dengan ID Principal yang ditampilkan di atas",
-        "verifyPartyId": "Verifikasi ID Partai di -=DEVICE_NAME=- cocok persis dengan ID Partai yang ditampilkan di atas"
+        "verifyPartyId": "Verifikasi ID Partai di -=DEVICE_NAME=- cocok persis dengan ID Partai yang ditampilkan di atas",
+        "verifyStakeAddress": "Verifikasi alamat stake di -=DEVICE_NAME=- cocok persis dengan alamat stake yang ditampilkan di atas"
       },
       "messageBox": {
         "warning": "Alamat Penerimaan ini TIDAK DIVERIFIKASI oleh perangkat. Gunakan dengan risiko Anda sendiri",
@@ -368,7 +371,8 @@
         "zeroAmount": "Jumlah tidak boleh nol",
         "notOverDustThreshold": "Jumlah lebih rendah dari batas dust",
         "amountBelowReserveBalance": "Alamat penerima tidak aktif. Kirim setidaknya ${amount} ${unit} untuk mengaktifkannya.",
-        "balanceBelowReserveBalance": "Saldo tidak dapat turun di bawah ${amount} ${unit}"
+        "balanceBelowReserveBalance": "Saldo tidak dapat turun di bawah ${amount} ${unit}",
+        "amountBelowMinUtxo": "Jumlah minimal ${amount} ${unit}"
       },
       "fees": {
         "title": "Biaya",

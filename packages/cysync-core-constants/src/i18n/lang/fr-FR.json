@@ -288,17 +288,20 @@
         "accountIdPrefix": "ID de compte pour ",
         "principalIdPrefix": "ID principal pour ",
         "partyIdPrefix": "ID de la partie pour ",
+        "stakeAddressPrefix": "Adresse de staking pour ",
         "suffix": "dans ${walletName}"
       },
       "addressLabel": "Adresse",
       "accountIdLabel": "ID de compte",
       "principalIdLabel": "ID principal",
       "partyIdLabel": "ID de la partie",
+      "stakeAddressLabel": "Adresse de staking",
       "actions": {
         "verify": "Vérifiez que l'adresse sur -=DEVICE_NAME=- correspond exactement à l'adresse affichée ci-dessus",
         "verifyAccountId": "Vérifiez que l'ID de compte sur -=DEVICE_NAME=- correspond exactement à l'ID de compte affiché ci-dessus",
         "verifyPrincipalId": "Vérifiez que l'ID principal sur -=DEVICE_NAME=- correspond exactement à l'ID principal affiché ci-dessus",
-        "verifyPartyId": "Vérifiez que l'ID de la partie sur -=DEVICE_NAME=- correspond exactement à l'ID de la partie affiché ci-dessus"
+        "verifyPartyId": "Vérifiez que l'ID de la partie sur -=DEVICE_NAME=- correspond exactement à l'ID de la partie affiché ci-dessus",
+        "verifyStakeAddress": "Vérifiez que l'adresse de staking sur -=DEVICE_NAME=- correspond exactement à l'adresse de staking affichée ci-dessus"
       },
       "messageBox": {
         "warning": "Cette adresse de réception n'a PAS ÉTÉ VÉRIFIÉE par l'appareil. Utilisez-la à vos propres risques",
@@ -836,7 +839,8 @@
         "zeroAmount": "Le montant ne peut pas être zéro",
         "notOverDustThreshold": "Le montant est inférieur à la dust limit",
         "amountBelowReserveBalance": "L'adresse du destinataire est inactive. Envoyez au moins ${amount} ${unit} pour l'activer.",
-        "balanceBelowReserveBalance": "Le solde ne peut pas descendre en dessous de ${amount} ${unit}"
+        "balanceBelowReserveBalance": "Le solde ne peut pas descendre en dessous de ${amount} ${unit}",
+        "amountBelowMinUtxo": "Le montant doit être d'au moins ${amount} ${unit}"
       },
       "fees": {
         "title": "Frais",
