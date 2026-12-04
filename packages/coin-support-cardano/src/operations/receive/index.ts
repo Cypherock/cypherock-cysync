@@ -1,7 +1,4 @@
-import {
-  IReceiveEvent,
-  ReceiveDeviceEvent,
-} from '@cypherock/coin-support-interfaces';
+import { IReceiveEvent } from '@cypherock/coin-support-interfaces';
 import {
   makeReceiveObservable,
   IGenerateReceiveAddressParams,
@@ -14,6 +11,7 @@ import { hexToUint8Array } from '@cypherock/sdk-utils';
 import { Observable } from 'rxjs';
 
 import {
+  CardanoReceiveDeviceEvent,
   ICardanoReceiveEvent,
   ICardanoReceiveParams,
   receiveEventMap,
@@ -39,7 +37,8 @@ const getReceiveAddressFromDevice = async (
 ): Promise<string> => {
   const { app, derivationPath, walletId, observer } = params;
 
-  const events: Record<ReceiveDeviceEvent, boolean | undefined> = {} as any;
+  const events: Record<CardanoReceiveDeviceEvent, boolean | undefined> =
+    {} as any;
 
   // The device shows the stake address, then the payment (base) address.
   // A mismatch with the account address means the firmware / SDK were built
