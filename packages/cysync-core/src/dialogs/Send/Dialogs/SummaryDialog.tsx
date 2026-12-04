@@ -42,14 +42,25 @@ import {
 import { useSendDialog } from '../context';
 import { useLabelSuffix } from '../hooks';
 
-// Sia has address length of 76, so needs to be displayed in 2 lines
-const formatAddressSia = (address: string): string => {
-  const midPoint = Math.ceil(address.length / 2);
-  const line1 = address.slice(0, midPoint);
-  const line2 = address.slice(midPoint);
+// Sia (76 chars) and Cardano base addresses (103+ chars) don't fit on one
+// line, so split them into equal lines of at most 40 chars
+const MAX_ADDRESS_LINE_LENGTH = 40;
+const formatLongAddress = (address: string): string => {
+  const lineCount = Math.ceil(address.length / MAX_ADDRESS_LINE_LENGTH);
+  const lineLength = Math.ceil(address.length / lineCount);
 
-  return `${line1}\n${line2}`;
+  const lines: string[] = [];
+  for (let i = 0; i < address.length; i += lineLength) {
+    lines.push(address.slice(i, i + lineLength));
+  }
+
+  return lines.join('\n');
 };
+
+const familiesWithLongAddress: string[] = [
+  coinFamiliesMap.sia,
+  coinFamiliesMap.cardano,
+];
 
 export const SummaryDialog: React.FC = () => {
   const {
@@ -93,10 +104,11 @@ export const SummaryDialog: React.FC = () => {
           id: `toDetail-address-${output.address}`,
           leftIcon: <QrCode width="11px" height="20px" />,
           leftText: displayText.to,
-          rightText:
-            selectedAccount?.familyId === 'sia'
-              ? formatAddressSia(output.address)
-              : output.address,
+          rightText: familiesWithLongAddress.includes(
+            selectedAccount?.familyId ?? '',
+          )
+            ? formatLongAddress(output.address)
+            : output.address,
         },
         {
           id: `toDetail-amount-${output.address}`,

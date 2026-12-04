@@ -249,6 +249,7 @@ export const FeeSection: React.FC<FeeSectionProps> = ({
     stellar: getStellarProps,
     sia: getSiaProps,
     canton: () => ({}),
+    cardano: () => ({}),
   };
 
   const getFeeInputComponent = () => {

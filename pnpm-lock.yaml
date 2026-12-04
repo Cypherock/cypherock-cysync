@@ -2313,6 +2313,9 @@ importers:
       '@cypherock/coin-support-canton':
         specifier: workspace:^
         version: link:../coin-support-canton
+      '@cypherock/coin-support-cardano':
+        specifier: workspace:^
+        version: link:../coin-support-cardano
       '@cypherock/coin-support-evm':
         specifier: workspace:^
         version: link:../coin-support-evm

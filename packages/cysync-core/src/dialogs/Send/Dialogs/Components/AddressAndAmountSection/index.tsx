@@ -159,6 +159,18 @@ const CantonAddressAndAmount: React.FC<AnaProps> = ({
   </Container>
 );
 
+const CardanoAddressAndAmount: React.FC<AnaProps> = ({
+  disableInputs,
+  providerName,
+}) => (
+  <Container px={5} py="12px">
+    <SingleTransaction
+      disableInputs={disableInputs}
+      providerName={providerName}
+    />
+  </Container>
+);
+
 const defaultAnaProps = {
   disableInputs: undefined,
   providerName: undefined,
@@ -174,6 +186,7 @@ IcpAddressAndAmount.defaultProps = defaultAnaProps;
 StellarAddressAndAmount.defaultProps = defaultAnaProps;
 SiaAddressAndAmount.defaultProps = defaultAnaProps;
 CantonAddressAndAmount.defaultProps = defaultAnaProps;
+CardanoAddressAndAmount.defaultProps = defaultAnaProps;
 
 const anaInputMap: Record<CoinFamily, React.FC<any>> = {
   bitcoin: BitcoinAddressAndAmount,
@@ -187,6 +200,7 @@ const anaInputMap: Record<CoinFamily, React.FC<any>> = {
   stellar: StellarAddressAndAmount,
   sia: SiaAddressAndAmount,
   canton: CantonAddressAndAmount,
+  cardano: CardanoAddressAndAmount,
 };
 
 const getAnaComponent = (coinFamily: CoinFamily, props: AnaProps) => {

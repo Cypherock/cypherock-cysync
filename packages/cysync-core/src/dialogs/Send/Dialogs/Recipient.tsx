@@ -1,4 +1,5 @@
 import { IPreparedBtcTransaction } from '@cypherock/coin-support-btc';
+import { IPreparedCardanoTransaction } from '@cypherock/coin-support-cardano';
 import { IPreparedTransaction } from '@cypherock/coin-support-interfaces';
 import { IPreparedSiaTransaction } from '@cypherock/coin-support-sia';
 import { IPreparedSolanaTransaction } from '@cypherock/coin-support-solana';
@@ -121,6 +122,10 @@ export const Recipient: React.FC = () => {
       validation: IPreparedSolanaTransaction['validation'],
     ): boolean => !validation.isAmountBelowRentExempt;
 
+    const isCardanoValid = (
+      validation: IPreparedCardanoTransaction['validation'],
+    ): boolean => !(validation.amountBelowMinimum ?? []).some(Boolean);
+
     const isTransactionValid = (): boolean => {
       if (!transaction) return false;
 
@@ -134,7 +139,8 @@ export const Recipient: React.FC = () => {
         isXrpValid(v as IPreparedXrpTransaction['validation']) &&
         isStellarValid(v as IPreparedStellarTransaction['validation']) &&
         isSolanaValid(v as IPreparedSolanaTransaction['validation']) &&
-        isSiaValid(v as IPreparedSiaTransaction['validation'])
+        isSiaValid(v as IPreparedSiaTransaction['validation']) &&
+        isCardanoValid(v as IPreparedCardanoTransaction['validation'])
       );
     };
 
