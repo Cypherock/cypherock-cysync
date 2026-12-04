@@ -219,17 +219,20 @@
         "accountIdPrefix": "Kontokennung für ",
         "principalIdPrefix": "Principal-Kennung für ",
         "partyIdPrefix": "Party-Kennung für ",
+        "stakeAddressPrefix": "Stake-Adresse für ",
         "suffix": "in ${walletName}"
       },
       "addressLabel": "Adresse",
       "accountIdLabel": "Konto-ID",
       "principalIdLabel": "Haupt-ID",
       "partyIdLabel": "Party-ID",
+      "stakeAddressLabel": "Stake-Adresse",
       "actions": {
         "verify": "Überprüfen Sie, dass die Adresse auf dem -=DEVICE_NAME=- genau mit der oben angezeigten Adresse übereinstimmt",
         "verifyAccountId": "Überprüfen Sie, ob die Kontonummer auf der -=DEVICE_NAME=- genau mit der oben angezeigten Kontonummer übereinstimmt",
         "verifyPrincipalId": "Überprüfen Sie, ob die Haupt-ID auf der -=DEVICE_NAME=- genau mit der oben angezeigten Haupt-ID übereinstimmt",
-        "verifyPartyId": "Überprüfen Sie, ob die Party-Kennung auf der -=DEVICE_NAME=- genau mit der oben angezeigten Party-Kennung übereinstimmt"
+        "verifyPartyId": "Überprüfen Sie, ob die Party-Kennung auf der -=DEVICE_NAME=- genau mit der oben angezeigten Party-Kennung übereinstimmt",
+        "verifyStakeAddress": "Überprüfen Sie, ob die Stake-Adresse auf der -=DEVICE_NAME=- genau mit der oben angezeigten Stake-Adresse übereinstimmt"
       },
       "messageBox": {
         "warning": "Diese Empfangsadresse wurde NICHT vom Gerät VERIFIZIERT. Verwenden Sie sie auf eigenes Risiko",
@@ -368,7 +371,8 @@
         "zeroAmount": "Betrag darf nicht null sein",
         "notOverDustThreshold": "Betrag ist niedriger als dust limit",
         "amountBelowReserveBalance": "Die Empfängeradresse ist inaktiv. Senden Sie mindestens ${amount} ${unit}, um sie zu aktivieren.",
-        "balanceBelowReserveBalance": "Das Guthaben darf nicht unter ${amount} ${unit} fallen"
+        "balanceBelowReserveBalance": "Das Guthaben darf nicht unter ${amount} ${unit} fallen",
+        "amountBelowMinUtxo": "Der Betrag muss mindestens ${amount} ${unit} betragen"
       },
       "fees": {
         "title": "Gebühren",
