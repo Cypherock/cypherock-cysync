@@ -164,6 +164,88 @@ const HistoryRow: FC<{
 
 HistoryRow.defaultProps = { sub: undefined, blur: false };
 
+const HashRow: FC<{
+  label: string;
+  value: string;
+  display?: string;
+  blur?: boolean;
+  link?: string;
+  onCopy: () => void;
+}> = ({ label, value, display, blur, link, onCopy }) => (
+  <HistoryRow label={label} blur={blur}>
+    <Inline>
+      <code>{display ?? shorten(value)}</code>
+      <Clipboard variant="gold" content={value} size="sm" onCopy={onCopy} />
+      {link && (
+        <a href={link} target="_blank" rel="noreferrer">
+          <GoldExternalLink width={14} height={14} />
+        </a>
+      )}
+    </Inline>
+  </HistoryRow>
+);
+
+HashRow.defaultProps = { display: undefined, blur: false, link: undefined };
+
+const getRecipientSummary = ({
+  isDelivered,
+  isInProgress,
+  receivedAmount,
+  unit,
+  recipientValue,
+  text,
+}: {
+  isDelivered: boolean;
+  isInProgress: boolean;
+  receivedAmount: string;
+  unit: string;
+  recipientValue: string | undefined;
+  text: { notDelivered: string; estimateUntilDelivered: string };
+}) => {
+  if (!isDelivered && !isInProgress)
+    return {
+      recipientGot: '—',
+      recipientSub: text.notDelivered as string | undefined,
+    };
+
+  const shown = formatAmount(receivedAmount);
+  if (isDelivered)
+    return { recipientGot: `${shown} ${unit}`, recipientSub: recipientValue };
+
+  return {
+    recipientGot: `~${shown} ${unit}`,
+    recipientSub: [recipientValue, text.estimateUntilDelivered]
+      .filter(Boolean)
+      .join(' · ') as string | undefined,
+  };
+};
+
+const StatusNotes: FC<{
+  status: string;
+  view: string;
+  actionRequired?: boolean;
+  text: {
+    refundedNote: string;
+    failedNote: string;
+    unavailableNote: string;
+  };
+  actionRequiredText: string;
+}> = ({ status, view, actionRequired, text, actionRequiredText }) => {
+  const isUnavailable = status === 'unknown';
+  return (
+    <>
+      {status === 'refunded' && <Note>{text.refundedNote}</Note>}
+      {view === 'failed' && !isUnavailable && (
+        <Note $error>{text.failedNote}</Note>
+      )}
+      {actionRequired && <Note $error>{actionRequiredText}</Note>}
+      {isUnavailable && <Note>{text.unavailableNote}</Note>}
+    </>
+  );
+};
+
+StatusNotes.defaultProps = { actionRequired: false };
+
 export const PrivateSendHistoryDialog: FC<IPrivateSendHistoryDialogProps> = ({
   displayTransaction,
   lang,
@@ -216,19 +298,14 @@ export const PrivateSendHistoryDialog: FC<IPrivateSendHistoryDialogProps> = ({
     : order.expectedAmountOut;
   const recipientValue = getRecipientValue(receivedAmount);
 
-  let recipientGot = '—';
-  let recipientSub: string | undefined = text.notDelivered;
-  if (isDelivered || isInProgress) {
-    const shown = formatAmount(receivedAmount);
-    recipientGot = isDelivered ? `${shown} ${unit}` : `~${shown} ${unit}`;
-    if (isDelivered) {
-      recipientSub = recipientValue;
-    } else {
-      recipientSub = [recipientValue, text.estimateUntilDelivered]
-        .filter(Boolean)
-        .join(' · ');
-    }
-  }
+  const { recipientGot, recipientSub } = getRecipientSummary({
+    isDelivered,
+    isInProgress,
+    receivedAmount,
+    unit,
+    recipientValue,
+    text,
+  });
 
   return (
     <BlurOverlay>
@@ -290,72 +367,36 @@ export const PrivateSendHistoryDialog: FC<IPrivateSendHistoryDialogProps> = ({
               >
                 {displayTransaction.displayFee}
               </HistoryRow>
-              <HistoryRow label={text.depositTx} blur={isDiscreetMode}>
-                <Inline>
-                  <code>{shorten(displayTransaction.hash)}</code>
-                  <Clipboard
-                    variant="gold"
-                    content={displayTransaction.hash}
-                    size="sm"
-                    onCopy={onCopy}
-                  />
-                  {displayTransaction.explorerLink && (
-                    <a
-                      href={displayTransaction.explorerLink}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      <GoldExternalLink width={14} height={14} />
-                    </a>
-                  )}
-                </Inline>
-              </HistoryRow>
+              <HashRow
+                label={text.depositTx}
+                value={displayTransaction.hash}
+                blur={isDiscreetMode}
+                link={displayTransaction.explorerLink}
+                onCopy={onCopy}
+              />
               {isDelivered && order.payoutTxnHash && (
-                <HistoryRow label={text.payoutTx} blur={isDiscreetMode}>
-                  <Inline>
-                    <code>{shorten(order.payoutTxnHash)}</code>
-                    <Clipboard
-                      variant="gold"
-                      content={order.payoutTxnHash}
-                      size="sm"
-                      onCopy={onCopy}
-                    />
-                    {order.payoutUrl && (
-                      <a
-                        href={order.payoutUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        <GoldExternalLink width={14} height={14} />
-                      </a>
-                    )}
-                  </Inline>
-                </HistoryRow>
+                <HashRow
+                  label={text.payoutTx}
+                  value={order.payoutTxnHash}
+                  blur={isDiscreetMode}
+                  link={order.payoutUrl}
+                  onCopy={onCopy}
+                />
               )}
               {status === 'refunded' && order.refundTxnHash && (
-                <HistoryRow label={text.refundTx} blur={isDiscreetMode}>
-                  <Inline>
-                    <code>{shorten(order.refundTxnHash)}</code>
-                    <Clipboard
-                      variant="gold"
-                      content={order.refundTxnHash}
-                      size="sm"
-                      onCopy={onCopy}
-                    />
-                  </Inline>
-                </HistoryRow>
+                <HashRow
+                  label={text.refundTx}
+                  value={order.refundTxnHash}
+                  blur={isDiscreetMode}
+                  onCopy={onCopy}
+                />
               )}
-              <HistoryRow label={text.houdiniOrderId}>
-                <Inline>
-                  <code>{order.houdiniId}</code>
-                  <Clipboard
-                    variant="gold"
-                    content={order.houdiniId}
-                    size="sm"
-                    onCopy={onCopy}
-                  />
-                </Inline>
-              </HistoryRow>
+              <HashRow
+                label={text.houdiniOrderId}
+                value={order.houdiniId}
+                display={order.houdiniId}
+                onCopy={onCopy}
+              />
               {order.providerUrl && (
                 <HistoryRow label={text.houdiniOrder}>
                   <GoldLink
@@ -387,14 +428,13 @@ export const PrivateSendHistoryDialog: FC<IPrivateSendHistoryDialogProps> = ({
                 </Timeline>
               )}
 
-              {status === 'refunded' && <Note>{text.refundedNote}</Note>}
-              {view === 'failed' && !isUnavailable && (
-                <Note $error>{text.failedNote}</Note>
-              )}
-              {order.actionRequired && (
-                <Note $error>{confirmation.actionRequired}</Note>
-              )}
-              {isUnavailable && <Note>{text.unavailableNote}</Note>}
+              <StatusNotes
+                status={status}
+                view={view}
+                actionRequired={order.actionRequired}
+                text={text}
+                actionRequiredText={confirmation.actionRequired}
+              />
             </Content>
           </ScrollableContainer>
         </DialogBoxBody>

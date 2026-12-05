@@ -94,6 +94,53 @@ const isValidDepositTag = (familyId: string, tag: string): boolean => {
   return false;
 };
 
+const normalizeDepositTag = (
+  familyId: string,
+  raw: string | number | null | undefined,
+): string | undefined => {
+  const tag = raw === undefined || raw === null ? '' : `${raw}`;
+  if (tag === '') return '';
+  if (!isValidDepositTag(familyId, tag)) return undefined;
+  return familyId === 'xrp' ? String(Number(tag)) : tag;
+};
+
+const isSignedTransactionSafe = (params: {
+  toSign: IPreparedTransaction | undefined;
+  familyId: string;
+  depositAddress: string;
+  depositTag: string;
+  orderedAmount: string;
+}): boolean => {
+  const { toSign, familyId, depositAddress, depositTag, orderedAmount } =
+    params;
+  const signOutput = toSign?.userInputs.outputs[0];
+
+  const signAmount = new BigNumber(signOutput?.amount ?? 'NaN');
+  const ordered = new BigNumber(orderedAmount);
+  const isSameAmount =
+    !signAmount.isNaN() &&
+    !ordered.isNaN() &&
+    !signAmount.isLessThan(ordered) &&
+    !signAmount.isGreaterThan(ordered);
+  const isDepositOutput =
+    toSign?.userInputs.outputs.length === 1 &&
+    signOutput?.address === depositAddress;
+  const validation = toSign?.validation as
+    | {
+        outputs?: boolean[];
+        isInvalidDestinationTag?: boolean;
+        isInvalidMemo?: boolean;
+      }
+    | undefined;
+  const isDepositTagCorrect =
+    readOutputTag(familyId, signOutput) === depositTag &&
+    validation?.outputs?.[0] === true &&
+    !validation.isInvalidDestinationTag &&
+    !validation.isInvalidMemo;
+
+  return isSameAmount && isDepositOutput && isDepositTagCorrect;
+};
+
 export interface IUsePrivateSendParams {
   selectedAccount: IAccount | undefined;
   transaction: IPreparedTransaction | undefined;
@@ -493,6 +540,81 @@ export const usePrivateSend = ({
     setStep('idle');
   };
 
+  const getFailedError = () =>
+    createCustomError(
+      displayText.errors.failedTitle,
+      displayText.errors.failedDescription,
+    );
+
+  const handleVerificationFailure = async (error: any) => {
+    logger.error('Private send: verification failed', {
+      message: error?.message,
+      code: getPrivateSendErrorCode(error) ?? error?.code,
+    });
+    analyticsService.trackEvent(ANALYTICS_EVENTS.SEND_FAILED, {
+      error: error?.message || 'Unknown error',
+      step: 'private_send',
+    });
+
+    clearAttempt();
+    await closeDeviceFlow();
+
+    // Device/user errors keep their own message; server errors get ours
+    if (error?.response) {
+      // Known server reasons (no route, amount out of range, unsupported
+      // asset, invalid recipient) get their own text
+      const reason = mapEstimateError(error);
+      onError(
+        reason === 'generic'
+          ? getFailedError()
+          : createCustomError(
+              displayText.errors.failedTitle,
+              displayText.errors[reason],
+            ),
+      );
+    } else {
+      onError(error);
+    }
+  };
+
+  const attestRecipient = async (account: IAccount, recipient: string) => {
+    attestInputRef.current = {
+      appletId: getCoinSupport(account.familyId).getAppId(),
+      walletId: account.walletId,
+      chain: account.parentAssetId,
+      recipient,
+    };
+
+    const attested = await attest.run();
+    if (attested.error || !attested.result)
+      throw attested.error ?? new Error('Could not verify the recipient');
+    return attested.result;
+  };
+
+  const createOrder = async (
+    account: IAccount,
+    recipient: string,
+    amount: string,
+    attested: { signature: Uint8Array; serial: Uint8Array; index: number },
+  ) => {
+    const senderAddress = await getSenderAddress(account);
+    const response = await createPrivateSend({
+      currency: account.assetId,
+      amount: getAmountInDefaultUnit(account, amount),
+      senderAddress,
+      recipientAddress: recipient,
+      recipientAddressSignature: Buffer.from(attested.signature).toString(
+        'hex',
+      ),
+      deviceSerial: Buffer.from(attested.serial).toString('hex'),
+      index: attested.index,
+    });
+
+    if (response.status !== 200 || !response.data.success)
+      throw new Error('Private send order was not created');
+    return response.data;
+  };
+
   const runVerification = async () => {
     // Never start on top of an exchange flow that is still open on the device
     await closeDeviceFlow();
@@ -506,158 +628,60 @@ export const usePrivateSend = ({
 
     try {
       if (depositAddressesRef.current.has(recipient.toLowerCase()))
-        throw createCustomError(
-          displayText.errors.failedTitle,
-          displayText.errors.failedDescription,
-        );
+        throw getFailedError();
 
       setStep('verifying');
       setOrder(undefined);
       setFinalRecipient(recipient);
       flowOpenRef.current = true;
 
-      attestInputRef.current = {
-        appletId: getCoinSupport(account.familyId).getAppId(),
-        walletId: account.walletId,
-        chain: account.parentAssetId,
-        recipient,
-      };
-
-      const attested = await attest.run();
-      if (attested.error || !attested.result)
-        throw attested.error ?? new Error('Could not verify the recipient');
+      const attested = await attestRecipient(account, recipient);
 
       setStep('creating');
-      const senderAddress = await getSenderAddress(account);
-      const response = await createPrivateSend({
-        currency: account.assetId,
-        amount: getAmountInDefaultUnit(account, amount),
-        senderAddress,
-        recipientAddress: recipient,
-        recipientAddressSignature: Buffer.from(
-          attested.result.signature,
-        ).toString('hex'),
-        deviceSerial: Buffer.from(attested.result.serial).toString('hex'),
-        index: attested.result.index,
-      });
+      const orderData = await createOrder(account, recipient, amount, attested);
 
-      if (response.status !== 200 || !response.data.success)
-        throw new Error('Private send order was not created');
+      const depositTag = normalizeDepositTag(
+        account.familyId,
+        orderData.exchangeAddressAdditionalData,
+      );
+      if (depositTag === undefined) throw getFailedError();
 
-      const rawDepositTag = response.data.exchangeAddressAdditionalData;
-      const rawTag =
-        rawDepositTag === undefined || rawDepositTag === null
-          ? ''
-          : `${rawDepositTag}`;
-      if (rawTag !== '' && !isValidDepositTag(account.familyId, rawTag))
-        throw createCustomError(
-          displayText.errors.failedTitle,
-          displayText.errors.failedDescription,
-        );
-
-      const depositTag =
-        rawTag !== '' && account.familyId === 'xrp'
-          ? String(Number(rawTag))
-          : rawTag;
-
-      signatureRef.current = response.data.exchangeAddressSignature;
+      signatureRef.current = orderData.exchangeAddressSignature;
 
       setStep('storing');
       const stored = await store.run();
       if (stored.error) throw stored.error;
 
-      setOrder(response.data);
+      setOrder(orderData);
 
       // The on-chain transaction goes to the deposit address; the final
       // recipient was already confirmed on the device
-      depositAddressesRef.current.add(
-        response.data.exchangeAddress.toLowerCase(),
-      );
+      depositAddressesRef.current.add(orderData.exchangeAddress.toLowerCase());
       orderCreatedRef.current = true;
-      txn.userInputs.outputs[0].address = response.data.exchangeAddress;
+      txn.userInputs.outputs[0].address = orderData.exchangeAddress;
       if (depositTag !== '')
         applyDepositTag(account.familyId as CoinFamily, txn, depositTag);
       const prepared = await prepare(txn);
-      const toSign = transactionRef.current;
-      const signOutput = toSign?.userInputs.outputs[0];
-
-      const signAmount = new BigNumber(signOutput?.amount ?? 'NaN');
-      const orderedAmount = new BigNumber(amount);
-      const isSameAmount =
-        !signAmount.isNaN() &&
-        !orderedAmount.isNaN() &&
-        !signAmount.isLessThan(orderedAmount) &&
-        !signAmount.isGreaterThan(orderedAmount);
-      const isDepositOutput =
-        toSign?.userInputs.outputs.length === 1 &&
-        signOutput?.address === response.data.exchangeAddress;
-      const signValidation = toSign?.validation as
-        | {
-            outputs?: boolean[];
-            isInvalidDestinationTag?: boolean;
-            isInvalidMemo?: boolean;
-          }
-        | undefined;
-      const isDepositTagCorrect =
-        readOutputTag(account.familyId, signOutput) === depositTag &&
-        signValidation?.outputs?.[0] === true &&
-        !signValidation.isInvalidDestinationTag &&
-        !signValidation.isInvalidMemo;
-      if (
-        !prepared ||
-        !isSameAmount ||
-        !isDepositOutput ||
-        !isDepositTagCorrect
-      ) {
-        throw createCustomError(
-          displayText.errors.failedTitle,
-          displayText.errors.failedDescription,
-        );
-      }
+      const isSafe = isSignedTransactionSafe({
+        toSign: transactionRef.current,
+        familyId: account.familyId,
+        depositAddress: orderData.exchangeAddress,
+        depositTag,
+        orderedAmount: amount,
+      });
+      if (!prepared || !isSafe) throw getFailedError();
 
       setStep('done');
       await startSigning();
     } catch (error: any) {
-      logger.error('Private send: verification failed', {
-        message: error?.message,
-        code: getPrivateSendErrorCode(error) ?? error?.code,
-      });
-      analyticsService.trackEvent(ANALYTICS_EVENTS.SEND_FAILED, {
-        error: error?.message || 'Unknown error',
-        step: 'private_send',
-      });
-
-      clearAttempt();
-      await closeDeviceFlow();
-
-      // Device/user errors keep their own message; server errors get ours
-      if (error?.response) {
-        // Known server reasons (no route, amount out of range, unsupported
-        // asset, invalid recipient) get their own text
-        const reason = mapEstimateError(error);
-        onError(
-          createCustomError(
-            displayText.errors.failedTitle,
-            reason === 'generic'
-              ? displayText.errors.failedDescription
-              : displayText.errors[reason],
-          ),
-        );
-      } else {
-        onError(error);
-      }
+      await handleVerificationFailure(error);
     }
   };
 
   const startVerification = async () => {
     if (verificationRunningRef.current) return;
     if (orderCreatedRef.current) {
-      onError(
-        createCustomError(
-          displayText.errors.failedTitle,
-          displayText.errors.failedDescription,
-        ),
-      );
+      onError(getFailedError());
       return;
     }
     verificationRunningRef.current = true;
