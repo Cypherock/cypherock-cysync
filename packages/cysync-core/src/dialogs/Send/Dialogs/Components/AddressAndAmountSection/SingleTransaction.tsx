@@ -36,6 +36,10 @@ import { CantonMemoInput } from './cantonMemoInput';
 import { DestinationTagInput } from './DestinationTagInput';
 import { IcpMemoInput } from './IcpMemoInput';
 import { NotesInput } from './NotesInput';
+import {
+  PrivateSendSection,
+  usePrivateSendAmountError,
+} from '../PrivateSendSection';
 import { StellarMemoInput } from './StellarMemoInput';
 
 import { useSendDialog } from '../../../context';
@@ -74,7 +78,11 @@ export const SingleTransaction: React.FC<SingleTransactionProps> = ({
     getDestinationTagError,
     getMemoError,
     providerName,
+    isPrivateSend,
+    isPrivateSendAvailable,
   } = useSendDialog();
+  const { error: privateAmountError, hint: privateAmountHint } =
+    usePrivateSendAmountError();
 
   let recipientDisplayText = displayText.recipient;
   if (selectedAccount?.familyId === coinFamiliesMap.icp) {
@@ -157,7 +165,8 @@ export const SingleTransaction: React.FC<SingleTransactionProps> = ({
   };
 
   const getDestinationTagInputComponent = () => {
-    if (!selectedAccount) return null;
+    // Private send does not support destination tags
+    if (!selectedAccount || isPrivateSend) return null;
     const coinFamily = selectedAccount.familyId as CoinFamily;
 
     const Component = destinationTagInputMap[coinFamily];
@@ -298,7 +307,8 @@ export const SingleTransaction: React.FC<SingleTransactionProps> = ({
   };
 
   const getMemoInputComponent = () => {
-    if (!selectedAccount) return null;
+    // Private send does not support memos
+    if (!selectedAccount || isPrivateSend) return null;
     const coinFamily = selectedAccount.familyId as CoinFamily;
 
     const isIcpToken =
@@ -380,7 +390,8 @@ export const SingleTransaction: React.FC<SingleTransactionProps> = ({
           toggleLabel={disableInputs ? '' : displayText.amount.toggle}
           initialToggle={transaction?.userInputs.isSendAll !== false}
           priceUnit={getFiatUnit(currentCurrency).symbol}
-          error={getAmountError(0)}
+          error={getAmountError(0) || privateAmountError}
+          hint={privateAmountHint}
           placeholder={displayText.amount.placeholder}
           initialAmount={getConvertedAmount(
             transaction?.userInputs.outputs[0]?.amount,
@@ -391,6 +402,8 @@ export const SingleTransaction: React.FC<SingleTransactionProps> = ({
           converter={priceConverter}
           isDisabled={disableInputs}
         />
+
+        {!disableInputs && isPrivateSendAvailable && <PrivateSendSection />}
 
         {getExpirationDateInputComponent()}
         {getDestinationTagInputComponent()}

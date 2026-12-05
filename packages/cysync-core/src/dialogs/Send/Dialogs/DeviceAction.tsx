@@ -45,6 +45,9 @@ export const DeviceAction: React.FC = () => {
     selectedAccount,
     startFlow,
     transaction,
+    isPrivateSend,
+    privateStep,
+    startPrivateSendVerification,
   } = useSendDialog();
 
   const assetName = useMemo(() => {
@@ -70,7 +73,8 @@ export const DeviceAction: React.FC = () => {
       hasPassphrase: selectedWallet?.hasPassphrase,
       hasPin: selectedWallet?.hasPin,
     });
-    startFlow();
+    if (isPrivateSend) startPrivateSendVerification();
+    else startFlow();
   }, []);
 
   const getDeviceEventIcon = (
@@ -83,8 +87,39 @@ export const DeviceAction: React.FC = () => {
     return undefined;
   };
 
+  const getPrivateIcon = (index: number) => {
+    const current = (
+      { verifying: 0, creating: 1, storing: 1, done: 2 } as Record<
+        string,
+        number
+      >
+    )[privateStep];
+    if (current === undefined) return undefined;
+    if (current > index) return checkIconComponent;
+    if (current === index) return throbberComponent;
+    return undefined;
+  };
+
   const actionsList = React.useMemo<LeanBoxProps[]>(() => {
+    const privateActions: LeanBoxProps[] = isPrivateSend
+      ? [
+          {
+            id: 'private-1',
+            text: lang.strings.send.privateSend.verify.actions.verifyRecipient,
+            leftImage: rightArrowIcon,
+            rightImage: getPrivateIcon(0),
+          },
+          {
+            id: 'private-2',
+            text: lang.strings.send.privateSend.verify.actions.createOrder,
+            leftImage: rightArrowIcon,
+            rightImage: getPrivateIcon(1),
+          },
+        ]
+      : [];
+
     const actions: LeanBoxProps[] = [
+      ...privateActions,
       {
         id: '1',
         text: lang.strings.send.x1Vault.actions.verifyCoin,
@@ -101,7 +136,9 @@ export const DeviceAction: React.FC = () => {
       {
         id: '4',
         leftImage: rightArrowIcon,
-        text: lang.strings.send.x1Vault.actions.verifyDetails,
+        text: isPrivateSend
+          ? lang.strings.send.privateSend.verify.actions.verifyTransfer
+          : lang.strings.send.x1Vault.actions.verifyDetails,
         rightImage: getDeviceEventIcon(
           SignTransactionDeviceEvent.CONFIRMED,
           SignTransactionDeviceEvent.VERIFIED,
@@ -148,7 +185,7 @@ export const DeviceAction: React.FC = () => {
     }
 
     return actions;
-  }, [deviceEvents]);
+  }, [deviceEvents, privateStep, isPrivateSend]);
 
   const displayText = lang.strings.send.x1Vault;
 

@@ -264,6 +264,130 @@
     }
   },
   "send": {
+    "privateSend": {
+      "dropdown": {
+        "label": "Send privacy",
+        "public": "Public send",
+        "publicDescription": "A regular transfer. The recipient gets exactly the amount you enter.",
+        "private": "Private send",
+        "privateDescription": "Your funds take a detour through Houdini, so they don't arrive straight from your wallet. A privacy fee applies and it takes a few minutes.",
+        "selectedPublic": "Public",
+        "selectedPrivate": "Private",
+        "unavailable": "Not available for this asset"
+      },
+      "estimate": {
+        "recipientGets": "Recipient gets",
+        "floatingRate": "Floating rate, final amount may vary.",
+        "timeLabel": "Estimated time",
+        "timeValue": "About ${minutes} minutes",
+        "poweredBy": "Powered by"
+      },
+      "unavailableCard": {
+        "title": "Private Send is unavailable right now",
+        "description": "No private route is available for this amount.",
+        "changeAmount": "Change amount",
+        "sendPublicly": "Send publicly"
+      },
+      "inlineErrors": {
+        "belowMin": "Private Send needs at least ${min} ${unit}.",
+        "aboveMax": "Private Send allows at most ${max} ${unit}."
+      },
+      "modal": {
+        "title": "How Private Send works",
+        "points": [
+          "Every normal crypto transfer is public. Anyone, including the person you pay, can see which wallet it came from and look at that wallet's history.",
+          "With Private Send, your funds take a detour. Houdini passes them through two separate exchanges before they reach the recipient.",
+          "The recipient gets the same token, but the trail back to your wallet is broken."
+        ],
+        "expectTitle": "What to expect",
+        "expect": [
+          "It takes a few minutes instead of seconds.",
+          "It costs a little more. You'll see the fee before you confirm.",
+          "The amount the recipient gets is an estimate and can vary slightly.",
+          "Your X1 Vault will ask you to confirm the recipient first, then Houdini's address."
+        ],
+        "gotIt": "Got it",
+        "sendPublicly": "Send publicly instead"
+      },
+      "explainer": {
+        "title": "Public vs Private send",
+        "points": [
+          "Public send: A regular transfer from your wallet straight to the recipient. The recipient gets exactly the amount you enter, and it arrives in seconds. The blockchain shows which wallet it came from, and anyone can look at that wallet's history.",
+          "Private send: Your funds take a detour through a private routing provider, which passes them through separate exchanges before they reach the recipient. The recipient gets the same token, but the trail back to your wallet is broken."
+        ],
+        "expectTitle": "What to expect with Private send",
+        "expect": [
+          "It takes a few minutes instead of seconds.",
+          "It costs a little more. You'll see the fee before you confirm.",
+          "The amount the recipient gets is an estimate and can vary slightly.",
+          "Memos and destination tags aren't supported.",
+          "It's available only for assets and amounts our provider supports."
+        ]
+      },
+      "confirmation": {
+        "titleInProgress": "Private send in progress",
+        "titleDelivered": "Private send delivered",
+        "titleRefunded": "Private send refunded",
+        "titleFailed": "Private send failed",
+        "subtitleInProgress": "Sending ${amount} ${unit} privately to ${address}",
+        "subtitleDelivered": "${amount} ${unit} delivered to ${address}",
+        "subtitleRefunded": "Houdini couldn't complete this order. Your funds were returned to your wallet.",
+        "subtitleFailed": "The order couldn't be completed. Nothing was delivered to the recipient.",
+        "stepSent": "Sent",
+        "stepReceived": "Received by Houdini",
+        "stepRouting": "Routing privately",
+        "stepDelivered": "Delivered",
+        "sentActive": "Transfer sent.",
+        "sentDone": "Transfer confirmed.",
+        "receivedActive": "Waiting for Houdini to receive your funds.",
+        "receivedDone": "Houdini received your funds.",
+        "routingActive": "Link to your wallet being broken.",
+        "routingDone": "Link to your wallet broken.",
+        "deliveredActive": "Delivering to ${address}",
+        "deliveredDone": "Delivered to ${address}",
+        "stepFailed": "Houdini could not complete this step.",
+        "txLabel": "Tx",
+        "payoutLabel": "Payout",
+        "remainingOne": "About 1 minute remaining",
+        "remainingMany": "About ${minutes} minutes remaining",
+        "estimated": "Estimated",
+        "closeNote": "You can close this. We'll keep tracking it in History.",
+        "deliveredLabel": "Delivered",
+        "tookOne": "took 1 minute",
+        "tookMany": "took ${minutes} minutes",
+        "houdiniId": "Houdini ID",
+        "viewOnHoudini": "View on Houdini",
+        "refundedLabel": "Refunded",
+        "refundedAmount": "${amount} ${unit} to your wallet",
+        "actionRequired": "Houdini needs an action from you to finish this order. Open it on Houdini to continue."
+      },
+      "errors": {
+        "unavailable": "Private send is not available for this asset.",
+        "noRoute": "No private route is available for this amount right now.",
+        "amountTooLow": "The amount is below the minimum for private send.",
+        "amountTooHigh": "The amount is above the maximum for private send.",
+        "invalidRecipient": "This recipient address is not valid for private send.",
+        "unsupportedInput": "Private send does not support memos, destination tags or multiple recipients.",
+        "generic": "Could not check private send right now. Please try again.",
+        "failedTitle": "Private send failed",
+        "failedDescription": "The private send order could not be completed. Nothing was sent. Please try again."
+      },
+      "verify": {
+        "title": "Verify the recipient on your -=DEVICE_NAME=-",
+        "actions": {
+          "verifyRecipient": "Verify the recipient address on the device",
+          "createOrder": "Creating the private order",
+          "storeSignature": "Securing the deposit address",
+          "verifyTransfer": "Verify the transfer to the exchange on device"
+        }
+      },
+      "summary": {
+        "finalRecipient": "Final recipient",
+        "depositAddress": "Deposit address",
+        "expectedAmount": "Recipient receives (estimated)",
+        "info": "Your funds are sent to a private deposit address and then forwarded to the final recipient."
+      }
+    },
     "title": "Senden",
     "fees": {
       "header": [
@@ -523,6 +647,35 @@
   },
   "history": {
     "tableTitle": "Transaktionen",
+    "privateSend": "Private send",
+    "privateSendStatus": {
+      "inProgress": "In progress",
+      "delivered": "Delivered",
+      "refunded": "Refunded",
+      "failed": "Failed",
+      "unavailable": "Status unavailable"
+    },
+    "privateSendDialog": {
+      "subtitle": "Private send · ${dateTime}",
+      "poweredBy": "Powered by",
+      "from": "From",
+      "to": "To",
+      "youSent": "You sent",
+      "recipientGot": "Recipient got",
+      "estimateUntilDelivered": "Estimate until delivered",
+      "notDelivered": "Not delivered",
+      "networkFee": "Network fee",
+      "depositTx": "Deposit transaction",
+      "payoutTx": "Payout transaction",
+      "refundTx": "Refund transaction",
+      "houdiniOrderId": "Houdini order ID",
+      "houdiniOrder": "Houdini order",
+      "viewOnHoudini": "View on Houdini",
+      "status": "Status",
+      "refundedNote": "Houdini couldn't route this transfer and returned your funds, minus the provider's refund fee.",
+      "failedNote": "The order couldn't be completed and nothing was delivered. If your funds don't come back, contact support with the Houdini order ID.",
+      "unavailableNote": "Houdini only keeps orders for 48 hours, so the final result can't be shown. Check the transaction hashes on a block explorer."
+    },
     "tableHeader": {
       "time": "Zeit",
       "asset": "Asset",

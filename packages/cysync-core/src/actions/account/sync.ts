@@ -13,6 +13,11 @@ import {
 import { ActionCreator, createAsyncThunk } from '@reduxjs/toolkit';
 import { Observer } from 'rxjs';
 
+import {
+  buildPrivateSendUpdate,
+  getPrivateSendStatus,
+  PRIVATE_SEND_FINAL_STATUSES,
+} from '~/services/privateSendService';
 import { getExchangeStatus } from '~/services/swapService';
 import {
   AccountSyncStateMap,
@@ -92,6 +97,49 @@ const updateSwapReceiveTransactions = async () => {
       { __id: txn.__id },
       {
         swapData,
+      },
+    );
+  }
+};
+
+const updatePrivateSendTransactions = async () => {
+  const db = getDB();
+  const privateSendTransactions = await db.transaction.getAll({
+    isPrivateSend: true,
+  });
+
+  for (const txn of privateSendTransactions) {
+    const { privateSendData } = txn;
+    if (!privateSendData) continue;
+    if (PRIVATE_SEND_FINAL_STATUSES.includes(privateSendData.status)) continue;
+
+    let update: Partial<typeof privateSendData> | undefined;
+
+    try {
+      const { data } = await getPrivateSendStatus({
+        houdiniId: privateSendData.houdiniId,
+      });
+
+      if (data.success) {
+        update = buildPrivateSendUpdate(data.data, privateSendData);
+      }
+    } catch (error: any) {
+      // Houdini drops orders 48 hours after creation
+      if (error?.response?.data?.code === 'ORDER_NOT_FOUND') {
+        update = { status: 'unknown' };
+      }
+    }
+
+    if (!update) continue;
+
+    await db.transaction.update(
+      { __id: txn.__id },
+      {
+        privateSendData: {
+          ...privateSendData,
+          ...update,
+          updatedAt: Date.now(),
+        },
       },
     );
   }
@@ -177,6 +225,7 @@ export const syncAccounts = createAsyncThunk<
 
           dispatch(setAccountSyncState(AccountSyncStateMap.synced));
           updateSwapReceiveTransactions();
+          updatePrivateSendTransactions();
           resolve();
         },
       };

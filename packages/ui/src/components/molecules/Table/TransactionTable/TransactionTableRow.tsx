@@ -45,6 +45,7 @@ export interface TransactionTableRowProps {
   isExpanded: boolean;
   setIsExpanded: (value: boolean) => void;
   variant?: TransactionTableVariant;
+  iconFill?: string;
 }
 
 export const getTransactionFillFromStatus = (
@@ -120,7 +121,9 @@ export const TransactionTableRow: React.FC<
         <Flex align="center" direction="row" width="inherit">
           <HistoryNameBox
             $icon={row.icon}
-            fill={getTransactionFillFromStatus(row.status, theme)}
+            fill={
+              row.iconFill ?? getTransactionFillFromStatus(row.status, theme)
+            }
             variant="grey"
             pl={isSmallScreen ? 3 : undefined}
             title={row.type}
@@ -242,4 +245,5 @@ TransactionTableRow.defaultProps = {
   style: undefined,
   variant: 'default',
   amountTooltip: undefined,
+  iconFill: undefined,
 };
