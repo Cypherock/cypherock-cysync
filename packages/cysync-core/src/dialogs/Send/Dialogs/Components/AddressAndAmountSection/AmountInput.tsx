@@ -26,6 +26,7 @@ interface AmountInputProps {
   onChange: (amount: string) => Promise<void>;
   converter: (val: string, invert?: boolean) => string;
   error?: string;
+  hint?: string;
   isDisabled?: boolean;
 }
 
@@ -35,6 +36,7 @@ export const AmountInput: React.FC<AmountInputProps> = ({
   coinUnit,
   priceUnit,
   error,
+  hint,
   placeholder,
   onToggle,
   initialAmount,
@@ -181,6 +183,16 @@ export const AmountInput: React.FC<AmountInputProps> = ({
           )}
         </CustomInputSend>
       </Flex>
+      {!parsedError() && hint && (
+        <Typography
+          variant="span"
+          color="muted"
+          $alignSelf="start"
+          $fontSize={12}
+        >
+          <LangDisplay text={hint} />
+        </Typography>
+      )}
       {parsedError() && (
         <Typography
           variant="span"
@@ -197,6 +209,7 @@ export const AmountInput: React.FC<AmountInputProps> = ({
 
 AmountInput.defaultProps = {
   error: '',
+  hint: undefined,
   placeholder: '',
   initialAmount: '',
   onToggle: undefined,
