@@ -9,6 +9,8 @@ import styled from 'styled-components';
 
 import { selectLanguage, useAppSelector } from '~/store';
 
+import { PrivateSendExplainerTable } from './PrivateSendExplainerTable';
+
 import { useSendDialog } from '../../../context';
 
 // Covers the parent dialog box only (the dialog must be position: relative)
@@ -152,7 +154,8 @@ export const PrivateSendInfoModal: React.FC = () => {
   const lang = useAppSelector(selectLanguage);
   const privateText = lang.strings.send.privateSend;
   const isIntro = privateSendInfoMode === 'intro';
-  const text = isIntro ? privateText.modal : privateText.explainer;
+  const introText = privateText.modal;
+  const title = isIntro ? introText.title : privateText.explainer.title;
 
   const close = () => setPrivateSendInfoMode(undefined);
 
@@ -164,31 +167,37 @@ export const PrivateSendInfoModal: React.FC = () => {
         </IconWrap>
         <Inner>
           <Heading>
-            <LangDisplay text={text.title} />
+            <LangDisplay text={title} />
           </Heading>
-          {text.points.map((point, index) => (
-            <Point key={point}>
-              <Badge>
-                <BadgeNumber>{index + 1}</BadgeNumber>
-              </Badge>
-              <PointText>
-                <LangDisplay text={point} />
-              </PointText>
-            </Point>
-          ))}
-          <ExpectBox>
-            <ExpectTitle>
-              <LangDisplay text={text.expectTitle} />
-            </ExpectTitle>
-            {text.expect.map(item => (
-              <ExpectItem key={item}>
-                <Dot />
-                <ExpectText>
-                  <LangDisplay text={item} />
-                </ExpectText>
-              </ExpectItem>
-            ))}
-          </ExpectBox>
+          {isIntro ? (
+            <>
+              {introText.points.map((point, index) => (
+                <Point key={point}>
+                  <Badge>
+                    <BadgeNumber>{index + 1}</BadgeNumber>
+                  </Badge>
+                  <PointText>
+                    <LangDisplay text={point} />
+                  </PointText>
+                </Point>
+              ))}
+              <ExpectBox>
+                <ExpectTitle>
+                  <LangDisplay text={introText.expectTitle} />
+                </ExpectTitle>
+                {introText.expect.map(item => (
+                  <ExpectItem key={item}>
+                    <Dot />
+                    <ExpectText>
+                      <LangDisplay text={item} />
+                    </ExpectText>
+                  </ExpectItem>
+                ))}
+              </ExpectBox>
+            </>
+          ) : (
+            <PrivateSendExplainerTable text={privateText.explainer} />
+          )}
         </Inner>
       </Content>
       <DialogBoxFooter>

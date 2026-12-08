@@ -767,7 +767,7 @@
         "public": "Public send",
         "publicDescription": "A regular transfer. The recipient gets exactly the amount you enter.",
         "private": "Private send",
-        "privateDescription": "Your funds take a detour through Houdini, so they don't arrive straight from your wallet. A privacy fee applies and it takes a few minutes.",
+        "privateDescription": "Breaks the on-chain link between your wallet and the recipient. They receive the funds without seeing your wallet or its history. Takes a few minutes, and a small privacy fee applies.",
         "selectedPublic": "Public",
         "selectedPrivate": "Private",
         "unavailable": "Not available for this asset"
@@ -793,7 +793,7 @@
         "title": "How Private Send works",
         "points": [
           "Every normal crypto transfer is public. Anyone, including the person you pay, can see which wallet it came from and look at that wallet's history.",
-          "With Private Send, your funds take a detour. Houdini passes them through two separate exchanges before they reach the recipient.",
+          "Houdini routes your transfer through two independent exchanges, so it never arrives straight from your wallet.",
           "The recipient gets the same token, but the trail back to your wallet is broken."
         ],
         "expectTitle": "What to expect",
@@ -801,25 +801,44 @@
           "It takes a few minutes instead of seconds.",
           "It costs a little more. You'll see the fee before you confirm.",
           "The amount the recipient gets is an estimate and can vary slightly.",
-          "Your X1 Vault will ask you to confirm the recipient first, then Houdini's address."
+          "Your X1 Vault will ask you to confirm the recipient, then the deposit address for the private route."
         ],
         "gotIt": "Got it",
         "sendPublicly": "Send publicly instead"
       },
       "explainer": {
-        "title": "Public vs Private send",
-        "points": [
-          "Public send: A regular transfer from your wallet straight to the recipient. The recipient gets exactly the amount you enter, and it arrives in seconds. The blockchain shows which wallet it came from, and anyone can look at that wallet's history.",
-          "Private send: Your funds take a detour through a private routing provider, which passes them through separate exchanges before they reach the recipient. The recipient gets the same token, but the trail back to your wallet is broken."
+        "title": "Public vs private send",
+        "subtitle": "Choose how your funds travel to the recipient. You can pick differently on every send.",
+        "publicLabel": "Public",
+        "privateLabel": "Private",
+        "rows": [
+          {
+            "label": "How it works",
+            "public": "Straight from your wallet to the recipient",
+            "private": "Via two independent exchanges"
+          },
+          {
+            "label": "Who can see",
+            "public": "The recipient can see your wallet and its history",
+            "private": "The recipient can't trace it back to your wallet"
+          },
+          {
+            "label": "Fees",
+            "public": "Network fee only",
+            "private": "Network fee + privacy fee"
+          },
+          {
+            "label": "Time",
+            "public": "Seconds",
+            "private": "A few minutes"
+          },
+          {
+            "label": "Amount",
+            "public": "Exactly what you enter",
+            "private": "An estimate, can vary slightly"
+          }
         ],
-        "expectTitle": "What to expect with Private send",
-        "expect": [
-          "It takes a few minutes instead of seconds.",
-          "It costs a little more. You'll see the fee before you confirm.",
-          "The amount the recipient gets is an estimate and can vary slightly.",
-          "Memos and destination tags aren't supported.",
-          "It's available only for assets and amounts our provider supports."
-        ]
+        "learnMore": "Learn more about Private Send"
       },
       "confirmation": {
         "titleInProgress": "Private send in progress",
@@ -831,13 +850,13 @@
         "subtitleRefunded": "Houdini couldn't complete this order. Your funds were returned to your wallet.",
         "subtitleFailed": "The order couldn't be completed. Nothing was delivered to the recipient.",
         "stepSent": "Sent",
-        "stepReceived": "Received by Houdini",
+        "stepReceived": "Received",
         "stepRouting": "Routing privately",
         "stepDelivered": "Delivered",
         "sentActive": "Transfer sent.",
         "sentDone": "Transfer confirmed.",
-        "receivedActive": "Waiting for Houdini to receive your funds.",
-        "receivedDone": "Houdini received your funds.",
+        "receivedActive": "Waiting for your deposit to be confirmed.",
+        "receivedDone": "Deposit confirmed. Your funds have entered the private route.",
         "routingActive": "Link to your wallet being broken.",
         "routingDone": "Link to your wallet broken.",
         "deliveredActive": "Delivering to ${address}",

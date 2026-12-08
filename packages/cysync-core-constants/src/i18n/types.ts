@@ -360,9 +360,15 @@ interface LangSend {
     };
     explainer: {
       title: string;
-      points: string[];
-      expectTitle: string;
-      expect: string[];
+      subtitle: string;
+      publicLabel: string;
+      privateLabel: string;
+      rows: {
+        label: string;
+        public: string;
+        private: string;
+      }[];
+      learnMore: string;
     };
     confirmation: {
       titleInProgress: string;
