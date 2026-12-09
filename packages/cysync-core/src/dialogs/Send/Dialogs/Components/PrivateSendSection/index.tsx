@@ -94,7 +94,7 @@ const Bar = styled.div<{ $width: number; $height: number }>`
   background: #35312d;
 `;
 
-const POWERED_BY_LOGO = { width: 68, height: 15 };
+const POWERED_BY_LOGO = { width: 74, height: 12 };
 
 const UNAVAILABLE_ERRORS = ['unavailable', 'noRoute', 'generic'];
 

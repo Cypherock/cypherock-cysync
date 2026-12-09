@@ -334,7 +334,7 @@ export const PrivateSendHistoryDialog: FC<IPrivateSendHistoryDialogProps> = ({
                 </Muted>
                 <Powered>
                   <span>{text.poweredBy}</span>
-                  <HoudiniLogo width={68} height={15} />
+                  <HoudiniLogo width={74} height={12} />
                 </Powered>
               </Head>
 

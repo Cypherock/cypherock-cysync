@@ -361,7 +361,7 @@ export const PrivateSendFinalMessage: React.FC = () => {
           <LangDisplay
             text={lang.strings.send.privateSend.estimate.poweredBy}
           />
-          <HoudiniLogo width={68} height={15} />
+          <HoudiniLogo width={74} height={12} />
         </Powered>
       </Head>
     );
