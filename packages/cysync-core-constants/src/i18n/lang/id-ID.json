@@ -273,7 +273,9 @@
         "privateDescription": "Breaks the on-chain link between your wallet and the recipient. They receive the funds without seeing your wallet or its history. Takes a few minutes, and a small privacy fee applies.",
         "selectedPublic": "Public",
         "selectedPrivate": "Private",
-        "unavailable": "Not available for this asset"
+        "unavailable": "Not available for this asset",
+        "privateFeeNote": "Privacy fee applies. Arrives in a few minutes.",
+        "newBadge": "New"
       },
       "estimate": {
         "recipientGets": "Recipient gets",

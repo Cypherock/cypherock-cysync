@@ -8,7 +8,7 @@ import {
 } from '@cypherock/cysync-ui';
 import { BigNumber } from '@cypherock/cysync-utils';
 import React from 'react';
-import styled from 'styled-components';
+import styled, { keyframes } from 'styled-components';
 
 import { fill, formatAmount } from '~/components/PrivateSendTimeline';
 import { useCurrency } from '~/context';
@@ -25,6 +25,15 @@ import { useSendDialog } from '../../../context';
 export { usePrivateSendAmountError } from './PrivateSendAmountError';
 export { PrivateSendInfoModal } from './PrivateSendInfoModal';
 
+const fadeIn = keyframes`
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+`;
+
 const EstimateCard = styled.div`
   display: flex;
   flex-direction: column;
@@ -36,6 +45,7 @@ const EstimateCard = styled.div`
   border-radius: 8px;
   background: #27221d;
   border: 1px solid #3c3937;
+  animation: ${fadeIn} 200ms ease-out;
 `;
 
 const Row = styled.div<{ $top?: boolean }>`

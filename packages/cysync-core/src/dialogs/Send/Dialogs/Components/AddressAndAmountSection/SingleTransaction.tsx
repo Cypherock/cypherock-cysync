@@ -80,6 +80,7 @@ export const SingleTransaction: React.FC<SingleTransactionProps> = ({
     providerName,
     isPrivateSend,
     isPrivateSendAvailable,
+    isPrivateSendSupported,
   } = useSendDialog();
   const { error: privateAmountError, hint: privateAmountHint } =
     usePrivateSendAmountError();
@@ -392,6 +393,9 @@ export const SingleTransaction: React.FC<SingleTransactionProps> = ({
           priceUnit={getFiatUnit(currentCurrency).symbol}
           error={getAmountError(0) || privateAmountError}
           hint={privateAmountHint}
+          reserveMessageSpace={
+            !disableInputs && isPrivateSendAvailable && isPrivateSendSupported
+          }
           placeholder={displayText.amount.placeholder}
           initialAmount={getConvertedAmount(
             transaction?.userInputs.outputs[0]?.amount,

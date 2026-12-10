@@ -1,38 +1,19 @@
 import {
-  Image,
   InformationIcon,
   LangDisplay,
-  RadioButton,
   ShieldCheck,
   Typography,
-  triangleInverseIcon,
   useTheme,
 } from '@cypherock/cysync-ui';
-import React, { useEffect, useRef, useState } from 'react';
-import styled, { css } from 'styled-components';
+import React from 'react';
+import styled, { css, keyframes } from 'styled-components';
 
 import { selectLanguage, useAppSelector } from '~/store';
 
-const PUBLIC_ID = 'public';
-const PRIVATE_ID = 'private';
-
-const goldBorder = css`
-  position: relative;
-
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    padding: 1px;
-    border-radius: 8px;
-    background: linear-gradient(90deg, #e9b873 0%, #fedd8f 37%, #b78d51 100%);
-    -webkit-mask: linear-gradient(#fff 0 0) content-box,
-      linear-gradient(#fff 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    pointer-events: none;
-  }
-`;
+const goldGradient =
+  'linear-gradient(90deg, #e9b873 0%, #fedd8f 37%, #b78d51 100%)';
+const SELECTED_TEXT = '#27221d';
+const MUTED_TEXT = '#8b8682';
 
 const LabelRow = styled.div`
   display: flex;
@@ -56,86 +37,98 @@ const Wrapper = styled.div`
   width: 100%;
 `;
 
-const Trigger = styled.div<{ $open: boolean; $disabled: boolean }>`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 24px;
-  font-size: 16px;
+const Frame = styled.div`
+  overflow: hidden;
   border-radius: 8px;
   box-sizing: border-box;
-  cursor: ${({ $disabled }) => ($disabled ? 'default' : 'pointer')};
   background-color: ${({ theme }) =>
     theme.palette.background.separatorSecondary};
   border: 1px solid #39322c;
-  ${({ $open }) => $open && goldBorder}
 `;
 
-const TriggerValue = styled.div`
+const Segments = styled.div`
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+`;
+
+const Segment = styled.button<{ $selected: boolean; $disabled: boolean }>`
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border: none;
+  border-radius: 6px;
+  font-family: Poppins, sans-serif;
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 100%;
+  cursor: ${({ $disabled }) => ($disabled ? 'not-allowed' : 'pointer')};
+  opacity: ${({ $disabled }) => ($disabled ? 0.5 : 1)};
+  ${({ $selected }) =>
+    $selected
+      ? css`
+          background: ${goldGradient};
+          color: ${SELECTED_TEXT};
+        `
+      : css`
+          background: transparent;
+          color: ${MUTED_TEXT};
+        `}
+`;
+
+const NewBadge = styled.span`
+  position: absolute;
+  top: -12px;
+  right: 16px;
+  z-index: 1;
+  padding: 4px 10px;
+  border-radius: 100px;
+  background: ${goldGradient};
+  color: ${SELECTED_TEXT};
+  font-family: Poppins, sans-serif;
+  font-weight: 600;
+  font-size: 11px;
+  line-height: 100%;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  pointer-events: none;
+`;
+
+const fadeIn = keyframes`
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+`;
+
+const NoteBar = styled.div`
   display: flex;
   align-items: center;
   gap: 8px;
-`;
-
-const Panel = styled.div`
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  right: 0;
-  z-index: 10;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 8px;
-  border-radius: 8px;
-  box-shadow: ${({ theme }) => theme.shadow.popup};
-  background-color: ${({ theme }) => theme.palette.background.container};
-`;
-
-const Option = styled.div<{ $selected: boolean; $disabled: boolean }>`
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 14px 16px;
-  border-radius: 8px;
   box-sizing: border-box;
-  cursor: ${({ $disabled }) => ($disabled ? 'not-allowed' : 'pointer')};
-  opacity: ${({ $disabled }) => ($disabled ? 0.5 : 1)};
-  background-color: ${({ theme }) =>
-    theme.palette.background.separatorSecondary};
-  border: 1px solid
-    ${({ $selected }) => ($selected ? 'transparent' : '#39322C')};
-  ${({ $selected }) => $selected && goldBorder}
+  height: 37px;
+  padding: 9px 12px;
+  border-top: 1px solid #39322c;
+  animation: ${fadeIn} 200ms ease-out;
 `;
 
-const RadioWrap = styled.div`
-  padding-top: 3px;
-`;
-
-const OptionTitle = styled.span`
-  font-family: Poppins, sans-serif;
-  font-weight: 500;
-  font-size: 14px;
-  line-height: 100%;
-  letter-spacing: 0%;
-  color: #ffffff;
-`;
-
-const OptionDescription = styled.div`
-  margin-top: 6px;
+const NoteText = styled.span`
   font-family: Poppins, sans-serif;
   font-weight: 400;
   font-size: 12px;
-  line-height: 18px;
+  line-height: 100%;
   letter-spacing: 0%;
-  color: #8b8682;
+  color: #ffffff;
   text-align: left;
 `;
 
-const TitleRow = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 6px;
+const NoteSpace = styled.div`
+  height: 37px;
 `;
 
 interface PrivateSendDropdownProps {
@@ -156,44 +149,12 @@ export const PrivateSendDropdown: React.FC<PrivateSendDropdownProps> = ({
   const lang = useAppSelector(selectLanguage);
   const text = lang.strings.send.privateSend.dropdown;
   const theme = useTheme();
-  const [isOpen, setIsOpen] = useState(false);
-  const wrapperRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    const onClickOutside = (event: MouseEvent) => {
-      if (!wrapperRef.current?.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setIsOpen(false);
-    };
-    document.addEventListener('mousedown', onClickOutside);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', onClickOutside);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [isOpen]);
-
-  const options = [
-    {
-      id: PUBLIC_ID,
-      title: text.public,
-      description: text.publicDescription,
-      disabled: false,
-    },
-    {
-      id: PRIVATE_ID,
-      title: text.private,
-      description: isPrivateSupported
-        ? text.privateDescription
-        : text.unavailable,
-      disabled: !isPrivateSupported,
-    },
-  ];
-  const selectedId = isPrivate ? PRIVATE_ID : PUBLIC_ID;
+  const publicDisabled = !!disabled;
+  const privateDisabled = !!disabled || !isPrivateSupported;
+  const showNewBadge = isPrivateSupported && !isPrivate;
+  const showNote = isPrivateSupported && isPrivate;
+  const reserveNoteSpace = isPrivateSupported && !isPrivate;
 
   return (
     <>
@@ -209,60 +170,54 @@ export const PrivateSendDropdown: React.FC<PrivateSendDropdownProps> = ({
           />
         </InfoButton>
       </LabelRow>
-      <Wrapper ref={wrapperRef}>
-        <Trigger
-          $open={isOpen}
-          $disabled={!!disabled}
-          onClick={() => !disabled && setIsOpen(open => !open)}
-        >
-          <TriggerValue>
-            {isPrivate && <ShieldCheck width={18} height={18} />}
-            <Typography variant="span" color="white" $fontSize={16}>
-              <LangDisplay
-                text={isPrivate ? text.selectedPrivate : text.selectedPublic}
-              />
-            </Typography>
-          </TriggerValue>
-          <Image src={triangleInverseIcon} alt="Dropdown Icon" />
-        </Trigger>
-        {isOpen && (
-          <Panel role="listbox">
-            {options.map(option => (
-              <Option
-                key={option.id}
-                role="option"
-                aria-selected={option.id === selectedId}
-                $selected={option.id === selectedId}
-                $disabled={option.disabled}
-                onClick={() => {
-                  if (option.disabled) return;
-                  onSelect(option.id === PRIVATE_ID);
-                  setIsOpen(false);
-                }}
-              >
-                <RadioWrap>
-                  <RadioButton
-                    checked={option.id === selectedId}
-                    disabled={option.disabled}
-                  />
-                </RadioWrap>
-                <div>
-                  <TitleRow>
-                    {option.id === PRIVATE_ID && (
-                      <ShieldCheck width={16} height={16} />
-                    )}
-                    <OptionTitle>
-                      <LangDisplay text={option.title} />
-                    </OptionTitle>
-                  </TitleRow>
-                  <OptionDescription>
-                    <LangDisplay text={option.description} />
-                  </OptionDescription>
-                </div>
-              </Option>
-            ))}
-          </Panel>
+      <Wrapper>
+        {showNewBadge && (
+          <NewBadge>
+            {'✦ '}
+            <LangDisplay text={text.newBadge} />
+          </NewBadge>
         )}
+        <Frame role="radiogroup">
+          <Segments>
+            <Segment
+              type="button"
+              role="radio"
+              aria-checked={!isPrivate}
+              disabled={publicDisabled}
+              $selected={!isPrivate}
+              $disabled={publicDisabled}
+              onClick={() => isPrivate && onSelect(false)}
+            >
+              <LangDisplay text={text.public} />
+            </Segment>
+            <Segment
+              type="button"
+              role="radio"
+              aria-checked={isPrivate}
+              title={isPrivateSupported ? undefined : text.unavailable}
+              disabled={privateDisabled}
+              $selected={isPrivate}
+              $disabled={privateDisabled}
+              onClick={() => !isPrivate && onSelect(true)}
+            >
+              <ShieldCheck
+                width={18}
+                height={18}
+                stroke={isPrivate ? SELECTED_TEXT : MUTED_TEXT}
+              />
+              <LangDisplay text={text.private} />
+            </Segment>
+          </Segments>
+          {showNote && (
+            <NoteBar>
+              <ShieldCheck width={16} height={16} />
+              <NoteText>
+                <LangDisplay text={text.privateFeeNote} />
+              </NoteText>
+            </NoteBar>
+          )}
+        </Frame>
+        {reserveNoteSpace && <NoteSpace />}
       </Wrapper>
     </>
   );

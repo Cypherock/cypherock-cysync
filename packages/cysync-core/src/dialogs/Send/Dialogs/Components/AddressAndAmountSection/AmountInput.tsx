@@ -27,6 +27,7 @@ interface AmountInputProps {
   converter: (val: string, invert?: boolean) => string;
   error?: string;
   hint?: string;
+  reserveMessageSpace?: boolean;
   isDisabled?: boolean;
 }
 
@@ -37,6 +38,7 @@ export const AmountInput: React.FC<AmountInputProps> = ({
   priceUnit,
   error,
   hint,
+  reserveMessageSpace,
   placeholder,
   onToggle,
   initialAmount,
@@ -203,6 +205,13 @@ export const AmountInput: React.FC<AmountInputProps> = ({
           <LangDisplay text={parsedError() ?? ''} />
         </Typography>
       )}
+      {reserveMessageSpace && !parsedError() && !hint && (
+        <div aria-hidden style={{ visibility: 'hidden', display: 'flex' }}>
+          <Typography variant="span" $alignSelf="start" $fontSize={12}>
+            {'\u00A0'}
+          </Typography>
+        </div>
+      )}
     </Container>
   );
 };
@@ -210,6 +219,7 @@ export const AmountInput: React.FC<AmountInputProps> = ({
 AmountInput.defaultProps = {
   error: '',
   hint: undefined,
+  reserveMessageSpace: false,
   placeholder: '',
   initialAmount: '',
   onToggle: undefined,

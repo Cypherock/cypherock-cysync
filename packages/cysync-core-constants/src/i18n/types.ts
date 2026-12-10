@@ -332,6 +332,8 @@ interface LangSend {
       selectedPublic: string;
       selectedPrivate: string;
       unavailable: string;
+      privateFeeNote: string;
+      newBadge: string;
     };
     estimate: {
       recipientGets: string;
