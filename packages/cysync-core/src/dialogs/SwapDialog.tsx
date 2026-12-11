@@ -22,6 +22,7 @@ import {
 import { SwapStatus } from '@cypherock/db-interfaces';
 import React, { FC, useMemo } from 'react';
 
+import { getSwapProviderFallbackImage } from '~/constants/providers';
 import { useSwap } from '~/context';
 import { SwapTransactionRowData, useSwapTransactions } from '~/hooks';
 import { analyticsService, ANALYTICS_EVENTS } from '~/services/analytics';
@@ -78,6 +79,8 @@ export const SwapDialog: FC<ISwapDialogProps> = ({ swap: swapSource }) => {
             icon: (
               <Image
                 src={swap.providerImageUrl}
+                showFallbackUntilLoaded
+                fallbackSrc={getSwapProviderFallbackImage(swap.providerName)}
                 alt="provider image"
                 $maxHeight="20px"
               />

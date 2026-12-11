@@ -23,6 +23,7 @@ import { AccountTypeMap, IAccount } from '@cypherock/db-interfaces';
 import React from 'react';
 
 import { CoinIcon } from '~/components';
+import { getSwapProviderFallbackImage } from '~/constants/providers';
 import { useCurrency, useSwap } from '~/context';
 import { analyticsService, ANALYTICS_EVENTS } from '~/services/analytics';
 import {
@@ -234,6 +235,10 @@ export const SwapSummary = () => {
                         icon: (
                           <Image
                             src={quote?.provider.imageUrl ?? ''}
+                            showFallbackUntilLoaded
+                            fallbackSrc={getSwapProviderFallbackImage(
+                              quote?.provider.name,
+                            )}
                             alt="Logo"
                             $width={25}
                             $height={25}
