@@ -51,8 +51,9 @@ import {
 import { getDB } from '~/utils';
 
 import { TransactionActionType } from './Canton/TransactionAction/context';
+import { PrivateSendHistoryDialog } from './PrivateSendHistoryDialog';
 
-import { LoaderDialog } from '../components';
+import { LoaderDialog, isPrivateSendTransaction } from '../components';
 
 export interface IHistoryDialogProps {
   txn: ITransaction;
@@ -427,6 +428,19 @@ export const HistoryDialog: FC<IHistoryDialogProps> = ({ txn: _txn }) => {
 
   if (displayTransaction === undefined) {
     return <LoaderDialog />;
+  }
+
+  if (isPrivateSendTransaction(displayTransaction.txn)) {
+    return (
+      <PrivateSendHistoryDialog
+        displayTransaction={displayTransaction}
+        lang={lang}
+        priceInfos={priceInfos}
+        currency={currency}
+        isDiscreetMode={isDiscreetMode}
+        onClose={onClose}
+      />
+    );
   }
 
   const isCantonTransaction =

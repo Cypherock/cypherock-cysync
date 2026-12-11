@@ -45,6 +45,7 @@ export interface TransactionTableRowProps {
   isExpanded: boolean;
   setIsExpanded: (value: boolean) => void;
   variant?: TransactionTableVariant;
+  iconFill?: string;
 }
 
 export const getTransactionFillFromStatus = (
@@ -64,6 +65,130 @@ export const getTransactionFillFromStatus = (
 };
 
 const DEFAULT_ROW_HEIGHT = 82;
+
+const getNameBoxWidth = (variant?: TransactionTableVariant) =>
+  variant === 'withTimeAndValues' ? { def: '42%' } : { def: '42%', lg: '24%' };
+
+const getAmountWidth = (variant?: TransactionTableVariant) =>
+  variant === 'withTimeAndValues'
+    ? { def: '30%', lg: '30%' }
+    : { def: '22%', lg: '15%' };
+
+const getValueWidth = (variant?: TransactionTableVariant) => ({
+  def: variant === 'withTimeAndValues' ? '28%' : '15%',
+});
+
+const ExpandButton: React.FC<{
+  isExpanded: boolean;
+  setIsExpanded: (value: boolean) => void;
+}> = ({ isExpanded, setIsExpanded }) => (
+  <Container $alignSelf="stretch" $flex={1} $noFlex>
+    <Button
+      display="flex"
+      width="100%"
+      height="100%"
+      justify="flex-end"
+      align="center"
+      variant="none"
+      pr={3}
+      onClick={event => {
+        event.stopPropagation();
+        setIsExpanded(!isExpanded);
+      }}
+    >
+      {isExpanded ? <ArrowUp /> : <ArrowDown />}
+    </Button>
+  </Container>
+);
+
+const ExpandedContent: React.FC<{
+  row: Omit<
+    TransactionTableRowProps,
+    | '$rowIndex'
+    | '$isLast'
+    | 'onClick'
+    | 'isSmallScreen'
+    | 'accountHeader'
+    | 'valueHeader'
+    | 'style'
+    | 'isExpanded'
+    | 'setIsExpanded'
+    | 'variant'
+  >;
+  accountHeader: string;
+  valueHeader: string;
+  variant?: TransactionTableVariant;
+  isLast: boolean;
+}> = ({ row, accountHeader, valueHeader, variant, isLast }) => (
+  <AccordionContent
+    id={row.id}
+    headers={[accountHeader, valueHeader]}
+    items={[
+      {
+        component: (
+          <HistoryAssetBox
+            wallet={variant === 'withNoAssetColumn' ? undefined : row.wallet}
+            size="big"
+            pl="88"
+            $assetIcon={row.accountIcon}
+            $assetName={row.account}
+            $tag={row.accountTag}
+            key={`${row.id}-account`}
+          />
+        ),
+        width: 425,
+        padding: 16,
+        paddingLeft: '88',
+      },
+      {
+        component: (
+          <TableNameBox text={row.value} key={`${row.id}-value`} $flex={1} />
+        ),
+      },
+    ]}
+    $last={isLast}
+  />
+);
+
+ExpandedContent.defaultProps = { variant: undefined };
+
+const AssetCells: React.FC<{
+  row: Pick<
+    TransactionTableRowProps,
+    'wallet' | 'asset' | 'assetIcon' | 'accountIcon' | 'account' | 'accountTag'
+  >;
+  variant?: TransactionTableVariant;
+  isSmallScreen?: boolean;
+}> = ({ row, variant, isSmallScreen }) => (
+  <>
+    {variant === 'withNoAssetColumn' && (
+      <TableNameBox
+        text={row.wallet}
+        width={{ def: '28%', lg: '16%' }}
+        p={{ def: 2 }}
+      />
+    )}
+    {!['withNoAssetColumn', 'withTimeAndValues'].includes(variant as any) && (
+      <HistoryAssetBox
+        $assetName={row.asset}
+        $assetIcon={row.assetIcon}
+        width={{ def: '28%', lg: '16%' }}
+        p={isSmallScreen ? 2 : undefined}
+      />
+    )}
+    {!isSmallScreen && variant !== 'withTimeAndValues' && (
+      <HistoryAssetBox
+        wallet={variant === 'withNoAssetColumn' ? undefined : row.wallet}
+        $assetIcon={row.accountIcon}
+        $assetName={row.account}
+        $tag={row.accountTag}
+        width={{ def: '30%' }}
+      />
+    )}
+  </>
+);
+
+AssetCells.defaultProps = { variant: undefined, isSmallScreen: false };
 
 export const TransactionTableRow: React.FC<
   TransactionTableRowProps
@@ -120,115 +245,48 @@ export const TransactionTableRow: React.FC<
         <Flex align="center" direction="row" width="inherit">
           <HistoryNameBox
             $icon={row.icon}
-            fill={getTransactionFillFromStatus(row.status, theme)}
+            fill={
+              row.iconFill ?? getTransactionFillFromStatus(row.status, theme)
+            }
             variant="grey"
             pl={isSmallScreen ? 3 : undefined}
             title={row.type}
             subtitle={row.time}
             date={row.date}
-            width={
-              variant === 'withTimeAndValues'
-                ? { def: '42%' }
-                : { def: '42%', lg: '24%' }
-            }
+            width={getNameBoxWidth(variant)}
           />
-          {variant === 'withNoAssetColumn' && (
-            <TableNameBox
-              text={row.wallet}
-              width={{ def: '28%', lg: '16%' }}
-              p={{ def: 2 }}
-            />
-          )}
-          {!['withNoAssetColumn', 'withTimeAndValues'].includes(
-            variant as any,
-          ) && (
-            <HistoryAssetBox
-              $assetName={row.asset}
-              $assetIcon={row.assetIcon}
-              width={{ def: '28%', lg: '16%' }}
-              p={isSmallScreen ? 2 : undefined}
-            />
-          )}
-          {!isSmallScreen && variant !== 'withTimeAndValues' && (
-            <HistoryAssetBox
-              wallet={variant === 'withNoAssetColumn' ? undefined : row.wallet}
-              $assetIcon={row.accountIcon}
-              $assetName={row.account}
-              $tag={row.accountTag}
-              width={{ def: '30%' }}
-            />
-          )}
+          <AssetCells
+            row={row}
+            variant={variant}
+            isSmallScreen={isSmallScreen}
+          />
           <TableNameBox
             text={row.amount}
-            width={
-              variant === 'withTimeAndValues'
-                ? { def: '30%', lg: '30%' }
-                : { def: '22%', lg: '15%' }
-            }
+            width={getAmountWidth(variant)}
             p={{ def: 2 }}
             tooltip={row.amountTooltip}
           />
           {(!isSmallScreen || variant === 'withTimeAndValues') && (
             <TableNameBox
               text={row.value}
-              width={{ def: variant === 'withTimeAndValues' ? '28%' : '15%' }}
+              width={getValueWidth(variant)}
               p={{ def: 2 }}
             />
           )}
           {isSmallScreen && variant !== 'withTimeAndValues' && (
-            <Container $alignSelf="stretch" $flex={1} $noFlex>
-              <Button
-                display="flex"
-                width="100%"
-                height="100%"
-                justify="flex-end"
-                align="center"
-                variant="none"
-                pr={3}
-                onClick={event => {
-                  event.stopPropagation();
-                  setIsExpanded(!isExpanded);
-                }}
-              >
-                {isExpanded ? <ArrowUp /> : <ArrowDown />}
-              </Button>
-            </Container>
+            <ExpandButton
+              isExpanded={isExpanded}
+              setIsExpanded={setIsExpanded}
+            />
           )}
         </Flex>
         {isSmallScreen && isExpanded && (
-          <AccordionContent
-            id={row.id}
-            headers={[accountHeader, valueHeader]}
-            items={[
-              {
-                component: (
-                  <HistoryAssetBox
-                    wallet={
-                      variant === 'withNoAssetColumn' ? undefined : row.wallet
-                    }
-                    size="big"
-                    pl="88"
-                    $assetIcon={row.accountIcon}
-                    $assetName={row.account}
-                    $tag={row.accountTag}
-                    key={`${row.id}-account`}
-                  />
-                ),
-                width: 425,
-                padding: 16,
-                paddingLeft: '88',
-              },
-              {
-                component: (
-                  <TableNameBox
-                    text={row.value}
-                    key={`${row.id}-value`}
-                    $flex={1}
-                  />
-                ),
-              },
-            ]}
-            $last={$isLast ?? false}
+          <ExpandedContent
+            row={row}
+            accountHeader={accountHeader}
+            valueHeader={valueHeader}
+            variant={variant}
+            isLast={$isLast ?? false}
           />
         )}
       </RowContainer>
@@ -242,4 +300,5 @@ TransactionTableRow.defaultProps = {
   style: undefined,
   variant: 'default',
   amountTooltip: undefined,
+  iconFill: undefined,
 };

@@ -322,6 +322,120 @@ interface LangReceive {
 
 interface LangSend {
   title: string;
+  privateSend: {
+    dropdown: {
+      label: string;
+      public: string;
+      publicDescription: string;
+      private: string;
+      privateDescription: string;
+      selectedPublic: string;
+      selectedPrivate: string;
+      unavailable: string;
+      privateFeeNote: string;
+      newBadge: string;
+    };
+    estimate: {
+      recipientGets: string;
+      floatingRate: string;
+      timeLabel: string;
+      timeValue: string;
+      poweredBy: string;
+    };
+    unavailableCard: {
+      title: string;
+      description: string;
+      changeAmount: string;
+      sendPublicly: string;
+    };
+    inlineErrors: {
+      belowMin: string;
+      aboveMax: string;
+    };
+    modal: {
+      title: string;
+      points: string[];
+      expectTitle: string;
+      expect: string[];
+      gotIt: string;
+      sendPublicly: string;
+    };
+    explainer: {
+      title: string;
+      subtitle: string;
+      publicLabel: string;
+      privateLabel: string;
+      rows: {
+        label: string;
+        public: string;
+        private: string;
+      }[];
+      learnMore: string;
+    };
+    confirmation: {
+      titleInProgress: string;
+      titleDelivered: string;
+      titleRefunded: string;
+      titleFailed: string;
+      subtitleInProgress: string;
+      subtitleDelivered: string;
+      subtitleRefunded: string;
+      subtitleFailed: string;
+      stepSent: string;
+      stepReceived: string;
+      stepRouting: string;
+      stepDelivered: string;
+      sentActive: string;
+      sentDone: string;
+      receivedActive: string;
+      receivedDone: string;
+      routingActive: string;
+      routingDone: string;
+      deliveredActive: string;
+      deliveredDone: string;
+      stepFailed: string;
+      txLabel: string;
+      payoutLabel: string;
+      remainingOne: string;
+      remainingMany: string;
+      estimated: string;
+      closeNote: string;
+      deliveredLabel: string;
+      tookOne: string;
+      tookMany: string;
+      houdiniId: string;
+      viewOnHoudini: string;
+      refundedLabel: string;
+      refundedAmount: string;
+      actionRequired: string;
+    };
+    errors: {
+      unavailable: string;
+      noRoute: string;
+      amountTooLow: string;
+      amountTooHigh: string;
+      invalidRecipient: string;
+      unsupportedInput: string;
+      generic: string;
+      failedTitle: string;
+      failedDescription: string;
+    };
+    verify: {
+      title: string;
+      actions: {
+        verifyRecipient: string;
+        createOrder: string;
+        storeSignature: string;
+        verifyTransfer: string;
+      };
+    };
+    summary: {
+      finalRecipient: string;
+      depositAddress: string;
+      expectedAmount: string;
+      info: string;
+    };
+  };
   fees: {
     header: { id: number; label: string; type: string }[];
     sliderLabels: { id: number; name: string }[];
@@ -528,6 +642,35 @@ interface LangDeployAccount {
 
 interface LangHistory {
   tableTitle: string;
+  privateSend: string;
+  privateSendStatus: {
+    inProgress: string;
+    delivered: string;
+    refunded: string;
+    failed: string;
+    unavailable: string;
+  };
+  privateSendDialog: {
+    subtitle: string;
+    poweredBy: string;
+    from: string;
+    to: string;
+    youSent: string;
+    recipientGot: string;
+    estimateUntilDelivered: string;
+    notDelivered: string;
+    networkFee: string;
+    depositTx: string;
+    payoutTx: string;
+    refundTx: string;
+    houdiniOrderId: string;
+    houdiniOrder: string;
+    viewOnHoudini: string;
+    status: string;
+    refundedNote: string;
+    failedNote: string;
+    unavailableNote: string;
+  };
   tableHeader: {
     time: string;
     asset: string;

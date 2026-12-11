@@ -1,5 +1,16 @@
 # @cypherock/cysync-core-workers
 
+## 0.1.18-pre.0
+
+### Patch Changes
+
+- Updated dependencies [[`8b4db60f`](https://github.com/Cypherock/cypherock-cysync/commit/8b4db60fe7cef8098d575c9f6abdd744758283fb)]:
+  - @cypherock/cysync-core-services@0.3.10-pre.0
+  - @cypherock/db-interfaces@0.2.2-pre.0
+  - @cypherock/coin-support-interfaces@0.1.5-pre.0
+  - @cypherock/coin-support-utils@0.2.2-pre.0
+  - @cypherock/cysync-utils@0.1.2-pre.0
+
 ## 0.1.17
 
 ### Patch Changes

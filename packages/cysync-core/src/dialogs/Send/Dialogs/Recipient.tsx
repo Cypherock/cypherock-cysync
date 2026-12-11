@@ -28,7 +28,11 @@ import { LoaderDialog } from '~/components';
 import { selectLanguage, useAppSelector } from '~/store';
 import logger from '~/utils/logger';
 
-import { AddressAndAmountSection, FeeSection } from './Components';
+import {
+  AddressAndAmountSection,
+  FeeSection,
+  PrivateSendInfoModal,
+} from './Components';
 
 import { useSendDialog } from '../context';
 
@@ -44,6 +48,9 @@ export const Recipient: React.FC = () => {
     providerName,
     selectedAccountParent,
     getComputedFee,
+    isPrivateSend,
+    privateSendInfoMode,
+    canContinuePrivateSend,
   } = useSendDialog();
   const lang = useAppSelector(selectLanguage);
   const button = lang.strings.buttons;
@@ -181,7 +188,7 @@ export const Recipient: React.FC = () => {
   if (transaction === undefined) return <LoaderDialog />;
 
   return (
-    <DialogBox width={517} $maxHeight="full">
+    <DialogBox width={517} $maxHeight="full" position="relative">
       <DialogBoxBody pt={4} pb={0}>
         <BlockchainIcon />
         <Container display="flex" direction="column" gap={4} width="full">
@@ -246,10 +253,15 @@ export const Recipient: React.FC = () => {
             <LangDisplay text={button.back} />
           </Button>
         )}
-        <Button variant="primary" disabled={!btnState} onClick={handleSubmit}>
+        <Button
+          variant="primary"
+          disabled={!btnState || (isPrivateSend && !canContinuePrivateSend)}
+          onClick={handleSubmit}
+        >
           <LangDisplay text={button.continue} />
         </Button>
       </DialogBoxFooter>
+      {privateSendInfoMode && <PrivateSendInfoModal />}
     </DialogBox>
   );
 };

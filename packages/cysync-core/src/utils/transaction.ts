@@ -14,7 +14,13 @@ import { ILangState } from '..';
 export const getDisplayTransactionType = (
   t: ITransaction,
   strings: ILangState['strings'],
-) => (strings.history.transactionStatus as any)[t.type][t.status];
+) => {
+  if (t.isPrivateSend && t.type === TransactionTypeMap.send) {
+    return strings.history.privateSend;
+  }
+
+  return (strings.history.transactionStatus as any)[t.type][t.status];
+};
 
 export const transactionIconMap: Record<TransactionType, React.FC<SvgProps>> = {
   [TransactionTypeMap.receive]: ArrowReceivedIcon,

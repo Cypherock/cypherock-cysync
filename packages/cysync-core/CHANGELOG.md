@@ -1,5 +1,39 @@
 # @cypherock/cysync-core
 
+## 0.15.0-pre.0
+
+### Minor Changes
+
+- [#893](https://github.com/Cypherock/cypherock-cysync/pull/893) [`8b4db60f`](https://github.com/Cypherock/cypherock-cysync/commit/8b4db60fe7cef8098d575c9f6abdd744758283fb) Thanks [@Keyur279](https://github.com/Keyur279)! - Adds Private Send with a device-verified recipient and deposit address, and updates the ERC20 token list
+
+### Patch Changes
+
+- Updated dependencies [[`8b4db60f`](https://github.com/Cypherock/cypherock-cysync/commit/8b4db60fe7cef8098d575c9f6abdd744758283fb)]:
+  - @cypherock/cysync-core-constants@0.7.4-pre.0
+  - @cypherock/coin-support-evm@0.1.12-pre.0
+  - @cypherock/cysync-core-services@0.3.10-pre.0
+  - @cypherock/db-interfaces@0.2.2-pre.0
+  - @cypherock/coins@0.7.1-pre.0
+  - @cypherock/cysync-ui@0.2.5-pre.0
+  - @cypherock/coin-support@0.2.17-pre.0
+  - @cypherock/cysync-core-workers@0.1.18-pre.0
+  - @cypherock/app-support-buy-sell-2@0.0.7-pre.0
+  - @cypherock/coin-support-btc@0.0.35-pre.0
+  - @cypherock/coin-support-canton@1.2.2-pre.0
+  - @cypherock/coin-support-icp@1.0.17-pre.0
+  - @cypherock/coin-support-interfaces@0.1.5-pre.0
+  - @cypherock/coin-support-near@0.0.33-pre.0
+  - @cypherock/coin-support-sia@2.0.8-pre.0
+  - @cypherock/coin-support-solana@0.3.1-pre.0
+  - @cypherock/coin-support-starknet@1.0.20-pre.0
+  - @cypherock/coin-support-stellar@1.0.14-pre.0
+  - @cypherock/coin-support-tron@0.1.12-pre.0
+  - @cypherock/coin-support-utils@0.2.2-pre.0
+  - @cypherock/coin-support-xrp@1.1.21-pre.0
+  - @cypherock/cysync-interfaces@0.1.2-pre.0
+  - @cypherock/app-support-inheritance@1.0.14-pre.0
+  - @cypherock/cysync-utils@0.1.2-pre.0
+
 ## 0.14.1
 
 ### Patch Changes

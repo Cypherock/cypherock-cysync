@@ -1,3 +1,11 @@
+# v2.4.11
+
+### 🚀 Features
+
+- **Private Send:** Send crypto without exposing your wallet to the recipient. Your X1 Vault verifies the recipient and the deposit address before you sign.
+- **Private Send History:** Track the status of your private sends from History.
+- **ERC20 Tokens:** Updated the supported ERC20 token list.
+
 # v2.4.10
 
 ### 🚀 Features

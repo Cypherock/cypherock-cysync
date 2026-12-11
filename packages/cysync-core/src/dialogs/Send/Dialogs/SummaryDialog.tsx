@@ -60,8 +60,12 @@ export const SummaryDialog: React.FC = () => {
     selectedWallet,
     transaction,
     getComputedFee,
+    isPrivateSend,
+    privateEstimate,
+    privateDefaultUnit,
   } = useSendDialog();
   const lang = useAppSelector(selectLanguage);
+  const privateText = lang.strings.send.privateSend.summary;
   const { currentCurrency } = useCurrency();
   const priceInfos = useAppSelector(state =>
     selectCurrentCurrencyPriceInfos(state, currentCurrency),
@@ -88,16 +92,43 @@ export const SummaryDialog: React.FC = () => {
         currentCurrency,
       );
 
+      const privateRecipientDetails: SummaryItemType = isPrivateSend
+        ? [
+            {
+              id: 'private-final-recipient',
+              leftIcon: <QrCode width="11px" height="20px" />,
+              leftText: privateText.finalRecipient,
+              rightText: output.address,
+            },
+            ...(privateEstimate
+              ? [
+                  {
+                    id: 'private-expected-amount',
+                    leftText: privateText.expectedAmount,
+                    rightText: `${privateEstimate.expectedAmountOut} ${privateDefaultUnit}`,
+                  },
+                ]
+              : []),
+            { isDivider: true, id: 'private-recipient-divider' },
+          ]
+        : [];
+
       const outputDetails: SummaryItemType = [
-        {
-          id: `toDetail-address-${output.address}`,
-          leftIcon: <QrCode width="11px" height="20px" />,
-          leftText: displayText.to,
-          rightText:
-            selectedAccount?.familyId === 'sia'
-              ? formatAddressSia(output.address)
-              : output.address,
-        },
+        ...privateRecipientDetails,
+        // A private send has no deposit address until the order is created
+        ...(isPrivateSend
+          ? []
+          : [
+              {
+                id: `toDetail-address-${output.address}`,
+                leftIcon: <QrCode width="11px" height="20px" />,
+                leftText: displayText.to,
+                rightText:
+                  selectedAccount?.familyId === 'sia'
+                    ? formatAddressSia(output.address)
+                    : output.address,
+              },
+            ]),
         {
           id: `toDetail-amount-${output.address}`,
           leftText: displayText.amount,

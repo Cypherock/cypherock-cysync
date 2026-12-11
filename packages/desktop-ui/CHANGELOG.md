@@ -1,5 +1,15 @@
 # @cypherock/cysync-desktop-ui
 
+## 0.2.20-pre.0
+
+### Patch Changes
+
+- Updated dependencies [[`8b4db60f`](https://github.com/Cypherock/cypherock-cysync/commit/8b4db60fe7cef8098d575c9f6abdd744758283fb)]:
+  - @cypherock/cysync-core@0.15.0-pre.0
+  - @cypherock/cysync-ui@0.2.5-pre.0
+  - @cypherock/cysync-interfaces@0.1.2-pre.0
+  - @cypherock/cysync-utils@0.1.2-pre.0
+
 ## 0.2.19
 
 ### Patch Changes

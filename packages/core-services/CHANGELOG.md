@@ -1,5 +1,22 @@
 # @cypherock/cysync-core-services
 
+## 0.3.10-pre.0
+
+### Patch Changes
+
+- [#893](https://github.com/Cypherock/cypherock-cysync/pull/893) [`8b4db60f`](https://github.com/Cypherock/cypherock-cysync/commit/8b4db60fe7cef8098d575c9f6abdd744758283fb) Thanks [@Keyur279](https://github.com/Keyur279)! - Adds Private Send with a device-verified recipient and deposit address, and updates the ERC20 token list
+
+- Updated dependencies [[`8b4db60f`](https://github.com/Cypherock/cypherock-cysync/commit/8b4db60fe7cef8098d575c9f6abdd744758283fb)]:
+  - @cypherock/coin-support-evm@0.1.12-pre.0
+  - @cypherock/db-interfaces@0.2.2-pre.0
+  - @cypherock/coins@0.7.1-pre.0
+  - @cypherock/coin-support@0.2.17-pre.0
+  - @cypherock/app-support-buy-sell-2@0.0.7-pre.0
+  - @cypherock/coin-support-interfaces@0.1.5-pre.0
+  - @cypherock/coin-support-utils@0.2.2-pre.0
+  - @cypherock/cysync-interfaces@0.1.2-pre.0
+  - @cypherock/cysync-utils@0.1.2-pre.0
+
 ## 0.3.9
 
 ### Patch Changes
