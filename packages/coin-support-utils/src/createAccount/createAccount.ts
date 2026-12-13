@@ -24,6 +24,11 @@ interface App {
 export interface IMakeCreateAccountsObservableParams<T extends App>
   extends ICreateAccountParams {
   derivationPathSchemes: Record<string, IDerivationScheme | undefined>;
+  /**
+   * The schemes derive different keys from the same paths, so the device is
+   * asked once per scheme and paths are not shared between schemes
+   */
+  deriveSchemesSeparately?: boolean;
   derivationPathLimit: number;
   createApp: (connection: IDeviceConnection) => Promise<T>;
   getAddressesFromDevice: GetAddressesFromDevice<T>;
