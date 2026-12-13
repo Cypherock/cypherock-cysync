@@ -9,9 +9,20 @@ export const getLatestPrices = async (
   coinIds: { parentAssetId: string; assetId: string }[],
   currency: string,
 ): Promise<{ assetId: string; price: number }[]> => {
-  const coinGeckoIds = coinIds
-    .filter(id => !getAsset(id.parentAssetId, id.assetId).isZeroPriceCoin)
-    .map(id => getAsset(id.parentAssetId, id.assetId).coinGeckoId);
+  const isZeroPrice = (id: { parentAssetId: string; assetId: string }) =>
+    !!getAsset(id.parentAssetId, id.assetId).isZeroPriceCoin;
+
+  // zero-price coins (e.g. testnets) are never sent to the price API
+  const zeroPriceResult = coinIds
+    .filter(isZeroPrice)
+    .map(id => ({ assetId: id.assetId, price: 0 }));
+
+  const pricedCoinIds = coinIds.filter(id => !isZeroPrice(id));
+  if (pricedCoinIds.length === 0) return zeroPriceResult;
+
+  const coinGeckoIds = pricedCoinIds.map(
+    id => getAsset(id.parentAssetId, id.assetId).coinGeckoId,
+  );
 
   const vsCurrencies = currency === 'usd' ? [currency] : ['usd', currency];
   const response = await axios.post(`${baseURL}/current`, {
@@ -19,7 +30,7 @@ export const getLatestPrices = async (
     ids: coinGeckoIds,
   });
 
-  const result: { assetId: string; price: number }[] = coinIds
+  const result: { assetId: string; price: number }[] = pricedCoinIds
     .filter(
       id =>
         response.data.data[
@@ -28,14 +39,13 @@ export const getLatestPrices = async (
     )
     .map(id => ({
       assetId: id.assetId,
-      price: getAsset(id.parentAssetId, id.assetId).isZeroPriceCoin
-        ? 0
-        : response.data.data[
-            getAsset(id.parentAssetId, id.assetId).coinGeckoId
-          ][currency],
+      price:
+        response.data.data[getAsset(id.parentAssetId, id.assetId).coinGeckoId][
+          currency
+        ],
     }));
 
-  return result;
+  return [...result, ...zeroPriceResult];
 };
 
 export const getPriceHistory = async (

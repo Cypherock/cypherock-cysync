@@ -10,6 +10,8 @@ export interface IGetAddressesFromDeviceParams<T> extends ICreateAccountParams {
   derivationPaths: { derivationPath: number[]; index: number }[];
   observer: Subscriber<ICreateAccountEvent>;
   app: T;
+  /** only set when the device is asked once per scheme */
+  schemeName?: string;
 }
 
 export type GetAddressesFromDevice<T> = (
@@ -25,12 +27,40 @@ export interface IGenerateAddressesPerSchemeParams<T>
   observer: Subscriber<ICreateAccountEvent>;
   getAddressesFromDevice: GetAddressesFromDevice<T>;
   app: T;
+  /** ask the device once per scheme, see `deriveSchemesSeparately` */
+  deriveSchemesSeparately?: boolean;
 }
 
 export async function generateAddressesPerScheme<T>(
   params: IGenerateAddressesPerSchemeParams<T>,
 ) {
   const { derivationPathsPerScheme } = params;
+
+  if (params.deriveSchemesSeparately) {
+    const addressesPerScheme: Record<
+      string,
+      { address: string; derivationPath: string; index: number }[]
+    > = {};
+
+    for (const schemeName of Object.keys(derivationPathsPerScheme)) {
+      const paths = derivationPathsPerScheme[schemeName];
+      const addresses = await params.getAddressesFromDevice({
+        ...params,
+        schemeName,
+        derivationPaths: paths.map(d => ({
+          derivationPath: mapDerivationPath(d.derivationPath),
+          index: d.index,
+        })),
+      });
+      addressesPerScheme[schemeName] = paths.map((p, i) => ({
+        ...p,
+        address: addresses[i],
+      }));
+    }
+
+    return addressesPerScheme;
+  }
+
   const allDerivationPaths = Object.values(derivationPathsPerScheme).reduce(
     (a, b) => [...a, ...b],
     [],

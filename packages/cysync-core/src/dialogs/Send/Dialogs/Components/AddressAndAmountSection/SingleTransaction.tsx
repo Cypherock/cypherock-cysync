@@ -121,6 +121,9 @@ export const SingleTransaction: React.FC<SingleTransactionProps> = ({
     stellar: () => '',
     sia: () => '',
     canton: () => '',
+    // prepareTransaction writes the max amount back into the output
+    cardano: (txn: IPreparedTransaction) =>
+      txn.userInputs.outputs[0]?.amount ?? '',
   };
 
   const getXrpDestinationTagInputProps = () => {
@@ -150,6 +153,7 @@ export const SingleTransaction: React.FC<SingleTransactionProps> = ({
     stellar: () => ({}),
     sia: () => ({}),
     canton: () => ({}),
+    cardano: () => ({}),
   };
 
   const destinationTagInputMap: Partial<Record<CoinFamily, React.FC<any>>> = {
@@ -219,6 +223,7 @@ export const SingleTransaction: React.FC<SingleTransactionProps> = ({
     stellar: () => ({}),
     sia: () => ({}),
     canton: getExpirationDateInputProps,
+    cardano: () => ({}),
   };
 
   const expirationDateInputMap: Partial<Record<CoinFamily, React.FC<any>>> = {
@@ -289,6 +294,7 @@ export const SingleTransaction: React.FC<SingleTransactionProps> = ({
     stellar: getStellarMemoInputProps,
     sia: () => ({}),
     canton: getCantonMemoInputProps,
+    cardano: () => ({}),
   };
 
   const memoInputMap: Partial<Record<CoinFamily, React.FC<any>>> = {

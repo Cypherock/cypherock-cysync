@@ -8,6 +8,7 @@ import {
   StellarIdMap,
   SiaIdMap,
   CantonIdMap,
+  CardanoIdMap,
 } from '@cypherock/coins';
 import {
   ContainerProps,
@@ -34,6 +35,7 @@ import {
   StellarIcon,
   SiacoinIcon,
   CantonIcon,
+  CardanoIcon,
   CbtcIcon,
   UsdcxIcon,
   SbcIcon,
@@ -78,6 +80,7 @@ const coinToIconMap: Record<string, React.FC<IconProps> | undefined> = {
   [StellarIdMap.stellar]: StellarIcon,
   [SiaIdMap.sia]: SiacoinIcon,
   [CantonIdMap.canton]: CantonIcon,
+  [CardanoIdMap.cardano]: CardanoIcon,
 } as Record<string, React.FC<IconProps> | undefined>;
 
 const TokenToIconMap: Record<string, React.FC<IconProps> | undefined> = {
