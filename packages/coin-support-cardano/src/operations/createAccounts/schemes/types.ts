@@ -1,7 +1,9 @@
 import { IDerivationScheme } from '@cypherock/coin-support-interfaces';
 
+/** CIP-3 root key schemes, saved as the account's `derivationScheme` */
 export const CardanoDerivationSchemeMap = {
-  default: '',
+  icarus: 'icarus',
+  ledger: 'ledger',
 } as const;
 
 export type CardanoDerivationSchemeName =

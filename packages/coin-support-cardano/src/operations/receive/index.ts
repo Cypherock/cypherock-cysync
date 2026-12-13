@@ -17,7 +17,7 @@ import {
   receiveEventMap,
 } from './types';
 
-import { createApp } from '../../utils';
+import { createApp, getDeviceDerivationScheme } from '../../utils';
 
 /** One address per account: the receive address is the account address */
 export const getExternalAddress = async (
@@ -35,7 +35,7 @@ export const getExternalAddress = async (
 const getReceiveAddressFromDevice = async (
   params: IGetReceiveAddressFromDevice<CardanoApp, ICardanoReceiveEvent>,
 ): Promise<string> => {
-  const { app, derivationPath, walletId, observer } = params;
+  const { app, derivationPath, walletId, observer, account } = params;
 
   const events: Record<CardanoReceiveDeviceEvent, boolean | undefined> =
     {} as any;
@@ -46,6 +46,7 @@ const getReceiveAddressFromDevice = async (
   const { address } = await app.getUserVerifiedPublicKey({
     walletId: hexToUint8Array(walletId),
     derivationPath: mapDerivationPath(derivationPath),
+    derivationScheme: getDeviceDerivationScheme(account.derivationScheme),
     onEvent: (event: GetPublicKeysEvent) => {
       const receiveEvent = receiveEventMap[event];
       if (receiveEvent !== undefined) events[receiveEvent] = true;

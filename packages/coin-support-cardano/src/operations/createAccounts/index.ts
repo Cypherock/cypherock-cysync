@@ -11,6 +11,7 @@ import { hexToUint8Array } from '@cypherock/sdk-utils';
 import { Observable } from 'rxjs';
 
 import { derivationPathSchemes } from './schemes';
+import { CardanoDerivationSchemeMap } from './schemes/types';
 import {
   ICreateCardanoAccountEvent,
   ICreateCardanoAccountParams,
@@ -18,7 +19,12 @@ import {
 } from './types';
 
 import * as services from '../../services';
-import { createApp, deriveBaseAddress, deriveStakeAddress } from '../../utils';
+import {
+  createApp,
+  deriveBaseAddress,
+  deriveStakeAddress,
+  getDeviceDerivationScheme,
+} from '../../utils';
 
 const DERIVATION_PATH_LIMIT = 30;
 
@@ -49,15 +55,21 @@ const createAccountsEventMap: Partial<
 const getAddressesFromDevice: GetAddressesFromDevice<
   CardanoApp
 > = async params => {
-  const { app, walletId, derivationPaths, observer, coinId } = params;
+  const { app, walletId, derivationPaths, observer, coinId, schemeName } =
+    params;
   const { network } = cardanoCoinList[coinId];
 
+  // asked once per scheme: the dialog moves on to syncing on `isDone`, so
+  // only the last scheme reports it. Fresh events show the steps again.
+  const isLastScheme = schemeName === CardanoDerivationSchemeMap.ledger;
   const events: Record<CreateAccountDeviceEvent, boolean | undefined> =
     {} as any;
+  observer.next({ type: 'Device', device: { isDone: false, events } });
 
   const { publicKeys } = await app.getPublicKeys({
     walletId: hexToUint8Array(walletId),
     derivationPaths: derivationPaths.map(e => ({ path: e.derivationPath })),
+    derivationScheme: getDeviceDerivationScheme(schemeName),
     onEvent: event => {
       const deviceEvent = createAccountsEventMap[event];
       if (deviceEvent !== undefined) {
@@ -68,7 +80,7 @@ const getAddressesFromDevice: GetAddressesFromDevice<
     },
   });
 
-  observer.next({ type: 'Device', device: { isDone: true, events } });
+  observer.next({ type: 'Device', device: { isDone: isLastScheme, events } });
 
   // derive addresses for the coin's network instead of relying on the
   // network the SDK was built for
@@ -144,5 +156,6 @@ export const createAccounts = (
     getAddressesFromDevice,
     createApp,
     derivationPathSchemes,
+    deriveSchemesSeparately: true,
     derivationPathLimit: DERIVATION_PATH_LIMIT,
   });

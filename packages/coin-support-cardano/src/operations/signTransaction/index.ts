@@ -20,6 +20,7 @@ import {
   encodeSignedTransaction,
   encodeTransactionBody,
   verifySignature,
+  getDeviceDerivationScheme,
 } from '../../utils';
 import { IPreparedCardanoTransaction } from '../transaction';
 import { ICardanoAccount } from '../types';
@@ -52,6 +53,7 @@ const signTransactionFromDevice: SignTransactionFromDevice<
   const { signature } = await app.signTxn({
     walletId: hexToUint8Array(account.walletId),
     derivationPath: mapDerivationPath(account.derivationPath),
+    derivationScheme: getDeviceDerivationScheme(account.derivationScheme),
     txn: { txnDataHex: uint8ArrayToHex(body) },
     onEvent: event => {
       const deviceEvent = signTransactionEventMap[event];
