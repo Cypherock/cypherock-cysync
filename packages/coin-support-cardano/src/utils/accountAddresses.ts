@@ -55,15 +55,21 @@ export const discoverAccountAddresses = (params: {
   return addresses;
 };
 
-/** first unused address on the external chain, used to receive */
-export const getNextReceiveAddress = (addresses: ICardanoAccountAddress[]) => {
-  const external = addresses.filter(a => a.chain === CardanoChain.external);
-  const next = external.find(a => !a.isUsed);
+const getNextUnused = (addresses: ICardanoAccountAddress[], chain: number) => {
+  const next = addresses.find(a => a.chain === chain && !a.isUsed);
   if (!next) {
-    throw new Error('No unused cardano receive address was derived');
+    throw new Error(`No unused cardano address was derived on chain ${chain}`);
   }
   return next;
 };
+
+/** first unused address on the external chain, used to receive */
+export const getNextReceiveAddress = (addresses: ICardanoAccountAddress[]) =>
+  getNextUnused(addresses, CardanoChain.external);
+
+/** first unused address on the internal chain, used for change */
+export const getNextChangeAddress = (addresses: ICardanoAccountAddress[]) =>
+  getNextUnused(addresses, CardanoChain.internal);
 
 const sumFor = (
   ios: { address: string; lovelace: string }[],

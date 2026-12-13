@@ -52,6 +52,19 @@ const signTransactionFromDevice: SignTransactionFromDevice<
     new Error('Transaction has not been prepared'),
   );
 
+  const { change } = computedData;
+  const changeOutputIndex = change
+    ? computedData.outputs.findIndex(o => o.address === change.address)
+    : -1;
+  if (change) {
+    assert(
+      changeOutputIndex >= 0 &&
+        deriveAccountPublicKey(accountXpub, change.chain, change.index) ===
+          change.publicKey,
+      new Error('Change output does not belong to the account'),
+    );
+  }
+
   const body = encodeTransactionBody({
     inputs: computedData.inputs,
     outputs: computedData.outputs,
@@ -71,6 +84,14 @@ const signTransactionFromDevice: SignTransactionFromDevice<
         `${account.derivationPath}/${signer.chain}/${signer.index}`,
       ),
     ),
+    change: change
+      ? {
+          outputIndex: changeOutputIndex,
+          path: mapDerivationPath(
+            `${account.derivationPath}/${change.chain}/${change.index}`,
+          ),
+        }
+      : undefined,
     derivationScheme: getDeviceDerivationScheme(account.derivationScheme),
     txn: { txnDataHex: uint8ArrayToHex(body) },
     onEvent: event => {

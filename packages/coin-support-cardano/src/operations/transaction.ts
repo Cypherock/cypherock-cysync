@@ -39,5 +39,7 @@ export interface IPreparedCardanoTransaction extends IPreparedTransaction {
     minOutputAmount: string;
     /** the account addresses that sign, one per distinct input address */
     signers: ICardanoAccountAddress[];
+    /** where the change output goes, a fresh internal address */
+    change?: ICardanoAccountAddress;
   };
 }

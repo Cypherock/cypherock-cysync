@@ -11,6 +11,7 @@ import {
   deriveAccountPublicKey,
   deriveBaseAddress,
   discoverAccountAddresses,
+  getNextChangeAddress,
   getNextReceiveAddress,
 } from '../src/utils';
 
@@ -88,6 +89,15 @@ describe('address discovery', () => {
     const addresses = discover([FOREIGN_ADDRESS]);
     expect(addresses.some(a => a.address === FOREIGN_ADDRESS)).toBe(false);
     expect(addresses.every(a => !a.isUsed)).toBe(true);
+  });
+
+  test('sends change to the first unused internal address', () => {
+    const addresses = discover([addressAt(1, 0), addressAt(0, 1)]);
+    expect(getNextChangeAddress(addresses)).toMatchObject({
+      chain: 1,
+      index: 1,
+      address: addressAt(1, 1),
+    });
   });
 
   test('receives on the first unused external address', () => {

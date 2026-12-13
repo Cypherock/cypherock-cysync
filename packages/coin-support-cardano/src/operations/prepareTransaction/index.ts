@@ -8,6 +8,7 @@ import { getTip } from '../../services';
 import {
   estimateFee,
   getMinUtxoLovelace,
+  getNextChangeAddress,
   ICardanoFeeParams,
   ICardanoTxOutput,
 } from '../../utils';
@@ -201,8 +202,10 @@ export const prepareTransaction = async (
   result.computedData.ttl = ttl;
 
   const spendable = takeSignable(getSpendableUtxos(state));
-  // change goes back to the address of the largest input
-  const changeAddress = spendable[0]?.owner.address ?? '';
+  // change goes to a fresh internal address, which the device checks against
+  // the account's keys before hiding it
+  const change = getNextChangeAddress(state.addresses);
+  const changeAddress = change.address;
 
   if (txn.userInputs.isSendAll) {
     const inputs = spendable;
@@ -272,6 +275,7 @@ export const prepareTransaction = async (
     fee: selection.fee.toString(),
     changeAmount: selection.change.toString(),
     signers: getSigners(selection.inputs),
+    change: selection.change > ZERO ? change : undefined,
   };
 
   return result;
