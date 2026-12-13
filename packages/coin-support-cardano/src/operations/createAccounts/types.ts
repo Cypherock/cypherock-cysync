@@ -8,9 +8,9 @@ import { IAccount } from '@cypherock/db-interfaces';
 import { CardanoDerivationSchemeName } from './schemes/types';
 
 export interface ICardanoAccountExtraData {
-  /** payment key of `m/1852'/1815'/0'/0/i`, signs transactions */
+  /** payment key of `m/1852'/1815'/i'/0/0`, signs transactions */
   paymentPublicKey: string;
-  /** stake key of `m/1852'/1815'/0'/2/0`, shared by all accounts */
+  /** stake key of `m/1852'/1815'/i'/2/0` */
   stakePublicKey: string;
   stakeAddress: string;
 }
