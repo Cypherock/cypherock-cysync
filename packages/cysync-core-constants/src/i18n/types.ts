@@ -1046,6 +1046,10 @@ interface LangDialogs {
       };
       info: string;
       advanced: string;
+      singleAddressMode: {
+        title: string;
+        subtitle: string;
+      };
     };
   };
   inheritanceSyncPlans: {

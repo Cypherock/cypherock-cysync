@@ -1907,7 +1907,11 @@
           "apply": "Anwenden"
         },
         "info": "Dies ist ein ${derivationSchemeName} xpub. Wenn Sie es in eine Drittanbieter-Wallet importieren, wählen Sie denselben Ableitungsmodus",
-        "advanced": "Erweitert"
+        "advanced": "Erweitert",
+        "singleAddressMode": {
+          "title": "Single address mode",
+          "subtitle": "Receive and keep change on one address. Turn off to use a new address every time."
+        }
       }
     },
     "inheritanceSyncPlans": {

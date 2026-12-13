@@ -4,6 +4,7 @@ import {
   getSigners,
   getSpendableBalance,
   getSpendableUtxos,
+  isSingleAddressMode,
 } from '../src/operations/accountState';
 import {
   CardanoChain,
@@ -11,6 +12,7 @@ import {
   deriveAccountPublicKey,
   deriveBaseAddress,
   discoverAccountAddresses,
+  getFirstExternalAddress,
   getNextChangeAddress,
   getNextReceiveAddress,
 } from '../src/utils';
@@ -196,5 +198,26 @@ describe('transaction classification', () => {
         own,
       ),
     ).toEqual({ isSend: true, amount: BigInt(0) });
+  });
+});
+
+describe('single address mode', () => {
+  test('is on unless turned off', () => {
+    expect(isSingleAddressMode(undefined)).toBe(true);
+    expect(isSingleAddressMode({})).toBe(true);
+    expect(isSingleAddressMode({ isSingleAddress: true })).toBe(true);
+    expect(isSingleAddressMode({ isSingleAddress: false })).toBe(false);
+  });
+
+  test('uses the first external address even once it is used', () => {
+    const addresses = discover([addressAt(0, 0), addressAt(1, 0)]);
+    expect(getFirstExternalAddress(addresses)).toMatchObject({
+      chain: 0,
+      index: 0,
+      address: addressAt(0, 0),
+    });
+    // with the mode off, receive and change move on instead
+    expect(getNextReceiveAddress(addresses).index).toBe(1);
+    expect(getNextChangeAddress(addresses).index).toBe(1);
   });
 });

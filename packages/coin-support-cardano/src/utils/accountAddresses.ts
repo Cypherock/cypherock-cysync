@@ -63,6 +63,19 @@ const getNextUnused = (addresses: ICardanoAccountAddress[], chain: number) => {
   return next;
 };
 
+/** `a'/0/0`, the only address used in single address mode */
+export const getFirstExternalAddress = (
+  addresses: ICardanoAccountAddress[],
+) => {
+  const first = addresses.find(
+    a => a.chain === CardanoChain.external && a.index === 0,
+  );
+  if (!first) {
+    throw new Error('The first cardano receive address was not derived');
+  }
+  return first;
+};
+
 /** first unused address on the external chain, used to receive */
 export const getNextReceiveAddress = (addresses: ICardanoAccountAddress[]) =>
   getNextUnused(addresses, CardanoChain.external);

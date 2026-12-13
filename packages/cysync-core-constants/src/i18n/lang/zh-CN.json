@@ -1889,7 +1889,11 @@
           "apply": "应用"
         },
         "info": "这是一个${derivationSchemeName} xpub。在将其导入第三方钱包时，选择相同的衍生模式",
-        "advanced": "高级"
+        "advanced": "高级",
+        "singleAddressMode": {
+          "title": "Single address mode",
+          "subtitle": "Receive and keep change on one address. Turn off to use a new address every time."
+        }
       }
     },
     "inheritanceSyncPlans": {

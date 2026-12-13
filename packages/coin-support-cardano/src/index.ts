@@ -34,6 +34,7 @@ import {
 import { getAppletId } from './utils';
 
 export * from './operations/types';
+export { isSingleAddressMode } from './operations/accountState';
 export { updateLogger } from './utils/logger';
 
 export class CardanoSupport implements CoinSupport {

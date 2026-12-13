@@ -2003,7 +2003,11 @@
           "apply": "Appliquer"
         },
         "info": "Ceci est un xpub ${derivationSchemeName}. Lors de son importation dans un portefeuille tiers, choisissez le même mode de dérivation",
-        "advanced": "Avancé"
+        "advanced": "Avancé",
+        "singleAddressMode": {
+          "title": "Single address mode",
+          "subtitle": "Receive and keep change on one address. Turn off to use a new address every time."
+        }
       }
     },
     "inheritanceSyncPlans": {

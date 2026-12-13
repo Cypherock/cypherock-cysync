@@ -143,6 +143,7 @@ const createAccountFromAddress: IMakeCreateAccountsObservableParams<CardanoApp>[
         stakePublicKey,
         stakeAddress,
         addresses: [],
+        isSingleAddress: true,
       },
       isHidden: false,
     };

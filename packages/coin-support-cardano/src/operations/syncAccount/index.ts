@@ -151,10 +151,20 @@ const getAddressDetails: IGetAddressDetails<undefined> = async ({
     tip.height,
   );
 
+  // re-read: the account settings (e.g. single address mode) may have been
+  // changed while this sync was running
+  const latest = (await db.account.getOne({ __id: account.__id })) as
+    | ICardanoAccount
+    | undefined;
+
   const updatedAccountInfo: Partial<ICardanoAccount> = {
     balance: sumLovelace(state.utxos).toString(),
     spendableBalance: getSpendableBalance(state).toString(),
-    extraData: { ...extraData, addresses: state.addresses },
+    extraData: {
+      ...extraData,
+      ...latest?.extraData,
+      addresses: state.addresses,
+    },
   };
 
   return {

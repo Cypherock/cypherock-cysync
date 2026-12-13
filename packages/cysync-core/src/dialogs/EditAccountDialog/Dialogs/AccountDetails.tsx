@@ -14,6 +14,7 @@ import {
   Input,
   SimpleJsonView,
   LangDisplay,
+  Toggle,
   MessageBox,
   ScrollContainer,
   ScrollableContainer,
@@ -37,6 +38,8 @@ export const AccountDetails: React.FC = () => {
     selectedWallet,
     accountName,
     handleAccountNameChange,
+    isSingleAddress,
+    setIsSingleAddress,
     // unitDropdownList,
     // selectedUnit,
     // setSelectedUnit,
@@ -181,6 +184,26 @@ export const AccountDetails: React.FC = () => {
               </Flex>
               {showAdvance && (
                 <>
+                  {isSingleAddress !== undefined && (
+                    <Flex gap={4} justify="space-between" align="center">
+                      <Flex direction="column" gap={4}>
+                        <Typography $fontSize={16}>
+                          <LangDisplay
+                            text={accountEdit.singleAddressMode.title}
+                          />
+                        </Typography>
+                        <Typography $fontSize={14} color="muted">
+                          <LangDisplay
+                            text={accountEdit.singleAddressMode.subtitle}
+                          />
+                        </Typography>
+                      </Flex>
+                      <Toggle
+                        checked={isSingleAddress}
+                        onToggle={setIsSingleAddress}
+                      />
+                    </Flex>
+                  )}
                   {selectedAccount?.familyId === 'bitcoin' && (
                     <MessageBox
                       type="info"

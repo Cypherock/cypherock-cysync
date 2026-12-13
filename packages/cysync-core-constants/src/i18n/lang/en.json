@@ -1898,7 +1898,11 @@
           "apply": "Apply"
         },
         "info": "This is a ${derivationSchemeName} xpub. When importing it into a third-party wallet, choose the same derivation mode",
-        "advanced": "Advanced"
+        "advanced": "Advanced",
+        "singleAddressMode": {
+          "title": "Single address mode",
+          "subtitle": "Receive and keep change on one address. Turn off to use a new address every time."
+        }
       }
     },
     "inheritanceSyncPlans": {

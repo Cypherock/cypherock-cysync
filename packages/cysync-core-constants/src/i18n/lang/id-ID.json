@@ -1906,7 +1906,11 @@
           "apply": "Terapkan"
         },
         "info": "Ini adalah ${derivationSchemeName} xpub. Saat mengimpor ke dompet pihak ketiga, pilih mode derivasi yang sama",
-        "advanced": "Lanjutan"
+        "advanced": "Lanjutan",
+        "singleAddressMode": {
+          "title": "Single address mode",
+          "subtitle": "Receive and keep change on one address. Turn off to use a new address every time."
+        }
       }
     },
     "inheritanceSyncPlans": {

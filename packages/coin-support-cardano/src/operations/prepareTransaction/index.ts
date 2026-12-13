@@ -7,6 +7,7 @@ import { IPrepareCardanoTransactionParams } from './types';
 import { getTip } from '../../services';
 import {
   estimateFee,
+  getFirstExternalAddress,
   getMinUtxoLovelace,
   getNextChangeAddress,
   ICardanoFeeParams,
@@ -17,6 +18,7 @@ import {
   getSigners,
   getSpendableUtxos,
   ICardanoSpendableUtxo,
+  isSingleAddressMode,
 } from '../accountState';
 import { IPreparedCardanoTransaction } from '../transaction';
 import { ICardanoAccount } from '../types';
@@ -202,9 +204,12 @@ export const prepareTransaction = async (
   result.computedData.ttl = ttl;
 
   const spendable = takeSignable(getSpendableUtxos(state));
-  // change goes to a fresh internal address, which the device checks against
-  // the account's keys before hiding it
-  const change = getNextChangeAddress(state.addresses);
+  // change goes to `a'/0/0` in single address mode, otherwise to a fresh
+  // internal address. The device checks it against the account's keys
+  // before hiding it.
+  const change = isSingleAddressMode(extraData)
+    ? getFirstExternalAddress(state.addresses)
+    : getNextChangeAddress(state.addresses);
   const changeAddress = change.address;
 
   if (txn.userInputs.isSendAll) {

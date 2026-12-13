@@ -22,14 +22,16 @@ import {
 import {
   createApp,
   getDeviceDerivationScheme,
+  getFirstExternalAddress,
   getNextReceiveAddress,
 } from '../../utils';
-import { fetchAccountAddresses } from '../accountState';
+import { fetchAccountAddresses, isSingleAddressMode } from '../accountState';
 import { ICardanoAccount } from '../types';
 
 /**
- * The first unused address on the external chain, found from the chain so
- * that an address used since the last sync is not offered again.
+ * `a'/0/0` in single address mode, otherwise the first unused address on the
+ * external chain, found from the chain so that an address used since the
+ * last sync is not offered again.
  */
 export const getExternalAddress = async (
   params: IGenerateReceiveAddressParams,
@@ -48,7 +50,9 @@ export const getExternalAddress = async (
     stakeAddress: extraData.stakeAddress,
     network,
   });
-  const next = getNextReceiveAddress(addresses);
+  const next = isSingleAddressMode(extraData)
+    ? getFirstExternalAddress(addresses)
+    : getNextReceiveAddress(addresses);
 
   return {
     address: next.address,

@@ -1910,7 +1910,11 @@
           "apply": "تطبيق"
         },
         "info": "هذا هو xpub ${derivationSchemeName}. عند استيراده إلى محفظة تابعة لجهة خارجية، اختر وضع الاستنتاج نفسه",
-        "advanced": "متقدم"
+        "advanced": "متقدم",
+        "singleAddressMode": {
+          "title": "Single address mode",
+          "subtitle": "Receive and keep change on one address. Turn off to use a new address every time."
+        }
       }
     },
     "inheritanceSyncPlans": {

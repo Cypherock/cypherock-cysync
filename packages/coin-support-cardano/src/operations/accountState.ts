@@ -87,3 +87,8 @@ export const getSigners = (utxos: ICardanoSpendableUtxo[]) => {
   }
   return Array.from(signers.values());
 };
+
+/** single address mode is on unless it was turned off */
+export const isSingleAddressMode = (extraData?: {
+  isSingleAddress?: boolean;
+}) => extraData?.isSingleAddress !== false;

@@ -17,6 +17,11 @@ export interface ICardanoAccountExtraData {
   stakeAddress: string;
   /** addresses found on the external and internal chains at the last sync */
   addresses: ICardanoAccountAddress[];
+  /**
+   * receive on and send change to `m/1852'/1815'/i'/0/0` only. Missing means
+   * on, the default.
+   */
+  isSingleAddress?: boolean;
 }
 
 export interface ICardanoAccount extends IAccount {
