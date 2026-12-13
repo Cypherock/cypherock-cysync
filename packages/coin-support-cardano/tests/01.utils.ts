@@ -107,6 +107,21 @@ describe('01. Cardano utils', () => {
       expect(fee.toString()).toEqual((44 * 235 + 155381).toString());
     });
 
+    test('adds the size of every extra signature to the fee', () => {
+      const fee = (signers: number) =>
+        estimateFee(
+          FEE_PARAMS,
+          [REFERENCE.input],
+          REFERENCE.outputs,
+          REFERENCE.ttl,
+          signers,
+        );
+      // 101 bytes per vkey witness
+      expect((fee(3) - fee(1)).toString()).toEqual((44 * 2 * 101).toString());
+      // the witness array header grows by a byte at 24 entries
+      expect((fee(24) - fee(23)).toString()).toEqual((44 * 102).toString());
+    });
+
     test('computes min UTxO per address type', () => {
       expect(getMinUtxoLovelace(FEE_PARAMS, BASE_ADDRESS).toString()).toEqual(
         '986990',
@@ -141,8 +156,7 @@ describe('01. Cardano utils', () => {
 
       const signed = encodeSignedTransaction({
         body,
-        publicKeyHex,
-        signatureHex,
+        witnesses: [{ publicKeyHex, signatureHex }],
       });
       // [body, {0: [[vkey, sig]]}, true, null]
       expect(signed.startsWith(`84${REFERENCE.body}a10081825820`)).toEqual(
@@ -150,6 +164,19 @@ describe('01. Cardano utils', () => {
       );
       expect(signed.endsWith('f5f6')).toEqual(true);
       expect(signed.length / 2).toEqual(1 + body.length + 104 + 2);
+
+      const twoSigners = encodeSignedTransaction({
+        body,
+        witnesses: [
+          { publicKeyHex, signatureHex },
+          { publicKeyHex, signatureHex },
+        ],
+      });
+      // {0: [[vkey, sig], [vkey, sig]]}
+      expect(twoSigners.startsWith(`84${REFERENCE.body}a10082825820`)).toEqual(
+        true,
+      );
+      expect(twoSigners.length / 2).toEqual(1 + body.length + 205 + 2);
     });
   });
 });

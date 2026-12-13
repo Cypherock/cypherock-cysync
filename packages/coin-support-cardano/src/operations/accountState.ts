@@ -6,7 +6,6 @@ import {
   ICardanoAccountUtxo,
 } from '../services';
 import {
-  CardanoChain,
   discoverAccountAddresses,
   ICardanoAccountAddress,
   ICardanoXpub,
@@ -51,35 +50,40 @@ export const fetchAccountState = async (
 export const sumLovelace = (utxos: { lovelace: string }[]) =>
   utxos.reduce((acc, u) => acc + BigInt(u.lovelace), ZERO);
 
-/**
- * ADA-only UTxOs grouped by external address, largest first.
- *
- * The device signs with a single key, so a transaction can only spend from
- * one address, and the device only accepts external payment paths.
- */
-export const getSpendableByAddress = (state: ICardanoAccountState) => {
-  const byAddress = new Map<string, ICardanoAccountUtxo[]>();
-  for (const utxo of state.utxos) {
-    if (utxo.assets.length === 0) {
-      byAddress.set(utxo.address, [
-        ...(byAddress.get(utxo.address) ?? []),
-        utxo,
-      ]);
-    }
-  }
+export interface ICardanoSpendableUtxo extends ICardanoAccountUtxo {
+  /** the account address holding the UTxO, with its derivation */
+  owner: ICardanoAccountAddress;
+}
 
-  return state.addresses
-    .filter(a => a.chain === CardanoChain.external && byAddress.has(a.address))
-    .map(a => {
-      const utxos = byAddress.get(a.address) ?? [];
-      return { address: a, utxos, total: sumLovelace(utxos) };
+/**
+ * ADA-only UTxOs of the account, largest first, with the address that has to
+ * sign for each. UTxOs carrying native tokens can't be spent by the device.
+ */
+export const getSpendableUtxos = (
+  state: ICardanoAccountState,
+): ICardanoSpendableUtxo[] => {
+  const owners = new Map(state.addresses.map(a => [a.address, a]));
+
+  return state.utxos
+    .flatMap(u => {
+      const owner = owners.get(u.address);
+      return owner && u.assets.length === 0 ? [{ ...u, owner }] : [];
     })
     .sort((a, b) => {
-      if (a.total === b.total) return 0;
-      return a.total > b.total ? -1 : 1;
+      const diff = BigInt(b.lovelace) - BigInt(a.lovelace);
+      if (diff === ZERO) return 0;
+      return diff > ZERO ? 1 : -1;
     });
 };
 
-/** the most one transaction can spend: the largest single-address amount */
 export const getSpendableBalance = (state: ICardanoAccountState) =>
-  getSpendableByAddress(state)[0]?.total ?? ZERO;
+  sumLovelace(getSpendableUtxos(state));
+
+/** the distinct addresses that have to sign for `utxos`, in input order */
+export const getSigners = (utxos: ICardanoSpendableUtxo[]) => {
+  const signers = new Map<string, ICardanoAccountAddress>();
+  for (const utxo of utxos) {
+    signers.set(utxo.owner.address, utxo.owner);
+  }
+  return Array.from(signers.values());
+};

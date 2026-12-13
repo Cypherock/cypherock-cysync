@@ -26,11 +26,12 @@ export interface ICardanoFeeParams {
 /* CBOR tag for sets (Conway); inputs are encoded as a tagged set */
 const SET_TAG = 258;
 
-/*
- * Size of a witness set with exactly one vkey witness:
- *   a1 00 81 82 5820 <32 byte vkey> 5840 <64 byte signature>
- */
-const ONE_VKEY_WITNESS_SET_SIZE = 1 + 1 + 1 + 1 + 2 + 32 + 2 + 64;
+/* one vkey witness: 82 5820 <32 byte vkey> 5840 <64 byte signature> */
+const VKEY_WITNESS_SIZE = 1 + 2 + 32 + 2 + 64;
+
+/* witness set: a1 00 <array header> <vkey witnesses> */
+const getWitnessSetSize = (witnessCount: number) =>
+  1 + 1 + (witnessCount < 24 ? 1 : 2) + witnessCount * VKEY_WITNESS_SIZE;
 /* full tx = 84 <body> <witness set> f5 f6 */
 const TX_ENVELOPE_OVERHEAD = 1 + 2;
 
@@ -90,11 +91,15 @@ export const encodeTransactionBody = (params: {
 export const getTransactionHash = (body: Uint8Array) =>
   blake2b(body, { dkLen: 32 });
 
-/** [body, { 0: [[vkey, signature]] }, true, null] */
-export const encodeSignedTransaction = (params: {
-  body: Uint8Array;
+export interface ICardanoWitness {
   publicKeyHex: string;
   signatureHex: string;
+}
+
+/** [body, { 0: [[vkey, signature], ...] }, true, null] */
+export const encodeSignedTransaction = (params: {
+  body: Uint8Array;
+  witnesses: ICardanoWitness[];
 }): string =>
   uint8ArrayToHex(
     encodeCbor(
@@ -103,12 +108,14 @@ export const encodeSignedTransaction = (params: {
         cbor.map([
           [
             cbor.uint(0),
-            cbor.array([
-              cbor.array([
-                cbor.bytes(hexToUint8Array(params.publicKeyHex)),
-                cbor.bytes(hexToUint8Array(params.signatureHex)),
-              ]),
-            ]),
+            cbor.array(
+              params.witnesses.map(w =>
+                cbor.array([
+                  cbor.bytes(hexToUint8Array(w.publicKeyHex)),
+                  cbor.bytes(hexToUint8Array(w.signatureHex)),
+                ]),
+              ),
+            ),
           ],
         ]),
         cbor.true(),
@@ -133,12 +140,13 @@ export const verifySignature = (params: {
   }
 };
 
-/** fee = minFeeA * size + minFeeB, for a tx signed by a single key */
+/** fee = minFeeA * size + minFeeB, for a tx signed by `signerCount` keys */
 export const estimateFee = (
   feeParams: ICardanoFeeParams,
   inputs: ICardanoTxInput[],
   outputs: ICardanoTxOutput[],
   ttl: number,
+  signerCount = 1,
 ): bigint => {
   const bodySize = encodeTransactionBody({
     inputs,
@@ -146,7 +154,8 @@ export const estimateFee = (
     fee: FEE_PLACEHOLDER,
     ttl,
   }).length;
-  const txSize = bodySize + ONE_VKEY_WITNESS_SET_SIZE + TX_ENVELOPE_OVERHEAD;
+  const txSize =
+    bodySize + getWitnessSetSize(signerCount) + TX_ENVELOPE_OVERHEAD;
 
   return BigInt(feeParams.minFeeA) * BigInt(txSize) + BigInt(feeParams.minFeeB);
 };

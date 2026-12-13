@@ -37,10 +37,7 @@ export interface IPreparedCardanoTransaction extends IPreparedTransaction {
     ttl: number;
     /** minimum lovelace for the recipient output */
     minOutputAmount: string;
-    /**
-     * the address every input comes from, which also receives the change.
-     * The device signs with a single key, so inputs share one address.
-     */
-    fromAddress?: ICardanoAccountAddress;
+    /** the account addresses that sign, one per distinct input address */
+    signers: ICardanoAccountAddress[];
   };
 }

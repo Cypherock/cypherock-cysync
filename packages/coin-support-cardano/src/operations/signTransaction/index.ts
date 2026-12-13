@@ -32,23 +32,21 @@ const signTransactionFromDevice: SignTransactionFromDevice<
 > = async params => {
   const { app, observer, transaction, account } = params;
   const { computedData } = transaction as IPreparedCardanoTransaction;
-  const { fromAddress } = computedData;
+  const { signers } = computedData;
 
   const accountXpub = (account as ICardanoAccount).extraData?.xpub;
 
-  assert(fromAddress, new Error('Transaction has no input address'));
   assert(accountXpub, new Error('Cardano account has no xpub'));
+  assert(signers.length > 0, new Error('Transaction has no signing address'));
   // checked against the account xpub, so a stale or tampered transaction
   // can't make the device sign for a key of another account
-  assert(
-    deriveAccountPublicKey(
-      accountXpub,
-      fromAddress.chain,
-      fromAddress.index,
-    ) === fromAddress.publicKey,
-    new Error('Input address does not belong to the account'),
-  );
-  const publicKeyHex = fromAddress.publicKey;
+  for (const signer of signers) {
+    assert(
+      deriveAccountPublicKey(accountXpub, signer.chain, signer.index) ===
+        signer.publicKey,
+      new Error('Input address does not belong to the account'),
+    );
+  }
   assert(
     computedData.inputs.length > 0 && computedData.outputs.length > 0,
     new Error('Transaction has not been prepared'),
@@ -64,11 +62,14 @@ const signTransactionFromDevice: SignTransactionFromDevice<
   const events: Record<SignTransactionDeviceEvent, boolean | undefined> =
     {} as any;
 
-  // only the transaction body is sent; the device hashes and signs it
-  const { signature } = await app.signTxn({
+  // only the transaction body is sent; the device hashes and signs it once
+  // per signing address
+  const { signatures } = await app.signTxn({
     walletId: hexToUint8Array(account.walletId),
-    derivationPath: mapDerivationPath(
-      `${account.derivationPath}/${fromAddress.chain}/${fromAddress.index}`,
+    derivationPaths: signers.map(signer =>
+      mapDerivationPath(
+        `${account.derivationPath}/${signer.chain}/${signer.index}`,
+      ),
     ),
     derivationScheme: getDeviceDerivationScheme(account.derivationScheme),
     txn: { txnDataHex: uint8ArrayToHex(body) },
@@ -84,17 +85,22 @@ const signTransactionFromDevice: SignTransactionFromDevice<
 
   observer.next({ type: 'Device', device: { isDone: true, events } });
 
-  assert(signature, new Error('Failed to sign transaction'));
   assert(
-    verifySignature({ body, publicKeyHex, signatureHex: signature }),
-    new Error('Signature from device does not verify against account key'),
+    signatures.length === signers.length,
+    new Error('Device returned the wrong number of signatures'),
   );
+  const witnesses = signers.map((signer, i) => ({
+    publicKeyHex: signer.publicKey,
+    signatureHex: signatures[i],
+  }));
+  for (const witness of witnesses) {
+    assert(
+      verifySignature({ body, ...witness }),
+      new Error('Signature from device does not verify against account key'),
+    );
+  }
 
-  return encodeSignedTransaction({
-    body,
-    publicKeyHex,
-    signatureHex: signature,
-  });
+  return encodeSignedTransaction({ body, witnesses });
 };
 
 export const signTransaction = (

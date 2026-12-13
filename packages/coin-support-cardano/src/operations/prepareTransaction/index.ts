@@ -4,14 +4,19 @@ import { assert } from '@cypherock/cysync-utils';
 
 import { IPrepareCardanoTransactionParams } from './types';
 
-import { getTip, ICardanoUtxo } from '../../services';
+import { getTip } from '../../services';
 import {
   estimateFee,
   getMinUtxoLovelace,
   ICardanoFeeParams,
   ICardanoTxOutput,
 } from '../../utils';
-import { fetchAccountState, getSpendableByAddress } from '../accountState';
+import {
+  fetchAccountState,
+  getSigners,
+  getSpendableUtxos,
+  ICardanoSpendableUtxo,
+} from '../accountState';
 import { IPreparedCardanoTransaction } from '../transaction';
 import { ICardanoAccount } from '../types';
 import { validateAddress } from '../validateAddress';
@@ -25,12 +30,15 @@ const TTL_SLOTS = 2 * 60 * 60;
  */
 const MAX_INPUTS = 200;
 
+/* the device signs with at most this many keys */
+const MAX_SIGNERS = 32;
+
 /* widest uint encoding, so fee estimates are an upper bound */
 const MAX_UINT64 = '18446744073709551615';
 
 const ZERO = BigInt(0);
 
-const sum = (utxos: ICardanoUtxo[]) =>
+const sum = (utxos: { lovelace: string }[]) =>
   utxos.reduce((acc, u) => acc + BigInt(u.lovelace), ZERO);
 
 const parseLovelace = (amount: string | undefined) => {
@@ -43,8 +51,28 @@ const parseLovelace = (amount: string | undefined) => {
   }
 };
 
+/**
+ * The largest UTxOs, in order, as long as they need at most MAX_SIGNERS keys
+ * and MAX_INPUTS inputs.
+ */
+const takeSignable = (utxos: ICardanoSpendableUtxo[]) => {
+  const taken: ICardanoSpendableUtxo[] = [];
+  const signers = new Set<string>();
+
+  for (const utxo of utxos) {
+    if (taken.length >= MAX_INPUTS) break;
+    if (!signers.has(utxo.owner.address) && signers.size >= MAX_SIGNERS) {
+      continue;
+    }
+    signers.add(utxo.owner.address);
+    taken.push(utxo);
+  }
+
+  return taken;
+};
+
 interface ISelection {
-  inputs: ICardanoUtxo[];
+  inputs: ICardanoSpendableUtxo[];
   fee: bigint;
   change: bigint;
 }
@@ -53,9 +81,10 @@ interface ISelection {
  * Largest-first selection. For each candidate input set:
  *  1. try with a change output (change must meet the min UTxO)
  *  2. otherwise try without change, giving the dust to the fee
+ * Every distinct input address adds a signature, which the fee covers.
  */
 const selectInputs = (params: {
-  utxos: ICardanoUtxo[];
+  utxos: ICardanoSpendableUtxo[];
   amount: bigint;
   destination: string;
   changeAddress: string;
@@ -70,22 +99,30 @@ const selectInputs = (params: {
   };
   const minChange = getMinUtxoLovelace(feeParams, changeAddress);
 
-  for (let count = 1; count <= Math.min(utxos.length, MAX_INPUTS); count += 1) {
+  for (let count = 1; count <= utxos.length; count += 1) {
     const inputs = utxos.slice(0, count);
     const total = sum(inputs);
+    const signerCount = getSigners(inputs).length;
 
     const feeWithChange = estimateFee(
       feeParams,
       inputs,
       [recipient, { address: changeAddress, lovelace: MAX_UINT64 }],
       ttl,
+      signerCount,
     );
     const change = total - amount - feeWithChange;
     if (change >= minChange) {
       return { inputs, fee: feeWithChange, change };
     }
 
-    const feeWithoutChange = estimateFee(feeParams, inputs, [recipient], ttl);
+    const feeWithoutChange = estimateFee(
+      feeParams,
+      inputs,
+      [recipient],
+      ttl,
+      signerCount,
+    );
     const leftover = total - amount - feeWithoutChange;
     if (leftover >= ZERO) {
       return { inputs, fee: feeWithoutChange + leftover, change: ZERO };
@@ -151,7 +188,7 @@ export const prepareTransaction = async (
       changeAmount: '0',
       ttl: 0,
       minOutputAmount: '0',
-      fromAddress: undefined,
+      signers: [],
     },
   };
 
@@ -163,25 +200,18 @@ export const prepareTransaction = async (
   const ttl = tip.slot + TTL_SLOTS;
   result.computedData.ttl = ttl;
 
-  // the X1 can't sign outputs carrying native tokens, and signs with one
-  // key, so only ADA-only UTxOs of a single address can be spent
-  const candidates = getSpendableByAddress(state).map(c => ({
-    ...c,
-    utxos: [...c.utxos].sort((a, b) => {
-      const diff = BigInt(b.lovelace) - BigInt(a.lovelace);
-      if (diff === ZERO) return 0;
-      return diff > ZERO ? 1 : -1;
-    }),
-  }));
+  const spendable = takeSignable(getSpendableUtxos(state));
+  // change goes back to the address of the largest input
+  const changeAddress = spendable[0]?.owner.address ?? '';
 
   if (txn.userInputs.isSendAll) {
-    const from = candidates[0];
-    const inputs = from?.utxos.slice(0, MAX_INPUTS) ?? [];
+    const inputs = spendable;
     const fee = estimateFee(
       feeParams,
       inputs,
       [{ address: output.address, lovelace: MAX_UINT64 }],
       ttl,
+      getSigners(inputs).length,
     );
     const total = sum(inputs);
     const amount = total > fee ? total - fee : ZERO;
@@ -200,7 +230,7 @@ export const prepareTransaction = async (
       outputs: [{ address: output.address, lovelace: amount.toString() }],
       fee: fee.toString(),
       changeAmount: '0',
-      fromAddress: from?.address,
+      signers: getSigners(inputs),
     };
     return result;
   }
@@ -211,29 +241,20 @@ export const prepareTransaction = async (
 
   if (amount === ZERO) return result;
 
-  let selection: ISelection | undefined;
-  let from: (typeof candidates)[number] | undefined;
-  for (const candidate of candidates) {
-    selection = selectInputs({
-      utxos: candidate.utxos,
-      amount,
-      destination: output.address,
-      changeAddress: candidate.address.address,
-      feeParams,
-      ttl,
-    });
-    if (selection) {
-      from = candidate;
-      break;
-    }
-  }
+  const selection = selectInputs({
+    utxos: spendable,
+    amount,
+    destination: output.address,
+    changeAddress,
+    feeParams,
+    ttl,
+  });
 
-  if (!selection || !from) {
+  if (!selection) {
     result.validation.hasEnoughBalance = false;
     return result;
   }
 
-  const changeAddress = from.address.address;
   const outputs: ICardanoTxOutput[] = [
     { address: output.address, lovelace: amount.toString() },
   ];
@@ -250,7 +271,7 @@ export const prepareTransaction = async (
     outputs,
     fee: selection.fee.toString(),
     changeAmount: selection.change.toString(),
-    fromAddress: from.address,
+    signers: getSigners(selection.inputs),
   };
 
   return result;

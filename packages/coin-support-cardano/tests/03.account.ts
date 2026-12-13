@@ -1,8 +1,9 @@
 import { describe, expect, test } from '@jest/globals';
 
 import {
+  getSigners,
   getSpendableBalance,
-  getSpendableByAddress,
+  getSpendableUtxos,
 } from '../src/operations/accountState';
 import {
   CardanoChain,
@@ -105,26 +106,39 @@ describe('spendable balance', () => {
     addressAt(0, 1),
     addressAt(1, 0),
   ]);
+  const state = {
+    addresses,
+    utxos: [
+      utxo(addressAt(0, 0), '3000000'),
+      utxo(addressAt(0, 1), '2000000'),
+      utxo(addressAt(0, 1), '4000000'),
+      utxo(addressAt(0, 1), '9000000', true),
+      utxo(addressAt(1, 0), '50000000'),
+      utxo(FOREIGN_ADDRESS, '70000000'),
+    ],
+  };
 
-  test('groups ADA-only UTxOs by external address, largest first', () => {
-    const state = {
-      addresses,
-      utxos: [
-        utxo(addressAt(0, 0), '3000000'),
-        utxo(addressAt(0, 1), '2000000'),
-        utxo(addressAt(0, 1), '4000000'),
-        utxo(addressAt(0, 1), '9000000', true),
-        utxo(addressAt(1, 0), '50000000'),
-      ],
-    };
-
-    const grouped = getSpendableByAddress(state);
-    expect(grouped.map(g => [g.address.index, g.total.toString()])).toEqual([
-      [1, '6000000'],
-      [0, '3000000'],
+  test('spends ADA-only UTxOs of every own address, largest first', () => {
+    const spendable = getSpendableUtxos(state);
+    expect(
+      spendable.map(u => [u.owner.chain, u.owner.index, u.lovelace]),
+    ).toEqual([
+      [1, 0, '50000000'],
+      [0, 1, '4000000'],
+      [0, 0, '3000000'],
+      [0, 1, '2000000'],
     ]);
-    // internal and token UTxOs are not spendable until the device signs them
-    expect(getSpendableBalance(state).toString()).toEqual('6000000');
+    // token UTxOs and foreign addresses are left out
+    expect(getSpendableBalance(state).toString()).toEqual('59000000');
+  });
+
+  test('signs once per distinct input address', () => {
+    const signers = getSigners(getSpendableUtxos(state));
+    expect(signers.map(a => [a.chain, a.index])).toEqual([
+      [1, 0],
+      [0, 1],
+      [0, 0],
+    ]);
   });
 });
 

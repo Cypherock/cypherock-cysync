@@ -38,7 +38,7 @@ export const initializeTransaction = async (
       changeAmount: '0',
       ttl: 0,
       minOutputAmount: '0',
-      fromAddress: undefined,
+      signers: [],
     },
   };
 };
