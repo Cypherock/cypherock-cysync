@@ -6,6 +6,8 @@ import {
   IGetReceiveAddressFromDevice,
   mapDerivationPath,
 } from '@cypherock/coin-support-utils';
+import { cardanoCoinList } from '@cypherock/coins';
+import { assert } from '@cypherock/cysync-utils';
 import { CardanoApp, GetPublicKeysEvent } from '@cypherock/sdk-app-cardano';
 import { hexToUint8Array } from '@cypherock/sdk-utils';
 import { Observable } from 'rxjs';
@@ -17,18 +19,41 @@ import {
   receiveEventMap,
 } from './types';
 
-import { createApp, getDeviceDerivationScheme } from '../../utils';
+import {
+  createApp,
+  getDeviceDerivationScheme,
+  getNextReceiveAddress,
+} from '../../utils';
+import { fetchAccountAddresses } from '../accountState';
+import { ICardanoAccount } from '../types';
 
-/** One address per account: the receive address is the account address */
+/**
+ * The first unused address on the external chain, found from the chain so
+ * that an address used since the last sync is not offered again.
+ */
 export const getExternalAddress = async (
   params: IGenerateReceiveAddressParams,
 ): Promise<IReceiveAddressInfo> => {
-  const { xpubOrAddress, derivationPath } = params.account;
+  const account = params.account as ICardanoAccount;
+  const { extraData } = account;
+  assert(
+    extraData?.xpub,
+    new Error('Cardano account has no xpub, it has to be added again'),
+  );
+  const { network } = cardanoCoinList[account.assetId];
+
+  const addresses = await fetchAccountAddresses({
+    accountXpub: extraData.xpub,
+    stakePublicKey: extraData.stakePublicKey,
+    stakeAddress: extraData.stakeAddress,
+    network,
+  });
+  const next = getNextReceiveAddress(addresses);
 
   return {
-    address: xpubOrAddress,
-    derivationPath,
-    expectedFromDevice: xpubOrAddress,
+    address: next.address,
+    derivationPath: `${account.derivationPath}/${next.chain}/${next.index}`,
+    expectedFromDevice: next.address,
   };
 };
 

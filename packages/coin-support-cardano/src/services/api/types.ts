@@ -71,3 +71,39 @@ export interface ICardanoTip {
 export interface ICardanoBroadcastResponse {
   hash: string;
 }
+
+export interface ICardanoAccountUtxo extends ICardanoUtxo {
+  address: string;
+  /** hex hash of the payment key or script */
+  paymentCred: string;
+}
+
+export interface ICardanoAccountUtxoResponse {
+  utxos: ICardanoAccountUtxo[];
+  count: number;
+}
+
+export interface ICardanoAccountAddressesResponse {
+  /**
+   * every address that used the stake key, including empty ones. Not all of
+   * them belong to the account: anyone can pair a stake key with their own
+   * payment key.
+   */
+  addresses: string[];
+}
+
+export interface ICardanoAccountTransaction {
+  hash: string;
+  blockHeight: number;
+  /** unix seconds */
+  blockTime: number;
+  fee: string;
+  inputs: ICardanoTxIo[];
+  outputs: ICardanoTxIo[];
+}
+
+export interface ICardanoAccountHistoryResponse {
+  transactions: ICardanoAccountTransaction[];
+  page: number;
+  hasMore: boolean;
+}

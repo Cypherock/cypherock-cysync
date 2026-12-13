@@ -7,12 +7,16 @@ import { IAccount } from '@cypherock/db-interfaces';
 
 import { CardanoDerivationSchemeName } from './schemes/types';
 
+import { ICardanoAccountAddress, ICardanoXpub } from '../../utils';
+
 export interface ICardanoAccountExtraData {
-  /** payment key of `m/1852'/1815'/i'/0/0`, signs transactions */
-  paymentPublicKey: string;
+  /** extended public key of the account `m/1852'/1815'/i'` */
+  xpub: ICardanoXpub;
   /** stake key of `m/1852'/1815'/i'/2/0` */
   stakePublicKey: string;
   stakeAddress: string;
+  /** addresses found on the external and internal chains at the last sync */
+  addresses: ICardanoAccountAddress[];
 }
 
 export interface ICardanoAccount extends IAccount {

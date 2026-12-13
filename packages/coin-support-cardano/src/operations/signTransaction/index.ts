@@ -17,6 +17,7 @@ import {
 
 import {
   createApp,
+  deriveAccountPublicKey,
   encodeSignedTransaction,
   encodeTransactionBody,
   verifySignature,
@@ -31,9 +32,23 @@ const signTransactionFromDevice: SignTransactionFromDevice<
 > = async params => {
   const { app, observer, transaction, account } = params;
   const { computedData } = transaction as IPreparedCardanoTransaction;
-  const publicKeyHex = (account as ICardanoAccount).extraData?.paymentPublicKey;
+  const { fromAddress } = computedData;
 
-  assert(publicKeyHex, new Error('Missing payment public key for account'));
+  const accountXpub = (account as ICardanoAccount).extraData?.xpub;
+
+  assert(fromAddress, new Error('Transaction has no input address'));
+  assert(accountXpub, new Error('Cardano account has no xpub'));
+  // checked against the account xpub, so a stale or tampered transaction
+  // can't make the device sign for a key of another account
+  assert(
+    deriveAccountPublicKey(
+      accountXpub,
+      fromAddress.chain,
+      fromAddress.index,
+    ) === fromAddress.publicKey,
+    new Error('Input address does not belong to the account'),
+  );
+  const publicKeyHex = fromAddress.publicKey;
   assert(
     computedData.inputs.length > 0 && computedData.outputs.length > 0,
     new Error('Transaction has not been prepared'),
@@ -52,7 +67,9 @@ const signTransactionFromDevice: SignTransactionFromDevice<
   // only the transaction body is sent; the device hashes and signs it
   const { signature } = await app.signTxn({
     walletId: hexToUint8Array(account.walletId),
-    derivationPath: mapDerivationPath(account.derivationPath),
+    derivationPath: mapDerivationPath(
+      `${account.derivationPath}/${fromAddress.chain}/${fromAddress.index}`,
+    ),
     derivationScheme: getDeviceDerivationScheme(account.derivationScheme),
     txn: { txnDataHex: uint8ArrayToHex(body) },
     onEvent: event => {

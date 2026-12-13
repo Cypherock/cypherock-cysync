@@ -3,6 +3,7 @@ import {
   IGetAddressDetails,
 } from '@cypherock/coin-support-utils';
 import { cardanoCoinList } from '@cypherock/coins';
+import { assert } from '@cypherock/cysync-utils';
 import {
   IAccount,
   IDatabase,
@@ -15,6 +16,12 @@ import {
 import { ISyncCardanoAccountsParams } from './types';
 
 import * as services from '../../services';
+import { classifyAccountTransaction } from '../../utils';
+import {
+  fetchAccountState,
+  getSpendableBalance,
+  sumLovelace,
+} from '../accountState';
 import { ICardanoAccount } from '../types';
 
 const PAGE_SIZE = 50;
@@ -23,7 +30,7 @@ const MAX_PAGES = 20;
 /** Sums lovelace per address so each address appears once */
 const aggregateByAddress = (
   ios: services.ICardanoTxIo[],
-  ownAddress: string,
+  own: Set<string>,
 ): ITransactionInputOutput[] => {
   const totals = new Map<string, bigint>();
   for (const io of ios) {
@@ -36,35 +43,39 @@ const aggregateByAddress = (
   return Array.from(totals.entries()).map(([address, amount]) => ({
     address,
     amount: amount.toString(),
-    isMine: address === ownAddress,
+    isMine: own.has(address),
   }));
 };
 
 const parseTransaction = (
-  tx: services.ICardanoHistoryTransaction,
+  tx: services.ICardanoAccountTransaction,
   account: IAccount,
+  own: Set<string>,
   tipHeight: number,
-): ITransaction => ({
-  hash: tx.hash,
-  amount: tx.amount,
-  fees: tx.fee,
-  // the server only returns confirmed (on-chain) transactions
-  status: TransactionStatusMap.success,
-  type:
-    tx.type === 'send' ? TransactionTypeMap.send : TransactionTypeMap.receive,
-  timestamp: tx.blockTime * 1000,
-  blockHeight: tx.blockHeight,
-  confirmations: Math.max(1, tipHeight - tx.blockHeight + 1),
+): ITransaction => {
+  const { isSend, amount } = classifyAccountTransaction(tx, own);
 
-  accountId: account.__id ?? '',
-  walletId: account.walletId,
-  assetId: account.assetId,
-  parentAssetId: account.parentAssetId,
-  familyId: account.familyId,
+  return {
+    hash: tx.hash,
+    amount: amount.toString(),
+    fees: tx.fee,
+    // the server only returns confirmed (on-chain) transactions
+    status: TransactionStatusMap.success,
+    type: isSend ? TransactionTypeMap.send : TransactionTypeMap.receive,
+    timestamp: tx.blockTime * 1000,
+    blockHeight: tx.blockHeight,
+    confirmations: Math.max(1, tipHeight - tx.blockHeight + 1),
 
-  inputs: aggregateByAddress(tx.inputs, account.xpubOrAddress),
-  outputs: aggregateByAddress(tx.outputs, account.xpubOrAddress),
-});
+    accountId: account.__id ?? '',
+    walletId: account.walletId,
+    assetId: account.assetId,
+    parentAssetId: account.parentAssetId,
+    familyId: account.familyId,
+
+    inputs: aggregateByAddress(tx.inputs, own),
+    outputs: aggregateByAddress(tx.outputs, own),
+  };
+};
 
 const isConfirmedInDatabase = async (
   db: IDatabase,
@@ -81,15 +92,16 @@ const isConfirmedInDatabase = async (
  */
 const fetchNewTransactions = async (
   db: IDatabase,
-  account: IAccount,
+  account: ICardanoAccount,
+  own: Set<string>,
   tipHeight: number,
 ): Promise<ITransaction[]> => {
   const { network } = cardanoCoinList[account.assetId];
   const transactions: ITransaction[] = [];
 
   for (let page = 1; page <= MAX_PAGES; page += 1) {
-    const response = await services.getTransactions({
-      address: account.xpubOrAddress,
+    const response = await services.getAccountTransactions({
+      stakeAddress: account.xpubOrAddress,
       network,
       limit: PAGE_SIZE,
       page,
@@ -99,7 +111,7 @@ const fetchNewTransactions = async (
     for (const tx of response.transactions) {
       if (!(await isConfirmedInDatabase(db, account.__id ?? '', tx.hash))) {
         hasUnknown = true;
-        transactions.push(parseTransaction(tx, account, tipHeight));
+        transactions.push(parseTransaction(tx, account, own, tipHeight));
       }
     }
 
@@ -114,20 +126,35 @@ const getAddressDetails: IGetAddressDetails<undefined> = async ({
   account,
 }) => {
   const cardanoAccount = account as ICardanoAccount;
+  const { extraData } = cardanoAccount;
+  assert(
+    extraData?.xpub,
+    new Error('Cardano account has no xpub, it has to be added again'),
+  );
   const { network } = cardanoCoinList[account.assetId];
 
-  const [balance, tip] = await Promise.all([
-    services.getBalance(account.xpubOrAddress, network),
+  const [state, tip] = await Promise.all([
+    fetchAccountState({
+      accountXpub: extraData.xpub,
+      stakePublicKey: extraData.stakePublicKey,
+      stakeAddress: extraData.stakeAddress,
+      network,
+    }),
     services.getTip(network),
   ]);
 
-  const transactions = await fetchNewTransactions(db, account, tip.height);
+  const own = new Set(state.addresses.map(a => a.address));
+  const transactions = await fetchNewTransactions(
+    db,
+    cardanoAccount,
+    own,
+    tip.height,
+  );
 
   const updatedAccountInfo: Partial<ICardanoAccount> = {
-    balance: balance.balance,
-    // UTxOs holding native tokens can't be spent by the device yet
-    spendableBalance: balance.spendableBalance,
-    extraData: cardanoAccount.extraData,
+    balance: sumLovelace(state.utxos).toString(),
+    spendableBalance: getSpendableBalance(state).toString(),
+    extraData: { ...extraData, addresses: state.addresses },
   };
 
   return {

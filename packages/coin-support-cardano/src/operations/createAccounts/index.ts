@@ -6,7 +6,7 @@ import {
 } from '@cypherock/coin-support-utils';
 import { cardanoCoinList } from '@cypherock/coins';
 import { AccountTypeMap } from '@cypherock/db-interfaces';
-import { CardanoApp, GetPublicKeysEvent } from '@cypherock/sdk-app-cardano';
+import { CardanoApp, GetAccountXpubsEvent } from '@cypherock/sdk-app-cardano';
 import { hexToUint8Array } from '@cypherock/sdk-utils';
 import { Observable } from 'rxjs';
 
@@ -18,38 +18,54 @@ import {
   ICreatedCardanoAccount,
 } from './types';
 
-import * as services from '../../services';
 import {
+  CardanoChain,
   createApp,
-  deriveBaseAddress,
+  deriveAccountPublicKey,
   deriveStakeAddress,
   getDeviceDerivationScheme,
+  ICardanoXpub,
 } from '../../utils';
+import { fetchAccountState, sumLovelace } from '../accountState';
 
 const DERIVATION_PATH_LIMIT = 30;
 
-/*
- * The device returns public keys; addresses are encoded as
- * `address|paymentPublicKey|stakePublicKey` between the discovery steps.
- */
-const encodeAddressDetails = (
-  address: string,
-  paymentPublicKey: string,
-  stakePublicKey: string,
-) => `${address}|${paymentPublicKey}|${stakePublicKey}`;
+interface IAccountDetails {
+  stakeAddress: string;
+  accountXpub: ICardanoXpub;
+  stakePublicKey: string;
+}
 
-const decodeAddressDetails = (encoded: string) => {
-  const [address, paymentPublicKey, stakePublicKey] = encoded.split('|');
-  return { address, paymentPublicKey, stakePublicKey };
+/*
+ * The discovery steps pass a single string per account, so the account keys
+ * are encoded as `stakeAddress|publicKey|chainCode|stakePublicKey`.
+ */
+const encodeAccountDetails = (details: IAccountDetails) =>
+  [
+    details.stakeAddress,
+    details.accountXpub.publicKey,
+    details.accountXpub.chainCode,
+    details.stakePublicKey,
+  ].join('|');
+
+const decodeAccountDetails = (encoded: string): IAccountDetails => {
+  const [stakeAddress, publicKey, chainCode, stakePublicKey] =
+    encoded.split('|');
+  return {
+    stakeAddress,
+    accountXpub: { publicKey, chainCode },
+    stakePublicKey,
+  };
 };
 
 const createAccountsEventMap: Partial<
-  Record<GetPublicKeysEvent, CreateAccountDeviceEvent | undefined>
+  Record<GetAccountXpubsEvent, CreateAccountDeviceEvent | undefined>
 > = {
-  [GetPublicKeysEvent.INIT]: CreateAccountDeviceEvent.INIT,
-  [GetPublicKeysEvent.CONFIRM]: CreateAccountDeviceEvent.CONFIRMED,
-  [GetPublicKeysEvent.PASSPHRASE]: CreateAccountDeviceEvent.PASSPHRASE_ENTERED,
-  [GetPublicKeysEvent.PIN_CARD]: CreateAccountDeviceEvent.CARD_TAPPED,
+  [GetAccountXpubsEvent.INIT]: CreateAccountDeviceEvent.INIT,
+  [GetAccountXpubsEvent.CONFIRM]: CreateAccountDeviceEvent.CONFIRMED,
+  [GetAccountXpubsEvent.PASSPHRASE]:
+    CreateAccountDeviceEvent.PASSPHRASE_ENTERED,
+  [GetAccountXpubsEvent.PIN_CARD]: CreateAccountDeviceEvent.CARD_TAPPED,
 };
 
 const getAddressesFromDevice: GetAddressesFromDevice<
@@ -66,7 +82,7 @@ const getAddressesFromDevice: GetAddressesFromDevice<
     {} as any;
   observer.next({ type: 'Device', device: { isDone: false, events } });
 
-  const { publicKeys } = await app.getPublicKeys({
+  const { xpubs } = await app.getAccountXpubs({
     walletId: hexToUint8Array(walletId),
     derivationPaths: derivationPaths.map(e => ({ path: e.derivationPath })),
     derivationScheme: getDeviceDerivationScheme(schemeName),
@@ -82,21 +98,23 @@ const getAddressesFromDevice: GetAddressesFromDevice<
 
   observer.next({ type: 'Device', device: { isDone: isLastScheme, events } });
 
-  // derive addresses for the coin's network instead of relying on the
-  // network the SDK was built for
-  return publicKeys.payment.map((paymentPublicKey, i) => {
-    const stakePublicKey = publicKeys.stake[i];
-    return encodeAddressDetails(
-      deriveBaseAddress(paymentPublicKey, stakePublicKey, network),
-      paymentPublicKey,
-      stakePublicKey,
+  return xpubs.map(accountXpub => {
+    const stakePublicKey = deriveAccountPublicKey(
+      accountXpub,
+      CardanoChain.stake,
+      0,
     );
+    return encodeAccountDetails({
+      stakeAddress: deriveStakeAddress(stakePublicKey, network),
+      accountXpub,
+      stakePublicKey,
+    });
   });
 };
 
 const createAccountFromAddress: IMakeCreateAccountsObservableParams<CardanoApp>['createAccountFromAddress'] =
   async (addressDetails, params) => {
-    const { address, paymentPublicKey, stakePublicKey } = decodeAddressDetails(
+    const { stakeAddress, accountXpub, stakePublicKey } = decodeAccountDetails(
       addressDetails.address,
     );
     const { index, balance, txnCount, derivationPath, schemeName } =
@@ -107,8 +125,9 @@ const createAccountFromAddress: IMakeCreateAccountsObservableParams<CardanoApp>[
 
     const account: ICreatedCardanoAccount = {
       name: `${coin.name} ${index + 1}`,
-      xpubOrAddress: address,
+      xpubOrAddress: stakeAddress,
       balance,
+      // narrowed to what one transaction can spend by the next sync
       spendableBalance: balance,
       unit: coin.units[0].abbr,
       derivationPath,
@@ -120,9 +139,10 @@ const createAccountFromAddress: IMakeCreateAccountsObservableParams<CardanoApp>[
       derivationScheme: schemeName as any,
       isNew: txnCount <= 0,
       extraData: {
-        paymentPublicKey,
+        xpub: accountXpub,
         stakePublicKey,
-        stakeAddress: deriveStakeAddress(stakePublicKey, coin.network),
+        stakeAddress,
+        addresses: [],
       },
       isHidden: false,
     };
@@ -131,18 +151,16 @@ const createAccountFromAddress: IMakeCreateAccountsObservableParams<CardanoApp>[
   };
 
 const getBalanceAndTxnCount: IMakeCreateAccountsObservableParams<CardanoApp>['getBalanceAndTxnCount'] =
-  async (encodedAddress, params) => {
-    const { address } = decodeAddressDetails(encodedAddress);
+  async (encoded, params) => {
+    const keys = decodeAccountDetails(encoded);
     const { network } = cardanoCoinList[params.coinId];
 
-    const [balance, history] = await Promise.all([
-      services.getBalance(address, network),
-      services.getTransactions({ address, network, limit: 1 }),
-    ]);
+    const state = await fetchAccountState({ ...keys, network });
 
     return {
-      balance: balance.balance,
-      txnCount: history.transactions.length,
+      balance: sumLovelace(state.utxos).toString(),
+      // an account counts as used once any of its addresses is
+      txnCount: state.addresses.filter(a => a.isUsed).length,
     };
   };
 

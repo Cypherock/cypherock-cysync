@@ -5,7 +5,7 @@ import {
 import { CardanoNetwork } from '@cypherock/coins';
 
 import { ICardanoProtocolParams, ICardanoUtxo } from '../services';
-import { ICardanoTxOutput } from '../utils';
+import { ICardanoAccountAddress, ICardanoTxOutput } from '../utils';
 
 /** All amounts are in lovelace */
 export interface IPreparedCardanoTransaction extends IPreparedTransaction {
@@ -37,5 +37,10 @@ export interface IPreparedCardanoTransaction extends IPreparedTransaction {
     ttl: number;
     /** minimum lovelace for the recipient output */
     minOutputAmount: string;
+    /**
+     * the address every input comes from, which also receives the change.
+     * The device signs with a single key, so inputs share one address.
+     */
+    fromAddress?: ICardanoAccountAddress;
   };
 }

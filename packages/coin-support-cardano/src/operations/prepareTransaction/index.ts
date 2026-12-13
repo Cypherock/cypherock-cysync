@@ -4,14 +4,16 @@ import { assert } from '@cypherock/cysync-utils';
 
 import { IPrepareCardanoTransactionParams } from './types';
 
-import { getTip, getUtxos, ICardanoUtxo } from '../../services';
+import { getTip, ICardanoUtxo } from '../../services';
 import {
   estimateFee,
   getMinUtxoLovelace,
   ICardanoFeeParams,
   ICardanoTxOutput,
 } from '../../utils';
+import { fetchAccountState, getSpendableByAddress } from '../accountState';
 import { IPreparedCardanoTransaction } from '../transaction';
+import { ICardanoAccount } from '../types';
 import { validateAddress } from '../validateAddress';
 
 /* transaction is valid for ~2 hours (1 slot = 1 second) */
@@ -109,9 +111,24 @@ export const prepareTransaction = async (
   );
 
   const { network } = coin;
+  const { extraData } = account as ICardanoAccount;
+  assert(
+    extraData?.xpub,
+    new Error('Cardano account has no xpub, it has to be added again'),
+  );
   const feeParams = txn.staticData.params;
   const output = txn.userInputs.outputs[0];
-  const changeAddress = account.xpubOrAddress;
+
+  const [state, tip] = await Promise.all([
+    fetchAccountState({
+      accountXpub: extraData.xpub,
+      stakePublicKey: extraData.stakePublicKey,
+      stakeAddress: extraData.stakeAddress,
+      network,
+    }),
+    getTip(network),
+  ]);
+  const ownAddresses = new Set(state.addresses.map(a => a.address));
 
   const isValidAddress =
     !!output.address &&
@@ -123,7 +140,7 @@ export const prepareTransaction = async (
       outputs: [isValidAddress],
       hasEnoughBalance: true,
       isValidFee: true,
-      ownOutputAddressNotAllowed: [output.address === changeAddress],
+      ownOutputAddressNotAllowed: [ownAddresses.has(output.address)],
       zeroAmountNotAllowed: false,
       amountBelowMinimum: [false],
     },
@@ -134,6 +151,7 @@ export const prepareTransaction = async (
       changeAmount: '0',
       ttl: 0,
       minOutputAmount: '0',
+      fromAddress: undefined,
     },
   };
 
@@ -142,25 +160,23 @@ export const prepareTransaction = async (
   const minOutput = getMinUtxoLovelace(feeParams, output.address);
   result.computedData.minOutputAmount = minOutput.toString();
 
-  const [{ utxos }, tip] = await Promise.all([
-    getUtxos(changeAddress, network),
-    getTip(network),
-  ]);
   const ttl = tip.slot + TTL_SLOTS;
   result.computedData.ttl = ttl;
 
-  // the X1 can't sign outputs carrying native tokens, so only ADA-only
-  // UTxOs are spendable
-  const spendable = utxos
-    .filter(u => u.assets.length === 0)
-    .sort((a, b) => {
+  // the X1 can't sign outputs carrying native tokens, and signs with one
+  // key, so only ADA-only UTxOs of a single address can be spent
+  const candidates = getSpendableByAddress(state).map(c => ({
+    ...c,
+    utxos: [...c.utxos].sort((a, b) => {
       const diff = BigInt(b.lovelace) - BigInt(a.lovelace);
       if (diff === ZERO) return 0;
       return diff > ZERO ? 1 : -1;
-    });
+    }),
+  }));
 
   if (txn.userInputs.isSendAll) {
-    const inputs = spendable.slice(0, MAX_INPUTS);
+    const from = candidates[0];
+    const inputs = from?.utxos.slice(0, MAX_INPUTS) ?? [];
     const fee = estimateFee(
       feeParams,
       inputs,
@@ -184,6 +200,7 @@ export const prepareTransaction = async (
       outputs: [{ address: output.address, lovelace: amount.toString() }],
       fee: fee.toString(),
       changeAmount: '0',
+      fromAddress: from?.address,
     };
     return result;
   }
@@ -194,20 +211,29 @@ export const prepareTransaction = async (
 
   if (amount === ZERO) return result;
 
-  const selection = selectInputs({
-    utxos: spendable,
-    amount,
-    destination: output.address,
-    changeAddress,
-    feeParams,
-    ttl,
-  });
+  let selection: ISelection | undefined;
+  let from: (typeof candidates)[number] | undefined;
+  for (const candidate of candidates) {
+    selection = selectInputs({
+      utxos: candidate.utxos,
+      amount,
+      destination: output.address,
+      changeAddress: candidate.address.address,
+      feeParams,
+      ttl,
+    });
+    if (selection) {
+      from = candidate;
+      break;
+    }
+  }
 
-  if (!selection) {
+  if (!selection || !from) {
     result.validation.hasEnoughBalance = false;
     return result;
   }
 
+  const changeAddress = from.address.address;
   const outputs: ICardanoTxOutput[] = [
     { address: output.address, lovelace: amount.toString() },
   ];
@@ -224,6 +250,7 @@ export const prepareTransaction = async (
     outputs,
     fee: selection.fee.toString(),
     changeAmount: selection.change.toString(),
+    fromAddress: from.address,
   };
 
   return result;

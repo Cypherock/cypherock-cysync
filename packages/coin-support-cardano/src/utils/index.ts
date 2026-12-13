@@ -1,5 +1,7 @@
+export * from './accountAddresses';
 export * from './address';
 export * from './app';
+export * from './bip32';
 export * from './cbor';
 export * from './derivationScheme';
 export * from './getCoinIds';
