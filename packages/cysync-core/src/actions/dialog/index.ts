@@ -25,6 +25,7 @@ import {
   InheritancePlanLoginDialogProps,
 } from '~/dialogs/Inheritance';
 import { InheritanceEditExecutorMessageDialogProps } from '~/dialogs/Inheritance/EditExecutorMessage/context';
+import { InheritanceBillingDialogProps } from '~/dialogs/Inheritance/Billing/context';
 import { InheritanceEditReminderTimeDialogProps } from '~/dialogs/Inheritance/EditReminderTime/context';
 import { ReceiveDialogProps } from '~/dialogs/Receive';
 import { SendDialogProps } from '~/dialogs/Send/';
@@ -142,6 +143,10 @@ export const openInheritanceEditExecutorMessageDialog = (
 export const openInheritanceEditReminderTimeDialog = (
   props: InheritanceEditReminderTimeDialogProps,
 ) => openDialog({ name: 'inheritanceEditReminderTime', data: props });
+
+export const openInheritanceBillingDialog = (
+  props: InheritanceBillingDialogProps,
+) => openDialog({ name: 'inheritanceBilling', data: props });
 
 export const openInheritanceEditUserDetailsDialog = (
   props?: InheritanceEditUserDetailsDialogProps,

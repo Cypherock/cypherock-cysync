@@ -17,6 +17,7 @@ import {
   InheritanceEstateRecoveryDialogProps,
   InheritancePinRecoveryDialogProps,
   InheritancePlanLoginDialogProps,
+  InheritanceBillingDialogProps,
 } from '~/dialogs/Inheritance';
 import { InheritanceEditExecutorMessageDialogProps } from '~/dialogs/Inheritance/EditExecutorMessage/context';
 import { SendDialogProps } from '~/dialogs/Send';
@@ -203,6 +204,11 @@ export interface IDialogState {
   inheritanceEditReminderTime: {
     isOpen: boolean;
     data?: undefined;
+  };
+
+  inheritanceBilling: {
+    isOpen: boolean;
+    data?: InheritanceBillingDialogProps;
   };
 
   inheritanceEditUserDetails: {

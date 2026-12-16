@@ -33,6 +33,7 @@ import { HistoryDialog } from './HistoryDialog';
 import {
   InheritanceEditExecutorMessageDialog,
   InheritanceEditReminderTimeDialog,
+  InheritanceBillingDialog,
   InheritanceEditUserDetailsDialog,
   InheritancePlanLoginDialog,
   InheritanceSyncPlansDialog,
@@ -94,6 +95,7 @@ export const dialogs: Record<DialogName, ReactComponentLike> = {
   inheritanceSilverPlanPurchase: InheritanceSilverPlanPurchaseDialog,
   inheritanceEditExecutorMessage: InheritanceEditExecutorMessageDialog,
   inheritanceEditReminderTime: InheritanceEditReminderTimeDialog,
+  inheritanceBilling: InheritanceBillingDialog,
   inheritanceEditUserDetails: InheritanceEditUserDetailsDialog,
   inheritancePinRecovery: InheritancePinRecoveryDialog,
   inheritanceGoldPlanPurchase: InheritanceGoldPlanPurchaseDialog,
