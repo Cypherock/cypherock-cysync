@@ -50,7 +50,7 @@ export const useInheritancePlanPage = () => {
 
   useEffect(
     () => () => {
-      dispatch(clearInheritancePlanDetails);
+      dispatch(clearInheritancePlanDetails());
     },
     [],
   );
