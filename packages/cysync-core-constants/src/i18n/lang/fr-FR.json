@@ -1520,6 +1520,38 @@
         "heading": "Email déjà existant",
         "subtext": "Un compte avec cette adresse e-mail existe déjà. Veuillez utiliser une autre adresse e-mail ou contactez le support -=PRODUCT_NAME=- pour obtenir de l'aide"
       },
+      "SER_1029": {
+        "heading": "Card payment isn't available",
+        "subtext": "Card payment isn't available right now. Use an activation code instead."
+      },
+      "SER_1030": {
+        "heading": "This plan can't use card billing",
+        "subtext": "Card billing and auto-renew are available for Gold plans only."
+      },
+      "SER_1031": {
+        "heading": "Invalid plan duration",
+        "subtext": "Choose a different number of years and try again."
+      },
+      "SER_1032": {
+        "heading": "No card on file",
+        "subtext": "Add a card to turn on auto-renew."
+      },
+      "SER_1033": {
+        "heading": "Payment page not found",
+        "subtext": "This payment page is no longer valid. Start the payment again."
+      },
+      "SER_1034": {
+        "heading": "No active Gold plan",
+        "subtext": "This wallet has no active Gold plan. Renew the plan first and try again."
+      },
+      "SER_1035": {
+        "heading": "Couldn't reach the payment provider",
+        "subtext": "You weren't charged. Try again in a moment. If the problem persists, contact -=PRODUCT_NAME=- support for assistance"
+      },
+      "SER_1037": {
+        "heading": "This card can't be used for auto-renew",
+        "subtext": "Cards issued in this country can't be charged automatically. Update your card to turn on auto-renew."
+      },
       "SER_1100": {
         "heading": "Nombre maximum d'inscriptions utilisateur atteint",
         "subtext": "Nous avons atteint le nombre maximum d'inscriptions utilisateur pour aujourd'hui. Veuillez réessayer demain."
@@ -3427,6 +3459,10 @@
       "cancelled": {
         "title": "Payment wasn't completed",
         "subtext": "You weren't charged. Try again when you're ready, or use an activation code."
+      },
+      "cardUnavailable": {
+        "title": "Card payment isn't available right now",
+        "subtext": "Use an activation code to activate your plan."
       }
     },
     "waiting": {
@@ -3468,6 +3504,7 @@
       "autoRenew": "Auto-renew",
       "autoRenewOn": "On · ${price} on ${date}",
       "autoRenewOff": "Off · plan ends ${date}",
+      "cardNotSupported": "Your payment went through, but this card can't be used for auto-renew, so auto-renew is off.",
       "footnote": "A receipt is on its way to both your emails. Manage billing any time from the plan in -=PRODUCT_NAME=- Cover."
     },
     "offer": {
@@ -3517,7 +3554,8 @@
         "addCard": "Add card",
         "addYears": "Add years",
         "turnOff": "Turn off auto-renew",
-        "turnOn": "Turn on auto-renew"
+        "turnOn": "Turn on auto-renew",
+        "renew": "Renew plan"
       },
       "activeForDays": "Active for ${days} more days",
       "paymentFailedLabel": "Payment failed"
@@ -3550,6 +3588,14 @@
       "button": "Continue to secure payment",
       "done": {
         "title": "Your plan is extended",
+        "subtext": "Gold plan active until ${date}"
+      }
+    },
+    "renew": {
+      "title": "Renew your plan",
+      "subtext": "Your Gold plan for ${walletName} has expired. Every year costs ${price}. The new period starts today.",
+      "done": {
+        "title": "Your plan is renewed",
         "subtext": "Gold plan active until ${date}"
       }
     },

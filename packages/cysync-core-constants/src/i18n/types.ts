@@ -1896,6 +1896,10 @@ interface LangInheritanceBilling {
       title: string;
       subtext: string;
     };
+    cardUnavailable: {
+      title: string;
+      subtext: string;
+    };
   };
   waiting: {
     payment: {
@@ -1936,6 +1940,7 @@ interface LangInheritanceBilling {
     autoRenew: string;
     autoRenewOn: string;
     autoRenewOff: string;
+    cardNotSupported: string;
     footnote: string;
   };
   offer: {
@@ -1986,6 +1991,7 @@ interface LangInheritanceBilling {
       addYears: string;
       turnOff: string;
       turnOn: string;
+      renew: string;
     };
     activeForDays: string;
     paymentFailedLabel: string;
@@ -2012,6 +2018,14 @@ interface LangInheritanceBilling {
     title: string;
     subtext: string;
     button: string;
+    done: {
+      title: string;
+      subtext: string;
+    };
+  };
+  renew: {
+    title: string;
+    subtext: string;
     done: {
       title: string;
       subtext: string;
