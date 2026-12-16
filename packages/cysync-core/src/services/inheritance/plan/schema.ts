@@ -9,10 +9,7 @@ export const checkCouponResultSchema = z.object({
   planType: z.string(),
   expiryDate: z.string().optional(),
 });
-export const activateResultSchema = z.object({
-  expiryDate: z.string().optional(),
-  billing: billingSchema.optional(),
-});
+export const activateResultSchema = z.object({});
 export const getPlanResultSchema = z.object({
   emailConfig: z
     .object({
@@ -73,7 +70,7 @@ export const getPlanResultSchema = z.object({
       }),
     )
     .optional(),
-  billing: billingSchema.optional(),
+  billing: billingSchema.nullish(),
   createdAt: z.string(),
   updatedAt: z.string(),
   __v: z.number(),

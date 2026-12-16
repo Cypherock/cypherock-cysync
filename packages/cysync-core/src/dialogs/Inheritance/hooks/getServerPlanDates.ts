@@ -1,9 +1,12 @@
-import { inheritancePlanService } from '~/services';
+import { IInheritancePlanBilling } from '@cypherock/db-interfaces';
+
+import { inheritancePlanService, toPlanBilling } from '~/services';
 import { AuthTokenConfig } from '~/services/utils';
 
 export interface IServerPlanDates {
   purchasedAt?: number;
   expireAt?: number;
+  billing?: IInheritancePlanBilling;
 }
 
 const toTimestamp = (date?: string) => {
@@ -27,5 +30,6 @@ export const getServerPlanDates = async (
       subscription?.order?.activationDate ?? subscription?.activationDate,
     ),
     expireAt: toTimestamp(subscription?.order?.expiryDate),
+    billing: toPlanBilling(result.result.billing),
   };
 };

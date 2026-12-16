@@ -30,7 +30,7 @@ export const verifyResultSchema = z.object({
             }),
           )
           .optional(),
-        billing: billingSchema.optional(),
+        billing: billingSchema.nullish(),
       }),
     )
     .optional(),

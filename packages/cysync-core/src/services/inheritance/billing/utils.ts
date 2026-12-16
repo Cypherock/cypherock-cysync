@@ -11,24 +11,28 @@ const DAY_IN_MS = 24 * 60 * 60 * 1000;
 
 export const EXPIRING_SOON_DAYS = 30;
 
-export const parseServerDate = (date?: string) => {
+export const parseServerDate = (date?: string | null) => {
   if (!date) return undefined;
 
   const timestamp = new Date(date).getTime();
   return Number.isNaN(timestamp) ? undefined : timestamp;
 };
 
-const isBillingStatus = (status?: string): status is InheritanceBillingStatus =>
+const isBillingStatus = (
+  status?: string | null,
+): status is InheritanceBillingStatus =>
   Boolean(status) &&
   (Object.values(InheritanceBillingStatusMap) as string[]).includes(
     status as string,
   );
 
 export const toPlanBilling = (
-  billing?: InheritanceBillingResponse,
+  billing?: InheritanceBillingResponse | null,
 ): IInheritancePlanBilling | undefined => {
   if (!billing) return undefined;
-  if (billing.autoRenew === undefined && !billing.status) return undefined;
+  if (typeof billing.autoRenew !== 'boolean' && !billing.status) {
+    return undefined;
+  }
 
   const autoRenew = billing.autoRenew ?? false;
   let status: InheritanceBillingStatus = autoRenew
@@ -47,7 +51,7 @@ export const toPlanBilling = (
   const graceEndsAt = parseServerDate(billing.graceEndsAt);
   if (graceEndsAt !== undefined) result.graceEndsAt = graceEndsAt;
 
-  if (billing.amount !== undefined) result.amount = billing.amount;
+  if (typeof billing.amount === 'number') result.amount = billing.amount;
   if (billing.currency) result.currency = billing.currency;
 
   if (billing.card?.brand && billing.card.last4) {

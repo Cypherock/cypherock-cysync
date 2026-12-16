@@ -13,9 +13,12 @@ export interface IBillingConfig {
   currency: string;
   minYears: number;
   maxYears: number;
+  renewalAmount: number;
+  isCardPaymentAvailable: boolean;
 }
 
-const fallbackConfig: IBillingConfig = {
+// Offline fallback only: the server config wins whenever it answers.
+const fallbackConfig = {
   pricePerYear: constants.inheritance.billing.pricePerYear,
   currency: constants.inheritance.billing.currency,
   minYears: constants.inheritance.billing.minYears,
@@ -61,6 +64,11 @@ export const useBillingConfig = (params: {
       currency: serverConfig?.currency ?? fallbackConfig.currency,
       minYears: serverConfig?.minYears ?? fallbackConfig.minYears,
       maxYears: serverConfig?.maxYears ?? fallbackConfig.maxYears,
+      renewalAmount:
+        serverConfig?.renewalAmount ??
+        serverConfig?.pricePerYear ??
+        fallbackConfig.pricePerYear,
+      isCardPaymentAvailable: serverConfig?.enabled !== false,
     }),
     [serverConfig],
   );

@@ -1,9 +1,13 @@
 import { IInheritancePlan } from '@cypherock/db-interfaces';
 
+import { ServerErrorType } from '~/constants';
 import { getDB } from '~/utils';
 
 export const isCoverAutoRenewEnabled = () =>
   Boolean(window.cysyncFeatureFlags?.COVER_AUTO_RENEW);
+
+export const isBillingServerError = (error: any, type: ServerErrorType) =>
+  Boolean(error?.isServerError) && error.code === type;
 
 export type InheritancePlanBillingUpdate = Partial<
   Pick<IInheritancePlan, 'purchasedAt' | 'expireAt' | 'billing'>

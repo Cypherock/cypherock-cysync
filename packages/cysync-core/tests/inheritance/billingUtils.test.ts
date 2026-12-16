@@ -13,6 +13,27 @@ const now = new Date('2026-12-04T00:00:00.000Z').getTime();
 
 describe('inheritance billing utils', () => {
   describe('toPlanBilling', () => {
+    test('reads the server shape with null fields', () => {
+      expect(
+        toPlanBilling({
+          status: 'autoRenewOff',
+          autoRenew: false,
+          nextChargeAt: null,
+          amount: 14900,
+          currency: 'usd',
+          card: null,
+          graceEndsAt: null,
+          expiryDate: null,
+        }),
+      ).toEqual({
+        status: 'autoRenewOff',
+        autoRenew: false,
+        amount: 14900,
+        currency: 'usd',
+      });
+      expect(toPlanBilling(null)).toBeUndefined();
+    });
+
     test('returns undefined when the server sends no billing', () => {
       expect(toPlanBilling(undefined)).toBeUndefined();
       expect(toPlanBilling({})).toBeUndefined();

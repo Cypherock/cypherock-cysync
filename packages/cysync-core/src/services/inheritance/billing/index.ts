@@ -2,8 +2,10 @@ import { inheritanceBillingMock } from './mock';
 import {
   billingAutoRenewResultSchema,
   billingConfigResultSchema,
+  billingRedeemCouponResultSchema,
   billingSessionResultSchema,
   billingSessionStatusResultSchema,
+  InheritanceBillingSetupPurpose,
 } from './schema';
 
 import {
@@ -49,14 +51,17 @@ const createCheckout = async (params: {
         ),
   );
 
-const createSetup = async (params: { authTokenConfig: AuthTokenConfig }) =>
+const createSetup = async (params: {
+  purpose: InheritanceBillingSetupPurpose;
+  authTokenConfig: AuthTokenConfig;
+}) =>
   runAndHandleServerErrors(() =>
     isInheritanceBillingMocked()
-      ? inheritanceBillingMock.createSetup()
+      ? inheritanceBillingMock.createSetup(params)
       : makePostRequest(
           billingSessionResultSchema,
           `${baseUrl}/setup`,
-          {},
+          { purpose: params.purpose },
           params.authTokenConfig,
         ),
   );
@@ -105,6 +110,21 @@ const setAutoRenew = async (params: {
         ),
   );
 
+const redeemCoupon = async (params: {
+  coupon: string;
+  authTokenConfig: AuthTokenConfig;
+}) =>
+  runAndHandleServerErrors(() =>
+    isInheritanceBillingMocked()
+      ? inheritanceBillingMock.redeemCoupon()
+      : makePostRequest(
+          billingRedeemCouponResultSchema,
+          `${baseUrl}/redeem-coupon`,
+          { coupon: params.coupon },
+          params.authTokenConfig,
+        ),
+  );
+
 export const inheritanceBillingService = {
   getConfig,
   createCheckout,
@@ -112,4 +132,5 @@ export const inheritanceBillingService = {
   addYears,
   getSessionStatus,
   setAutoRenew,
+  redeemCoupon,
 };

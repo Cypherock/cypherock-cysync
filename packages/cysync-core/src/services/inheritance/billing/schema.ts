@@ -1,34 +1,42 @@
 import { z } from 'zod';
 
-// Proposed contract for the Cover billing API. The server is not built yet, so
-// every field the client can live without is optional.
+// Mirrors documentation/billing/contract.md of cypherock-inheritance-server.
+// Amounts are integers in minor units, dates are ISO strings, and the server
+// sends `null` for values that are not set.
 
 export const billingCardSchema = z.object({
-  brand: z.string().optional(),
-  last4: z.string().optional(),
+  brand: z.string().nullish(),
+  last4: z.string().nullish(),
 });
 
 export const billingSchema = z.object({
-  status: z.string().optional(),
-  autoRenew: z.boolean().optional(),
-  nextChargeAt: z.string().optional(),
-  amount: z.number().optional(),
-  currency: z.string().optional(),
-  card: billingCardSchema.optional(),
-  graceEndsAt: z.string().optional(),
-  expiryDate: z.string().optional(),
+  status: z.string().nullish(),
+  autoRenew: z.boolean().nullish(),
+  nextChargeAt: z.string().nullish(),
+  amount: z.number().nullish(),
+  currency: z.string().nullish(),
+  card: billingCardSchema.nullish(),
+  graceEndsAt: z.string().nullish(),
+  expiryDate: z.string().nullish(),
 });
 
 export const billingConfigResultSchema = z.object({
-  pricePerYear: z.number().optional(),
-  currency: z.string().optional(),
-  minYears: z.number().optional(),
-  maxYears: z.number().optional(),
+  enabled: z.boolean().nullish(),
+  pricePerYear: z.number().nullish(),
+  renewalAmount: z.number().nullish(),
+  currency: z.string().nullish(),
+  minYears: z.number().nullish(),
+  maxYears: z.number().nullish(),
+  graceDays: z.number().nullish(),
 });
 
 export const billingSessionResultSchema = z.object({
   sessionId: z.string(),
   url: z.string(),
+  expiresAt: z.string().nullish(),
+  amount: z.number().nullish(),
+  currency: z.string().nullish(),
+  years: z.number().nullish(),
 });
 
 export const billingSessionStatusSchema = z.enum([
@@ -38,22 +46,29 @@ export const billingSessionStatusSchema = z.enum([
   'expired',
 ]);
 
+export const billingSetupPurposeSchema = z.enum([
+  'enableAutoRenew',
+  'updateCard',
+]);
+
+export const BILLING_REASON_CARD_COUNTRY = 'cardCountryNotSupported';
+
 export const billingSessionStatusResultSchema = z.object({
   status: billingSessionStatusSchema,
-  billing: billingSchema.optional(),
-  activationDate: z.string().optional(),
-  expiryDate: z.string().optional(),
-  payment: z
-    .object({
-      amount: z.number().optional(),
-      currency: z.string().optional(),
-      card: billingCardSchema.optional(),
-    })
-    .optional(),
+  kind: z.string().nullish(),
+  expiresAt: z.string().nullish(),
+  expiryDate: z.string().nullish(),
+  reason: z.string().nullish(),
+  billing: billingSchema.nullish(),
 });
 
 export const billingAutoRenewResultSchema = z.object({
-  billing: billingSchema.optional(),
+  billing: billingSchema.nullish(),
+});
+
+export const billingRedeemCouponResultSchema = z.object({
+  expiryDate: z.string().nullish(),
+  billing: billingSchema.nullish(),
 });
 
 export type InheritanceBillingResponse = z.infer<typeof billingSchema>;
@@ -66,9 +81,15 @@ export type InheritanceBillingSessionResponse = z.infer<
 export type InheritanceBillingSessionStatus = z.infer<
   typeof billingSessionStatusSchema
 >;
+export type InheritanceBillingSetupPurpose = z.infer<
+  typeof billingSetupPurposeSchema
+>;
 export type InheritanceBillingSessionStatusResponse = z.infer<
   typeof billingSessionStatusResultSchema
 >;
 export type InheritanceBillingAutoRenewResponse = z.infer<
   typeof billingAutoRenewResultSchema
+>;
+export type InheritanceBillingRedeemCouponResponse = z.infer<
+  typeof billingRedeemCouponResultSchema
 >;

@@ -5,6 +5,7 @@ import {
   inheritanceBillingService,
   InheritanceBillingSessionResponse,
   InheritanceBillingSessionStatusResponse,
+  parseServerDate,
 } from '~/services';
 import { AuthTokenConfig, ServerResponseWithError } from '~/services/utils';
 import logger from '~/utils/logger';
@@ -14,7 +15,6 @@ export const BillingSessionStateMap = {
   creating: 'creating',
   waiting: 'waiting',
   paid: 'paid',
-  failed: 'failed',
   expired: 'expired',
   cancelled: 'cancelled',
 } as const;
@@ -31,6 +31,7 @@ export interface IUseBillingSessionParams {
   onError: (error?: any) => void;
   onPaid?: (
     result: InheritanceBillingSessionStatusResponse,
+    session: InheritanceBillingSessionResponse,
   ) => void | Promise<void>;
 }
 
@@ -44,6 +45,10 @@ export const useBillingSession = (params: IUseBillingSessionParams) => {
   );
   const [result, setResult] = useState<
     InheritanceBillingSessionStatusResponse | undefined
+  >();
+
+  const [activeSession, setActiveSession] = useState<
+    InheritanceBillingSessionResponse | undefined
   >();
 
   const sessionRef = useRef<InheritanceBillingSessionResponse | undefined>();
@@ -89,6 +94,17 @@ export const useBillingSession = (params: IUseBillingSessionParams) => {
     if (sessionRef.current?.sessionId !== session.sessionId) return;
 
     if (!response?.result || response.result.status === 'pending') {
+      // A declined card keeps the session pending, so its expiry ends the wait.
+      const expiresAt = parseServerDate(
+        response?.result?.expiresAt ?? session.expiresAt,
+      );
+
+      if (expiresAt && Date.now() >= expiresAt) {
+        sessionRef.current = undefined;
+        setState(BillingSessionStateMap.expired);
+        return;
+      }
+
       scheduleNext();
       return;
     }
@@ -98,7 +114,7 @@ export const useBillingSession = (params: IUseBillingSessionParams) => {
 
     if (status.status === 'paid') {
       try {
-        await onPaid?.(status);
+        await onPaid?.(status, session);
       } catch (error) {
         setState(BillingSessionStateMap.idle);
         onError(error);
@@ -109,11 +125,9 @@ export const useBillingSession = (params: IUseBillingSessionParams) => {
       return;
     }
 
-    setState(
-      status.status === 'failed'
-        ? BillingSessionStateMap.failed
-        : BillingSessionStateMap.expired,
-    );
+    // `failed` is not produced for cards; the contract says to treat it like
+    // `expired`.
+    setState(BillingSessionStateMap.expired);
   }, []);
 
   const start = useCallback(
@@ -131,6 +145,7 @@ export const useBillingSession = (params: IUseBillingSessionParams) => {
         if (response.error) throw response.error;
 
         sessionRef.current = response.result;
+        setActiveSession(response.result);
         openInBrowser(response.result.url);
         setState(BillingSessionStateMap.waiting);
         timerRef.current = setTimeout(
@@ -172,5 +187,13 @@ export const useBillingSession = (params: IUseBillingSessionParams) => {
     [stopPolling],
   );
 
-  return { state, result, start, reopen, cancel, reset };
+  return {
+    state,
+    result,
+    session: activeSession,
+    start,
+    reopen,
+    cancel,
+    reset,
+  };
 };
