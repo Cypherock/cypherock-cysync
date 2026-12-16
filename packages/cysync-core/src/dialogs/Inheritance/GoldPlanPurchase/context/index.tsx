@@ -1,5 +1,9 @@
 import { insertInheritancePlan } from '@cypherock/cysync-core-services';
-import { IInheritancePlan, IWallet } from '@cypherock/db-interfaces';
+import {
+  IInheritancePlan,
+  IInheritancePlanBilling,
+  IWallet,
+} from '@cypherock/db-interfaces';
 import React, {
   Context,
   FC,
@@ -13,7 +17,7 @@ import React, {
   useEffect,
 } from 'react';
 
-import { routes } from '~/constants';
+import { constants, routes } from '~/constants';
 import {
   useAsync,
   useMemoReturn,
@@ -21,15 +25,23 @@ import {
   useStateWithRef,
 } from '~/hooks';
 import {
+  addYearsToTimestamp,
+  inheritanceBillingService,
+  InheritanceBillingSessionStatusResponse,
   inheritancePlanService,
   inheritanceLoginService,
   InheritanceUserTypeMap,
+  parseServerDate,
+  toPlanBilling,
 } from '~/services';
 import { ReminderPeriod } from '~/services/inheritance/login/schema';
 import { selectLanguage, useAppSelector } from '~/store';
 import { getDB } from '~/utils';
 
 import {
+  GoldPlanCheckoutFailure,
+  GoldPlanPaymentMethod,
+  IGoldPlanActivationDetails,
   InheritanceGoldPlanPurchaseDialogContextInterface,
   IWalletForSelection,
 } from './types';
@@ -38,7 +50,12 @@ import { useExecutorRegistration } from './useExecutorRegistraion';
 import { useNomineeRegistration } from './useNomineeRegistration';
 
 import {
+  BillingSessionStateMap,
   getServerPlanDates,
+  isCoverAutoRenewEnabled,
+  updateInheritancePlanBilling,
+  useBillingConfig,
+  useBillingSession,
   useEncryptMessage,
   useSession,
   useWalletAuth,
@@ -110,9 +127,26 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
   const [retryIndex, setRetryIndex] = useState(0);
   const [coupon, setCoupon, couponRef] = useStateWithRef('');
   const [applyingCouponError, setApplyingCouponError] = useState<
-    { heading: string; subtext: string } | undefined
+    | { heading: string; subtext: string; isForDifferentPlan?: boolean }
+    | undefined
   >();
   const [couponDuration, setCouponDuration] = useState('');
+  const [couponExpiryDate, setCouponExpiryDate] = useState<
+    number | undefined
+  >();
+  const isAutoRenewFlow = useMemo(() => isCoverAutoRenewEnabled(), []);
+  const [paymentMethod, setPaymentMethod] =
+    useState<GoldPlanPaymentMethod>('card');
+  const [years, setYears] = useState<number>(
+    constants.inheritance.billing.defaultYears,
+  );
+  const [autoRenew, setAutoRenew] = useState(true);
+  const [checkoutFailure, setCheckoutFailure] = useState<
+    GoldPlanCheckoutFailure | undefined
+  >();
+  const [activationDetails, setActivationDetails] = useState<
+    IGoldPlanActivationDetails | undefined
+  >();
   const [reminderPeriod, setReminderPeriod] =
     useState<ReminderPeriod>('monthly');
 
@@ -245,6 +279,20 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
       [tabIndicies.message.tabNumber]: {
         [tabIndicies.message.dialogs.video]: () => true,
       },
+      ...(isAutoRenewFlow
+        ? {
+            [tabIndicies.checkout.tabNumber]: {
+              [tabIndicies.checkout.dialogs.checkout]: () => true,
+              [tabIndicies.checkout.dialogs.waiting]: () => true,
+            },
+            [tabIndicies.success.tabNumber]: {
+              [tabIndicies.success.dialogs.success]: () => true,
+              [tabIndicies.success.dialogs.offer]: () => true,
+              [tabIndicies.success.dialogs.saveCardWaiting]: () => true,
+              [tabIndicies.success.dialogs.autoRenewOn]: () => true,
+            },
+          }
+        : {}),
     }),
     [],
   );
@@ -350,6 +398,7 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
           throw { isForDifferentPlan: true };
 
         setCouponDuration(result.result?.duration ?? '');
+        setCouponExpiryDate(parseServerDate(result.result?.expiryDate));
         setCoupon(_coupon);
       } catch (error: any) {
         setApplyingCouponError({
@@ -357,6 +406,7 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
           subtext: error?.isForDifferentPlan
             ? lang.strings.inheritance.dialog.payment.error.differentPlanSubtext
             : lang.strings.inheritance.dialog.payment.error.subtext,
+          isForDifferentPlan: Boolean(error?.isForDifferentPlan),
         });
         return false;
       }
@@ -383,6 +433,7 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
 
     const planDates = await getServerPlanDates(authTokenConfig);
     const purchasedAt = planDates.purchasedAt ?? Date.now();
+    const activationBilling = toPlanBilling(result.result.billing);
 
     const db = getDB();
     await insertInheritancePlan(db, {
@@ -400,6 +451,12 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
             24 *
             365 *
             parseInt(couponDuration.split(' ')[0], 10),
+      ...(activationBilling ? { billing: activationBilling } : {}),
+    });
+
+    setActivationDetails({
+      expireAt: parseServerDate(result.result.expiryDate) ?? planDates.expireAt,
+      billing: activationBilling,
     });
 
     return true;
@@ -414,9 +471,143 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
 
   const removeCoupon = useCallback(() => {
     setCoupon('');
+    setCouponExpiryDate(undefined);
     resetApplyCoupon();
     resetActivateCoupon();
   }, []);
+
+  const billingConfig = useBillingConfig({
+    authTokenConfig,
+    isEnabled: isAutoRenewFlow,
+  });
+
+  const onCheckoutPaid = async (
+    status: InheritanceBillingSessionStatusResponse,
+  ) => {
+    if (!selectedWallet) return;
+
+    const purchasedAt = parseServerDate(status.activationDate) ?? Date.now();
+    const expireAt =
+      parseServerDate(status.expiryDate ?? status.billing?.expiryDate) ??
+      addYearsToTimestamp(purchasedAt, years);
+    const billing = toPlanBilling(status.billing);
+
+    await insertInheritancePlan(getDB(), {
+      walletId: selectedWallet.__id ?? '',
+      isNominee: false,
+      type: 'gold',
+      walletName: selectedWallet.name,
+      purchasedAt,
+      expireAt,
+      ...(billing ? { billing } : {}),
+    });
+
+    setActivationDetails({
+      expireAt,
+      billing,
+      paidAmount: status.payment?.amount,
+      paidCurrency: status.payment?.currency,
+      paidCard:
+        status.payment?.card?.brand && status.payment.card.last4
+          ? {
+              brand: status.payment.card.brand,
+              last4: status.payment.card.last4,
+            }
+          : billing?.card,
+    });
+  };
+
+  const checkoutSession = useBillingSession({
+    authTokenConfig,
+    onError,
+    onPaid: onCheckoutPaid,
+  });
+
+  const startCardCheckout = useCallback(() => {
+    setCheckoutFailure(undefined);
+    checkoutSession.start(auth =>
+      inheritanceBillingService.createCheckout({
+        years,
+        autoRenew,
+        authTokenConfig: auth,
+      }),
+    );
+  }, [checkoutSession.start, years, autoRenew]);
+
+  useEffect(() => {
+    const { state } = checkoutSession;
+    const { checkout, success } = tabIndicies;
+
+    if (state === BillingSessionStateMap.waiting) {
+      goTo(checkout.tabNumber, checkout.dialogs.waiting);
+    } else if (state === BillingSessionStateMap.paid) {
+      goTo(success.tabNumber, success.dialogs.success);
+    } else if (state === BillingSessionStateMap.failed) {
+      setCheckoutFailure('failed');
+      goTo(checkout.tabNumber, checkout.dialogs.checkout);
+    } else if (
+      state === BillingSessionStateMap.expired ||
+      state === BillingSessionStateMap.cancelled
+    ) {
+      setCheckoutFailure('cancelled');
+      goTo(checkout.tabNumber, checkout.dialogs.checkout);
+    }
+  }, [checkoutSession.state]);
+
+  const onSaveCardPaid = async (
+    status: InheritanceBillingSessionStatusResponse,
+  ) => {
+    if (!selectedWallet?.__id) return;
+
+    const billing: IInheritancePlanBilling = toPlanBilling({
+      ...status.billing,
+      autoRenew: status.billing?.autoRenew ?? true,
+      card: status.billing?.card ?? status.payment?.card,
+    }) ?? { status: 'active', autoRenew: true };
+    const expireAt = parseServerDate(
+      status.expiryDate ?? status.billing?.expiryDate,
+    );
+
+    await updateInheritancePlanBilling(selectedWallet.__id, {
+      billing,
+      expireAt,
+    });
+
+    setActivationDetails(details => ({
+      ...details,
+      expireAt: expireAt ?? details?.expireAt,
+      billing,
+    }));
+  };
+
+  const saveCardSession = useBillingSession({
+    authTokenConfig,
+    onError,
+    onPaid: onSaveCardPaid,
+  });
+
+  const startSaveCard = useCallback(() => {
+    saveCardSession.start(auth =>
+      inheritanceBillingService.createSetup({ authTokenConfig: auth }),
+    );
+  }, [saveCardSession.start]);
+
+  useEffect(() => {
+    const { state } = saveCardSession;
+    const { success } = tabIndicies;
+
+    if (state === BillingSessionStateMap.waiting) {
+      goTo(success.tabNumber, success.dialogs.saveCardWaiting);
+    } else if (state === BillingSessionStateMap.paid) {
+      goTo(success.tabNumber, success.dialogs.autoRenewOn);
+    } else if (
+      state === BillingSessionStateMap.failed ||
+      state === BillingSessionStateMap.expired ||
+      state === BillingSessionStateMap.cancelled
+    ) {
+      goTo(success.tabNumber, success.dialogs.offer);
+    }
+  }, [saveCardSession.state]);
 
   const resetAll = useCallback(() => {
     resetSetupPlan();
@@ -425,6 +616,11 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
     setApplyingCouponError(undefined);
     setCoupon('');
     setCouponDuration('');
+    setCouponExpiryDate(undefined);
+    setCheckoutFailure(undefined);
+    setActivationDetails(undefined);
+    checkoutSession.reset();
+    saveCardSession.reset();
     setSelectedWallet(undefined);
     setRetryIndex(v => v + 1);
     setIsOnSummaryPage(false);
@@ -642,12 +838,19 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
   }, [onPrevious, currentTab, currentDialog]);
 
   const onCloseCallback = useCallback(() => {
+    checkoutSession.reset();
+    saveCardSession.reset();
+
     if (isSetupPlanCompleted || isCouponActivated) {
       navigateTo(routes.inheritance.home.path);
     }
 
     onClose();
   }, [isSetupPlanCompleted, isCouponActivated, onClose]);
+
+  const clearCheckoutFailure = useCallback(() => {
+    setCheckoutFailure(undefined);
+  }, []);
 
   const overriddenCurrentMilestone = useMemo(
     () => (isOnSummaryPage ? tabIndicies.summary.tabNumber : undefined),
@@ -740,6 +943,28 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
     fetchExistingDetailsFromServer,
     userDetailPrefillData,
     onNomineeOtpSubmit,
+    isAutoRenewFlow,
+    billingConfig,
+    paymentMethod,
+    setPaymentMethod,
+    years,
+    setYears,
+    autoRenew,
+    setAutoRenew,
+    couponExpiryDate,
+    startCardCheckout,
+    isStartingCardCheckout:
+      checkoutSession.state === BillingSessionStateMap.creating,
+    reopenCardCheckout: checkoutSession.reopen,
+    cancelCardCheckout: checkoutSession.cancel,
+    checkoutFailure,
+    clearCheckoutFailure,
+    activationDetails,
+    startSaveCard,
+    isStartingSaveCard:
+      saveCardSession.state === BillingSessionStateMap.creating,
+    reopenSaveCard: saveCardSession.reopen,
+    cancelSaveCard: saveCardSession.cancel,
   });
 
   return (
