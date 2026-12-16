@@ -1,5 +1,15 @@
 # @cypherock/cysync-automation-scripts
 
+## 0.1.22
+
+### Patch Changes
+
+- Updated dependencies [[`4bf843a4`](https://github.com/Cypherock/cypherock-cysync/commit/4bf843a4550eb756971e796eba0ecd1109060bb6)]:
+  - @cypherock/cysync-core-constants@0.7.5
+  - @cypherock/coins@0.7.2
+  - @cypherock/cysync-interfaces@0.1.2
+  - @cypherock/cysync-utils@0.1.2
+
 ## 0.1.21
 
 ### Patch Changes

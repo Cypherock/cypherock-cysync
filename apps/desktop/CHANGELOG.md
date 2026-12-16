@@ -1,5 +1,18 @@
 # @cypherock/cysync-desktop
 
+## 2.4.12
+
+### Patch Changes
+
+- [#893](https://github.com/Cypherock/cypherock-cysync/pull/893) [`4bf843a4`](https://github.com/Cypherock/cypherock-cysync/commit/4bf843a4550eb756971e796eba0ecd1109060bb6) Thanks [@Keyur279](https://github.com/Keyur279)! - Adds Private Send with a device-verified recipient and deposit address, and updates the ERC20 token list
+
+- Updated dependencies [[`4bf843a4`](https://github.com/Cypherock/cypherock-cysync/commit/4bf843a4550eb756971e796eba0ecd1109060bb6)]:
+  - @cypherock/db-interfaces@0.2.2
+  - @cypherock/database@0.2.4
+  - @cypherock/cysync-desktop-ui@0.2.21
+  - @cypherock/cysync-interfaces@0.1.2
+  - @cypherock/cysync-utils@0.1.2
+
 ## 2.4.11
 
 ### Patch Changes

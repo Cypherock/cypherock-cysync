@@ -1,5 +1,17 @@
 # @cypherock/coin-support-icp
 
+## 1.0.18
+
+### Patch Changes
+
+- Updated dependencies [[`4bf843a4`](https://github.com/Cypherock/cypherock-cysync/commit/4bf843a4550eb756971e796eba0ecd1109060bb6)]:
+  - @cypherock/db-interfaces@0.2.2
+  - @cypherock/coins@0.7.2
+  - @cypherock/coin-support-interfaces@0.1.5
+  - @cypherock/coin-support-utils@0.2.3
+  - @cypherock/cysync-interfaces@0.1.2
+  - @cypherock/cysync-utils@0.1.2
+
 ## 1.0.17
 
 ### Patch Changes

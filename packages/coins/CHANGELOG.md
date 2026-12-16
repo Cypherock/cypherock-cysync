@@ -1,5 +1,11 @@
 # @cypherock/coins
 
+## 0.7.2
+
+### Patch Changes
+
+- [#893](https://github.com/Cypherock/cypherock-cysync/pull/893) [`4bf843a4`](https://github.com/Cypherock/cypherock-cysync/commit/4bf843a4550eb756971e796eba0ecd1109060bb6) Thanks [@Keyur279](https://github.com/Keyur279)! - Adds Private Send with a device-verified recipient and deposit address, and updates the ERC20 token list
+
 ## 0.7.1
 
 ### Patch Changes
