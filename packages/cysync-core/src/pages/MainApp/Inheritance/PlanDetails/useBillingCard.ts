@@ -12,12 +12,13 @@ import {
 import { useMemo } from 'react';
 
 import { openInheritanceBillingDialog } from '~/actions';
-import { constants } from '~/constants';
 import { InheritanceBillingAction } from '~/dialogs/Inheritance/Billing/context';
 import {
   isCoverAutoRenewEnabled,
+  useBillingConfig,
   useBillingFormatters,
 } from '~/dialogs/Inheritance/hooks';
+import { useAuthTokenConfig } from '~/dialogs/Inheritance/hooks/useAuthConfig';
 import { formatBillingCard, getDaysLeft } from '~/services';
 import {
   IInheritancePlanDetails,
@@ -42,15 +43,29 @@ export const usePlanBillingView = (
   const billing = planDetails.billing ?? plan.billing;
   const expireAt = planDetails.expiryDate ?? plan.expireAt;
 
+  const { authTokenConfig } = useAuthTokenConfig({
+    walletId: plan.walletId,
+    authType: 'SEED',
+  });
+  const isOwnerGoldPlan =
+    !plan.isNominee && plan.type === InheritancePlanTypeMap.gold;
+  const billingConfig = useBillingConfig({
+    authTokenConfig,
+    isEnabled: isCoverAutoRenewEnabled() && isOwnerGoldPlan,
+  });
+
   const format = useBillingFormatters(
-    billing?.currency ?? constants.inheritance.billing.currency,
+    billing?.currency ?? billingConfig.currency,
   );
 
   return useMemo<IPlanBillingView>(() => {
-    const isOwnerGoldPlan =
-      !plan.isNominee && plan.type === InheritancePlanTypeMap.gold;
-
-    if (!isCoverAutoRenewEnabled() || !isOwnerGoldPlan) return {};
+    if (
+      !isCoverAutoRenewEnabled() ||
+      !isOwnerGoldPlan ||
+      !billingConfig.isCardPaymentAvailable
+    ) {
+      return {};
+    }
 
     const strings = lang.strings.inheritanceBilling.card;
     const { walletDetails } = lang.strings.inheritance.planDetails;
@@ -64,9 +79,7 @@ export const usePlanBillingView = (
     const now = Date.now();
     const date = format.date(expireAt);
     const cardText = formatBillingCard(billing?.card);
-    const price = format.amount(
-      billing?.amount ?? constants.inheritance.billing.pricePerYear,
-    );
+    const price = format.amount(billing?.amount ?? billingConfig.renewalAmount);
 
     const status = billing?.status;
     const isLapsed =
@@ -94,6 +107,7 @@ export const usePlanBillingView = (
               value: cardText ?? strings.fields.noCard,
             },
           ],
+          actions: [{ text: strings.actions.renew, onClick: open('renew') }],
         },
       };
     }
@@ -214,5 +228,14 @@ export const usePlanBillingView = (
         ],
       },
     };
-  }, [plan, billing, expireAt, lang, format, dispatch]);
+  }, [
+    plan,
+    billing,
+    expireAt,
+    lang,
+    format,
+    dispatch,
+    billingConfig,
+    isOwnerGoldPlan,
+  ]);
 };

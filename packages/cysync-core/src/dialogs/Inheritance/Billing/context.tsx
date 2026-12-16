@@ -14,10 +14,11 @@ import React, {
   useState,
 } from 'react';
 
-import { constants } from '~/constants';
+import { constants, ServerErrorType } from '~/constants';
 import { useMemoReturn } from '~/hooks';
 import {
   addYearsToTimestamp,
+  BILLING_REASON_CARD_COUNTRY,
   inheritanceBillingService,
   InheritanceBillingSessionStatusResponse,
   parseServerDate,
@@ -34,6 +35,7 @@ import {
 import {
   BillingSessionStateMap,
   IBillingConfig,
+  isBillingServerError,
   updateInheritancePlanBilling,
   useBillingConfig,
   useBillingSession,
@@ -46,6 +48,7 @@ export const InheritanceBillingActionMap = {
   addYears: 'addYears',
   turnOn: 'turnOn',
   turnOff: 'turnOff',
+  renew: 'renew',
 } as const;
 
 export type InheritanceBillingAction =
@@ -53,7 +56,7 @@ export type InheritanceBillingAction =
 
 export type InheritanceBillingDialogStep = 'confirm' | 'waiting' | 'success';
 
-export type InheritanceBillingPaymentFailure = 'failed' | 'cancelled';
+export type InheritanceBillingPaymentFailure = 'cancelled';
 
 export interface InheritanceBillingDialogProps {
   walletId: string;
@@ -72,6 +75,8 @@ export interface InheritanceBillingDialogContextInterface {
   setYears: (years: number) => void;
   isSubmitting: boolean;
   paymentFailure?: InheritanceBillingPaymentFailure;
+  isAutoRenewRefused: boolean;
+  sessionAmount?: number;
   onConfirm: () => void;
   onReopen: () => void;
   onCancelSession: () => void;
@@ -112,11 +117,16 @@ export const InheritanceBillingDialogProvider: FC<
     action === InheritanceBillingActionMap.updateCard ||
     (action === InheritanceBillingActionMap.turnOn && !hasCard);
 
+  const isPaymentAction =
+    action === InheritanceBillingActionMap.addYears ||
+    action === InheritanceBillingActionMap.renew;
+
   const [step, setStep] = useState<InheritanceBillingDialogStep>('confirm');
   const [years, setYears] = useState<number>(
     constants.inheritance.billing.defaultYears,
   );
   const [isUpdatingAutoRenew, setIsUpdatingAutoRenew] = useState(false);
+  const [isAutoRenewRefused, setIsAutoRenewRefused] = useState(false);
   const [paymentFailure, setPaymentFailure] = useState<
     InheritanceBillingPaymentFailure | undefined
   >();
@@ -153,30 +163,32 @@ export const InheritanceBillingDialogProvider: FC<
   const onSessionPaid = async (
     status: InheritanceBillingSessionStatusResponse,
   ) => {
-    if (action === InheritanceBillingActionMap.addYears) {
+    const serverExpiry = parseServerDate(
+      status.expiryDate ?? status.billing?.expiryDate,
+    );
+    const isRefused = status.reason === BILLING_REASON_CARD_COUNTRY;
+    setIsAutoRenewRefused(isRefused);
+
+    if (isPaymentAction) {
+      const base =
+        action === InheritanceBillingActionMap.renew ? Date.now() : expireAt;
+
       await applyBilling({
         billing: toPlanBilling(status.billing),
         expireAt:
-          parseServerDate(status.expiryDate ?? status.billing?.expiryDate) ??
-          (expireAt ? addYearsToTimestamp(expireAt, years) : undefined),
+          serverExpiry ?? (base ? addYearsToTimestamp(base, years) : undefined),
       });
       return;
     }
 
-    const autoRenewFallback =
-      action === InheritanceBillingActionMap.turnOn
-        ? true
-        : billing?.autoRenew ?? true;
+    const turnsOn = action === InheritanceBillingActionMap.turnOn && !isRefused;
+    const fallback: IInheritancePlanBilling | undefined = turnsOn
+      ? { ...billing, autoRenew: true, status: 'active' }
+      : undefined;
 
     await applyBilling({
-      billing: toPlanBilling({
-        ...status.billing,
-        autoRenew: status.billing?.autoRenew ?? autoRenewFallback,
-        card: status.billing?.card ?? status.payment?.card,
-      }),
-      expireAt: parseServerDate(
-        status.expiryDate ?? status.billing?.expiryDate,
-      ),
+      billing: toPlanBilling(status.billing) ?? fallback,
+      expireAt: serverExpiry,
     });
   };
 
@@ -188,9 +200,15 @@ export const InheritanceBillingDialogProvider: FC<
 
   const startSetupSession = useCallback(() => {
     session.start(auth =>
-      inheritanceBillingService.createSetup({ authTokenConfig: auth }),
+      inheritanceBillingService.createSetup({
+        purpose:
+          action === InheritanceBillingActionMap.updateCard
+            ? 'updateCard'
+            : 'enableAutoRenew',
+        authTokenConfig: auth,
+      }),
     );
-  }, [session.start]);
+  }, [session.start, action]);
 
   const updateAutoRenew = async (enabled: boolean) => {
     setIsUpdatingAutoRenew(true);
@@ -200,6 +218,16 @@ export const InheritanceBillingDialogProvider: FC<
         enabled,
         authTokenConfig,
       });
+      if (
+        enabled &&
+        isBillingServerError(
+          response.error,
+          ServerErrorType.BILLING_CARD_REQUIRED,
+        )
+      ) {
+        startSetupSession();
+        return;
+      }
       if (response.error) throw response.error;
 
       const fallback: IInheritancePlanBilling = {
@@ -225,7 +253,17 @@ export const InheritanceBillingDialogProvider: FC<
   const onConfirm = () => {
     setPaymentFailure(undefined);
 
-    if (action === InheritanceBillingActionMap.addYears) {
+    if (action === InheritanceBillingActionMap.renew) {
+      // A lapsed plan is bought again; its auto-renew setting stays off until
+      // the owner turns it on.
+      session.start(auth =>
+        inheritanceBillingService.createCheckout({
+          years,
+          autoRenew: false,
+          authTokenConfig: auth,
+        }),
+      );
+    } else if (action === InheritanceBillingActionMap.addYears) {
       session.start(auth =>
         inheritanceBillingService.addYears({ years, authTokenConfig: auth }),
       );
@@ -256,7 +294,6 @@ export const InheritanceBillingDialogProvider: FC<
     } else if (state === BillingSessionStateMap.paid) {
       setStep('success');
     } else if (
-      state === BillingSessionStateMap.failed ||
       state === BillingSessionStateMap.expired ||
       state === BillingSessionStateMap.cancelled
     ) {
@@ -265,9 +302,7 @@ export const InheritanceBillingDialogProvider: FC<
         return;
       }
 
-      setPaymentFailure(
-        state === BillingSessionStateMap.failed ? 'failed' : 'cancelled',
-      );
+      setPaymentFailure('cancelled');
       setStep('confirm');
     }
   }, [session.state]);
@@ -295,6 +330,8 @@ export const InheritanceBillingDialogProvider: FC<
     isSubmitting:
       isUpdatingAutoRenew || session.state === BillingSessionStateMap.creating,
     paymentFailure,
+    isAutoRenewRefused,
+    sessionAmount: session.session?.amount ?? undefined,
     onConfirm,
     onReopen: session.reopen,
     onCancelSession: session.cancel,

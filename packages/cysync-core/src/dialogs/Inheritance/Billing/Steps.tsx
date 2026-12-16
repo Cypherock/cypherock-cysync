@@ -35,7 +35,9 @@ const useBillingDialogValues = () => {
     strings: lang.strings.inheritanceBilling,
     ctx,
     format,
-    price: format.amount(ctx.billing?.amount ?? ctx.billingConfig.pricePerYear),
+    price: format.amount(
+      ctx.billing?.amount ?? ctx.billingConfig.renewalAmount,
+    ),
     date: format.date(ctx.expireAt),
     card: formatBillingCard(ctx.billing?.card),
   };
@@ -115,6 +117,9 @@ export const Confirm = () => {
   }
 
   const { billingConfig, years, setYears, paymentFailure, expireAt } = ctx;
+  const isRenew = action === InheritanceBillingActionMap.renew;
+  const copy = isRenew ? strings.renew : strings.addYears;
+  const baseDate = isRenew ? Date.now() : expireAt;
   const yearPrice = format.amount(billingConfig.pricePerYear);
 
   const rows: BillingSummaryRow[] = [
@@ -122,11 +127,11 @@ export const Confirm = () => {
       label: strings.checkout.card.totalLabel,
       value: format.amount(billingConfig.pricePerYear * years),
     },
-    ...(expireAt
+    ...(baseDate
       ? [
           {
             label: strings.success.activeUntil,
-            value: format.date(addYearsToTimestamp(expireAt, years)),
+            value: format.date(addYearsToTimestamp(baseDate, years)),
           },
         ]
       : []),
@@ -136,8 +141,8 @@ export const Confirm = () => {
     <BillingPanel
       variant="plain"
       width={DIALOG_WIDTH}
-      title={strings.addYears.title}
-      subtext={parseLangTemplate(strings.addYears.subtext, {
+      title={copy.title}
+      subtext={parseLangTemplate(copy.subtext, {
         walletName,
         price: yearPrice,
       })}
@@ -182,8 +187,15 @@ export const Confirm = () => {
 
 export const Waiting = () => {
   const { strings, ctx, format, price, date } = useBillingDialogValues();
-  const { action, billingConfig, years, expireAt, onReopen, onCancelSession } =
-    ctx;
+  const {
+    action,
+    billingConfig,
+    years,
+    expireAt,
+    sessionAmount,
+    onReopen,
+    onCancelSession,
+  } = ctx;
 
   const buttons = {
     secondaryButton: {
@@ -196,7 +208,10 @@ export const Waiting = () => {
     },
   };
 
-  if (action === InheritanceBillingActionMap.addYears) {
+  if (
+    action === InheritanceBillingActionMap.addYears ||
+    action === InheritanceBillingActionMap.renew
+  ) {
     return (
       <BillingPanel
         variant="waiting"
@@ -210,7 +225,9 @@ export const Waiting = () => {
           },
           {
             label: strings.waiting.rows.total,
-            value: format.amount(billingConfig.pricePerYear * years),
+            value: format.amount(
+              sessionAmount ?? billingConfig.pricePerYear * years,
+            ),
           },
         ]}
         {...buttons}
@@ -260,17 +277,22 @@ export const Waiting = () => {
 
 export const Success = () => {
   const { lang, strings, ctx, date, card } = useBillingDialogValues();
-  const { action, onClose } = ctx;
+  const { action, onClose, isAutoRenewRefused } = ctx;
 
   const copy = {
     [InheritanceBillingActionMap.turnOff]: {
       title: strings.turnOff.done.title,
       subtext: parseLangTemplate(strings.turnOff.done.subtext, { date }),
     },
-    [InheritanceBillingActionMap.turnOn]: {
-      title: strings.autoRenewOn.title,
-      subtext: strings.autoRenewOn.subtext,
-    },
+    [InheritanceBillingActionMap.turnOn]: isAutoRenewRefused
+      ? {
+          title: strings.turnOff.done.title,
+          subtext: strings.success.cardNotSupported,
+        }
+      : {
+          title: strings.autoRenewOn.title,
+          subtext: strings.autoRenewOn.subtext,
+        },
     [InheritanceBillingActionMap.updateCard]: {
       title: strings.updateCard.done.title,
       subtext: card
@@ -281,11 +303,19 @@ export const Success = () => {
       title: strings.addYears.done.title,
       subtext: parseLangTemplate(strings.addYears.done.subtext, { date }),
     },
+    [InheritanceBillingActionMap.renew]: {
+      title: strings.renew.done.title,
+      subtext: parseLangTemplate(strings.renew.done.subtext, { date }),
+    },
   }[action];
 
   return (
     <BillingPanel
-      variant="success"
+      variant={
+        action === InheritanceBillingActionMap.turnOn && isAutoRenewRefused
+          ? 'plain'
+          : 'success'
+      }
       width={DIALOG_WIDTH}
       title={copy.title}
       subtext={copy.subtext}
