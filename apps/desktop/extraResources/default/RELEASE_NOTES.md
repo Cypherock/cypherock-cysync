@@ -1,10 +1,22 @@
-# v2.4.11
+# v2.4.12
 
 ### 🚀 Features
 
 - **Private Send:** Send crypto without exposing your wallet to the recipient. Your X1 Vault verifies the recipient and the deposit address before you sign.
 - **Private Send History:** Track the status of your private sends from History.
 - **ERC20 Tokens:** Updated the supported ERC20 token list.
+
+# v2.4.11
+
+### 🚀 Features
+
+- **New Canton Tokens:** Added support for USDXLR, HANDL, cETH, EDELx, aSOL and tf-usdt on the Canton network.
+- **Transaction Timer:** Time-limited Canton transactions (like aSOL) now show a countdown and a time limit warning, with an option to retry if the time runs out.
+
+### 🐛 Bugfixes
+
+- Fixed Canton token history and pending transactions not updating.
+- Cancel for pending aSOL transactions is now available only after they expire, as required by aSOL.
 
 # v2.4.10
 
