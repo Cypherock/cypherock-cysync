@@ -1,0 +1,218 @@
+import {
+  BillingDetailsCardProps,
+  ClockIcon,
+  parseLangTemplate,
+  WalletIcon,
+} from '@cypherock/cysync-ui';
+import {
+  IInheritancePlan,
+  InheritanceBillingStatusMap,
+  InheritancePlanTypeMap,
+} from '@cypherock/db-interfaces';
+import { useMemo } from 'react';
+
+import { openInheritanceBillingDialog } from '~/actions';
+import { constants } from '~/constants';
+import { InheritanceBillingAction } from '~/dialogs/Inheritance/Billing/context';
+import {
+  isCoverAutoRenewEnabled,
+  useBillingFormatters,
+} from '~/dialogs/Inheritance/hooks';
+import { formatBillingCard, getDaysLeft } from '~/services';
+import {
+  IInheritancePlanDetails,
+  selectLanguage,
+  useAppDispatch,
+  useAppSelector,
+} from '~/store';
+
+export interface IPlanBillingView {
+  card?: BillingDetailsCardProps;
+  expiryLabel?: string;
+  isExpiryDanger?: boolean;
+}
+
+export const usePlanBillingView = (
+  plan: IInheritancePlan,
+  planDetails: IInheritancePlanDetails,
+): IPlanBillingView => {
+  const lang = useAppSelector(selectLanguage);
+  const dispatch = useAppDispatch();
+
+  const billing = planDetails.billing ?? plan.billing;
+  const expireAt = planDetails.expiryDate ?? plan.expireAt;
+
+  const format = useBillingFormatters(
+    billing?.currency ?? constants.inheritance.billing.currency,
+  );
+
+  return useMemo<IPlanBillingView>(() => {
+    const isOwnerGoldPlan =
+      !plan.isNominee && plan.type === InheritancePlanTypeMap.gold;
+
+    if (!isCoverAutoRenewEnabled() || !isOwnerGoldPlan) return {};
+
+    const strings = lang.strings.inheritanceBilling.card;
+    const { walletDetails } = lang.strings.inheritance.planDetails;
+
+    const open = (action: InheritanceBillingAction) => () => {
+      dispatch(
+        openInheritanceBillingDialog({ walletId: plan.walletId, action }),
+      );
+    };
+
+    const now = Date.now();
+    const date = format.date(expireAt);
+    const cardText = formatBillingCard(billing?.card);
+    const price = format.amount(
+      billing?.amount ?? constants.inheritance.billing.pricePerYear,
+    );
+
+    const status = billing?.status;
+    const isLapsed =
+      status === InheritanceBillingStatusMap.lapsed ||
+      Boolean(expireAt && expireAt < now);
+
+    if (isLapsed) {
+      return {
+        expiryLabel: walletDetails.expiresOn,
+        isExpiryDanger: true,
+        card: {
+          title: strings.title,
+          statusText: strings.status.lapsed,
+          statusVariant: 'error',
+          fields: [
+            {
+              label: strings.fields.expiredOn,
+              icon: ClockIcon,
+              value: date,
+              isDanger: true,
+            },
+            {
+              label: strings.fields.paymentCard,
+              icon: WalletIcon,
+              value: cardText ?? strings.fields.noCard,
+            },
+          ],
+        },
+      };
+    }
+
+    if (status === InheritanceBillingStatusMap.paymentFailed) {
+      const graceEndsAt = billing?.graceEndsAt ?? expireAt;
+
+      return {
+        expiryLabel: walletDetails.expiresOn,
+        isExpiryDanger: true,
+        card: {
+          title: strings.title,
+          statusText: strings.status.failed,
+          statusVariant: 'error',
+          fields: [
+            {
+              label: strings.fields.nextCharge,
+              icon: ClockIcon,
+              value: graceEndsAt
+                ? parseLangTemplate(strings.fields.retrying, {
+                    days: getDaysLeft(graceEndsAt, now),
+                  })
+                : strings.paymentFailedLabel,
+              isDanger: true,
+            },
+            {
+              label: strings.fields.paymentCard,
+              icon: WalletIcon,
+              value: cardText
+                ? parseLangTemplate(strings.fields.declined, { card: cardText })
+                : strings.fields.noCard,
+              isDanger: true,
+            },
+            {
+              label: strings.fields.graceEnds,
+              icon: ClockIcon,
+              value: format.date(graceEndsAt),
+            },
+          ],
+          actions: [
+            { text: strings.actions.updateCard, onClick: open('updateCard') },
+          ],
+          secondaryAction: {
+            text: strings.actions.turnOff,
+            onClick: open('turnOff'),
+          },
+        },
+      };
+    }
+
+    if (billing?.autoRenew) {
+      return {
+        expiryLabel: walletDetails.renewsOn,
+        isExpiryDanger: false,
+        card: {
+          title: strings.title,
+          statusText: strings.status.on,
+          statusVariant: 'success',
+          fields: [
+            {
+              label: strings.fields.nextCharge,
+              icon: ClockIcon,
+              value: parseLangTemplate(strings.fields.nextChargeValue, {
+                price,
+                date: format.date(billing.nextChargeAt ?? expireAt),
+              }),
+            },
+            {
+              label: strings.fields.paymentCard,
+              icon: WalletIcon,
+              value: cardText ?? strings.fields.noCard,
+            },
+            {
+              label: strings.fields.activeUntil,
+              icon: ClockIcon,
+              value: date,
+            },
+          ],
+          actions: [
+            {
+              text: cardText
+                ? strings.actions.updateCard
+                : strings.actions.addCard,
+              onClick: open('updateCard'),
+            },
+            { text: strings.actions.addYears, onClick: open('addYears') },
+          ],
+          secondaryAction: {
+            text: strings.actions.turnOff,
+            onClick: open('turnOff'),
+          },
+        },
+      };
+    }
+
+    return {
+      expiryLabel: walletDetails.expiresOn,
+      isExpiryDanger: true,
+      card: {
+        title: strings.title,
+        statusText: strings.status.off,
+        statusVariant: 'muted',
+        fields: [
+          {
+            label: strings.fields.renewal,
+            icon: ClockIcon,
+            value: parseLangTemplate(strings.fields.renewalOff, { date }),
+          },
+          {
+            label: strings.fields.paymentCard,
+            icon: WalletIcon,
+            value: cardText ?? strings.fields.noCard,
+          },
+        ],
+        actions: [
+          { text: strings.actions.turnOn, onClick: open('turnOn') },
+          { text: strings.actions.addYears, onClick: open('addYears') },
+        ],
+      },
+    };
+  }, [plan, billing, expireAt, lang, format, dispatch]);
+};

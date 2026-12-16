@@ -10,6 +10,7 @@ import {
 import { selectLanguage, useAppDispatch, useAppSelector } from '~/store';
 
 import { InheritancePlanDetailsSectionProps } from './types';
+import { usePlanBillingView } from './useBillingCard';
 
 import {
   InheritancePlanData,
@@ -63,6 +64,8 @@ export const InheritancePlanDetailsSection: FC<
     dispatch(openInheritanceEditEncryptedMessageDialog());
   }, [dispatch]);
 
+  const billingView = usePlanBillingView(plan, planDetails);
+
   const data = useMemo<InheritancePlanData>(() => {
     const expiryDate = planDetails.expiryDate ?? plan.expireAt;
     const wallet = {
@@ -70,6 +73,8 @@ export const InheritancePlanDetailsSection: FC<
       createdOn: formatDate(planDetails.activationDate, 'dd MMMM yyyy'),
       expiringOn: expiryDate ? formatDate(expiryDate, 'dd MMMM yyyy') : '-',
       onEdit: editReminder,
+      expiryLabel: billingView.expiryLabel,
+      isExpiryDanger: billingView.isExpiryDanger,
     };
 
     if (planDetails.reminderPeriod)
@@ -101,10 +106,12 @@ export const InheritancePlanDetailsSection: FC<
       owner,
       nominees,
       executor,
+      billing: billingView.card,
     };
   }, [
     planDetails,
     plan,
+    billingView,
     editEncryptedMessage,
     editExecutorMessage,
     editNomineeDetails,
