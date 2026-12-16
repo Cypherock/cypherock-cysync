@@ -34,6 +34,129 @@ const toAmount = (amount?: string) => (amount ? parseInt(amount, 10) : 0);
 const isInvalidAmount = (amount?: string) =>
   Boolean(amount) && !(/^\d+$/.test(amount as string) && toAmount(amount) > 0);
 
+type Utxo = ReturnType<typeof mapUtxo>;
+type FeeFor = (inputCount: number, outputCount: number) => number;
+
+// Largest coins first; send all spends every coin and pays the rest
+const selectCoins = (params: {
+  utxos: Utxo[];
+  amount: number;
+  isSendAll: boolean;
+  recipientOutputCount: number;
+  feeFor: FeeFor;
+}) => {
+  const { amount, isSendAll, recipientOutputCount, feeFor } = params;
+  const utxos = [...params.utxos].sort((a, b) => b.value - a.value);
+
+  if (isSendAll) {
+    const total = utxos.reduce((sum, u) => sum + u.value, 0);
+    const fee = feeFor(utxos.length, recipientOutputCount);
+    return { inputs: utxos, total, fee, amount: Math.max(total - fee, 0) };
+  }
+
+  const inputs: Utxo[] = [];
+  let total = 0;
+  let fee = 0;
+  for (const utxo of utxos) {
+    inputs.push(utxo);
+    total += utxo.value;
+    // assume a change output
+    fee = feeFor(inputs.length, recipientOutputCount + 1);
+    if (total >= amount + fee) break;
+  }
+  return { inputs, total, fee, amount };
+};
+
+type UserOutputs = IPreparedZcashTransaction['userInputs']['outputs'];
+
+// A u1 recipient makes a v6 transaction with one shielded output, so it
+// cannot be combined with other recipients
+const validateOutputs = (userOutputs: UserOutputs, coinId: string) =>
+  userOutputs.map(
+    output =>
+      !output.address ||
+      (validateAddress({ address: output.address, coinId }) &&
+        (userOutputs.length === 1 || !isShieldedAddress(output.address))),
+  );
+
+const getAmountValidation = (params: {
+  userOutputs: UserOutputs;
+  isSendAll: boolean;
+  isShielded: boolean;
+  amount: number;
+  inputs: Utxo[];
+  total: number;
+  fee: number;
+}) => {
+  const { userOutputs, isSendAll, isShielded, amount, inputs, total, fee } =
+    params;
+  // After send all has set the final amount
+  const isNotOverDustThreshold = userOutputs.map(
+    output =>
+      !isShielded &&
+      Boolean(output.amount) &&
+      toAmount(output.amount) < DUST_THRESHOLD,
+  );
+  const zeroAmountNotAllowed =
+    !isSendAll && userOutputs.some(o => isInvalidAmount(o.amount));
+  // An empty amount is not a balance error, like btc
+  const isAmountEmpty = !isSendAll && amount === 0;
+  const hasEnoughBalance =
+    !zeroAmountNotAllowed &&
+    (isAmountEmpty ||
+      (inputs.length > 0 && amount > 0 && total >= amount + fee));
+  return {
+    isNotOverDustThreshold,
+    zeroAmountNotAllowed,
+    hasEnoughBalance,
+    // Change only when a real amount is sent and the rest comes back
+    hasChange: hasEnoughBalance && !isSendAll && !isAmountEmpty,
+  };
+};
+
+// Change below dust goes to the fee
+const getChangeAndFee = (change: number, fee: number) =>
+  change > 0 && change < DUST_THRESHOLD
+    ? { change: 0, fee: fee + change }
+    : { change, fee };
+
+// u1 recipient: v6 with one shielded output; only then is a memo sent
+const getShieldedInput = (txn: IPreparedZcashTransaction) => {
+  const { outputs } = txn.userInputs;
+  const isShielded =
+    outputs.length === 1 && isShieldedAddress(outputs[0].address);
+  const memo = isShielded ? txn.userInputs.memo : undefined;
+  return {
+    isShielded,
+    memo,
+    isMemoTooLong: utf8ToBytes(memo ?? '').length > MAX_MEMO_BYTES,
+    ironwoodActions: isShielded ? IRONWOOD_ACTIONS_FOR_ONE_OUTPUT : 0,
+  };
+};
+
+// Transparent outputs: recipients (v5 only) and change to the first unused
+// internal address
+const buildOutputs = async (params: {
+  account: Parameters<typeof getFirstUnusedAddress>[0];
+  userOutputs: UserOutputs;
+  isShielded: boolean;
+  change: number;
+}): Promise<IPreparedZcashTransactionOutput[]> => {
+  const { account, userOutputs, isShielded, change } = params;
+  const outputs: IPreparedZcashTransactionOutput[] = isShielded
+    ? []
+    : userOutputs.map(o => ({ address: o.address, value: toAmount(o.amount) }));
+  if (change > 0) {
+    const changeAddress = await getFirstUnusedAddress(account, 'internal');
+    outputs.push({
+      address: changeAddress.address,
+      value: change,
+      derivationPath: changeAddress.derivationPath,
+    });
+  }
+  return outputs;
+};
+
 export const prepareTransaction = async (
   params: IPrepareZcashTransactionParams,
 ): Promise<IPreparedZcashTransaction> => {
@@ -50,25 +173,10 @@ export const prepareTransaction = async (
   }
   const { outputs: userOutputs, isSendAll } = txn.userInputs;
 
-  // A u1 recipient makes a v6 transaction with one shielded output, so it
-  // cannot be combined with other recipients
-  const isShielded =
-    userOutputs.length === 1 && isShieldedAddress(userOutputs[0].address);
-  const outputValidation = userOutputs.map(
-    output =>
-      !output.address ||
-      (validateAddress({ address: output.address, coinId: coin.id }) &&
-        (userOutputs.length === 1 || !isShieldedAddress(output.address))),
-  );
-  const memo = isShielded ? txn.userInputs.memo : undefined;
-  const isMemoTooLong = Boolean(
-    memo && utf8ToBytes(memo).length > MAX_MEMO_BYTES,
-  );
-
-  const ironwoodActions = isShielded ? IRONWOOD_ACTIONS_FOR_ONE_OUTPUT : 0;
-  const recipientOutputCount = isShielded ? 0 : userOutputs.length;
+  const { isShielded, memo, isMemoTooLong, ironwoodActions } =
+    getShieldedInput(txn);
   // ZIP 317 https://zips.z.cash/zip-0317
-  const feeFor = (inputCount: number, outputCount: number) =>
+  const feeFor: FeeFor = (inputCount, outputCount) =>
     getZip317Fee({
       marginalFee: txn.staticData.marginalFee,
       graceActions: txn.staticData.graceActions,
@@ -77,78 +185,49 @@ export const prepareTransaction = async (
       ironwoodActions,
     });
 
-  // Largest coins first
-  const utxos = [...txn.staticData.utxos]
-    .map(mapUtxo)
-    .sort((a, b) => b.value - a.value);
-
-  let inputs: typeof utxos = [];
-  let total = 0;
-  let fee = 0;
-  let amount = userOutputs.reduce((sum, o) => sum + toAmount(o.amount), 0);
-
-  if (isSendAll) {
-    inputs = utxos;
-    total = utxos.reduce((sum, u) => sum + u.value, 0);
-    fee = feeFor(inputs.length, recipientOutputCount);
-    amount = Math.max(total - fee, 0);
-    if (userOutputs.length > 0) userOutputs[0].amount = amount.toString();
-  } else {
-    for (const utxo of utxos) {
-      inputs.push(utxo);
-      total += utxo.value;
-      // assume a change output
-      fee = feeFor(inputs.length, recipientOutputCount + 1);
-      if (total >= amount + fee) break;
-    }
+  const selection = selectCoins({
+    utxos: txn.staticData.utxos.map(mapUtxo),
+    amount: userOutputs.reduce((sum, o) => sum + toAmount(o.amount), 0),
+    isSendAll,
+    recipientOutputCount: isShielded ? 0 : userOutputs.length,
+    feeFor,
+  });
+  const { inputs, total, amount } = selection;
+  if (isSendAll && userOutputs.length > 0) {
+    userOutputs[0].amount = amount.toString();
   }
 
-  // After send all has set the final amount
-  const isNotOverDustThreshold = userOutputs.map(
-    output =>
-      !isShielded &&
-      Boolean(output.amount) &&
-      toAmount(output.amount) < DUST_THRESHOLD,
+  const amountValidation = getAmountValidation({
+    userOutputs,
+    isSendAll,
+    isShielded,
+    amount,
+    inputs,
+    total,
+    fee: selection.fee,
+  });
+  const { hasEnoughBalance, hasChange } = amountValidation;
+  const { change, fee } = getChangeAndFee(
+    hasChange ? total - amount - selection.fee : 0,
+    selection.fee,
   );
 
-  const zeroAmountNotAllowed =
-    !isSendAll && userOutputs.some(o => isInvalidAmount(o.amount));
-  // An empty amount is not a balance error, like btc
-  const isAmountEmpty = !isSendAll && amount === 0;
-  const hasEnoughBalance =
-    !zeroAmountNotAllowed &&
-    (isAmountEmpty ||
-      (inputs.length > 0 && amount > 0 && total >= amount + fee));
-
-  let change =
-    hasEnoughBalance && !isSendAll && !isAmountEmpty ? total - amount - fee : 0;
-  if (change > 0 && change < DUST_THRESHOLD) {
-    fee += change;
-    change = 0;
-  }
-
-  const outputs: IPreparedZcashTransactionOutput[] = isShielded
-    ? []
-    : userOutputs.map(o => ({ address: o.address, value: toAmount(o.amount) }));
-
-  if (change > 0) {
-    const changeAddress = await getFirstUnusedAddress(account, 'internal');
-    outputs.push({
-      address: changeAddress.address,
-      value: change,
-      derivationPath: changeAddress.derivationPath,
-    });
-  }
+  const outputs = await buildOutputs({
+    account,
+    userOutputs,
+    isShielded,
+    change,
+  });
 
   return {
     ...txn,
     validation: {
-      outputs: outputValidation,
+      outputs: validateOutputs(userOutputs, coin.id),
       hasEnoughBalance,
       isValidFee: fee > 0,
-      isNotOverDustThreshold,
+      isNotOverDustThreshold: amountValidation.isNotOverDustThreshold,
       ownOutputAddressNotAllowed: [],
-      zeroAmountNotAllowed,
+      zeroAmountNotAllowed: amountValidation.zeroAmountNotAllowed,
       isMemoTooLong,
     },
     computedData: {

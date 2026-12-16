@@ -72,7 +72,7 @@ const getAddressDetails: IGetAddressDetails<{
     derivationScheme: ZcashDerivationSchemeMap.transparent,
     balance: account.balance,
     extraData: {
-      ...(account.extraData ?? {}),
+      ...account.extraData,
     },
   };
 
