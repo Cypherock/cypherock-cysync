@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { billingSchema } from '../../billing/schema';
 import { otpDetailSchema } from '../../common';
 
 export const initResultSchema = z.object({
@@ -29,6 +30,7 @@ export const verifyResultSchema = z.object({
             }),
           )
           .optional(),
+        billing: billingSchema.optional(),
       }),
     )
     .optional(),

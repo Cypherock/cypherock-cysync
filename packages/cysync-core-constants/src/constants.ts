@@ -20,6 +20,14 @@ const defaultConstants = {
     estateRecoverySuccessVideo: 'https://youtu.be/_B5fyazyW88',
     maxUserDetailsInputLength: 50,
     cantonLink: 'https://cypherock.com/canton',
+    billing: {
+      pricePerYear: 14900,
+      currency: 'USD',
+      minYears: 1,
+      maxYears: 5,
+      defaultYears: 1,
+      statusPollIntervalMs: 4000,
+    },
   },
 };
 export const constants = (() => {
@@ -47,6 +55,14 @@ export const constants = (() => {
         estateRecoverySuccessVideo: 'https://youtu.be/_B5fyazyW88',
         maxUserDetailsInputLength: 50,
         cantonLink: 'https://odixpay.com/canton',
+        billing: {
+          pricePerYear: 14900,
+          currency: 'USD',
+          minYears: 1,
+          maxYears: 5,
+          defaultYears: 1,
+          statusPollIntervalMs: 4000,
+        },
       },
     }; // Fill with odix specific constants
   }
