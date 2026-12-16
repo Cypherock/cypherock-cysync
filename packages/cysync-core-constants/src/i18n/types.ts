@@ -54,6 +54,7 @@ export interface LanguageStrings {
   swap: LangSwap;
   buySell: LangBuySell;
   buySell2: LangBuySell2;
+  zcash: LangZcash;
 }
 
 interface LangLabels {
@@ -2347,5 +2348,25 @@ interface LangBuySell2 {
       hold: string;
     };
     statusText: Record<string, string>;
+  };
+}
+
+interface LangZcash {
+  transparentAddress: string;
+  shieldedAddress: string;
+  unsupportedUnifiedAddress: string;
+  unsupportedAddressType: string;
+  memo: {
+    label: string;
+    placeholder: string;
+    helper: string;
+    counter: string;
+    error: string;
+  };
+  feeSuffix: string;
+  receiveNote: string;
+  errors: {
+    buildFailed: { heading: string; subtext: string };
+    networkUpgraded: { heading: string; subtext: string };
   };
 }

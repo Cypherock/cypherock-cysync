@@ -5,6 +5,7 @@ import { IPreparedSolanaTransaction } from '@cypherock/coin-support-solana';
 import { IPreparedStellarTransaction } from '@cypherock/coin-support-stellar';
 import { getDefaultUnit, getParsedAmount } from '@cypherock/coin-support-utils';
 import { IPreparedXrpTransaction } from '@cypherock/coin-support-xrp';
+import { IPreparedZcashTransaction } from '@cypherock/coin-support-zcash';
 import { coinFamiliesMap, CoinFamily, coinList } from '@cypherock/coins';
 import {
   BlockchainIcon,
@@ -117,6 +118,10 @@ export const Recipient: React.FC = () => {
       validation.isValidFee &&
       !validation.zeroAmountNotAllowed;
 
+    const isZcashValid = (
+      validation: IPreparedZcashTransaction['validation'],
+    ): boolean => !validation.isMemoTooLong;
+
     const isSolanaValid = (
       validation: IPreparedSolanaTransaction['validation'],
     ): boolean => !validation.isAmountBelowRentExempt;
@@ -134,7 +139,8 @@ export const Recipient: React.FC = () => {
         isXrpValid(v as IPreparedXrpTransaction['validation']) &&
         isStellarValid(v as IPreparedStellarTransaction['validation']) &&
         isSolanaValid(v as IPreparedSolanaTransaction['validation']) &&
-        isSiaValid(v as IPreparedSiaTransaction['validation'])
+        isSiaValid(v as IPreparedSiaTransaction['validation']) &&
+        isZcashValid(v as IPreparedZcashTransaction['validation'])
       );
     };
 

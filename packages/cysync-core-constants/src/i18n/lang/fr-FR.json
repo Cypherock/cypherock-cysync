@@ -3369,5 +3369,30 @@
         "refunded": "Remboursé"
       }
     }
+  },
+  "zcash": {
+    "transparentAddress": "Adresse transparente",
+    "shieldedAddress": "Adresse protégée",
+    "unsupportedUnifiedAddress": "Cette adresse unifiée n'a aucun destinataire protégé pris en charge. Demandez une autre adresse au destinataire.",
+    "unsupportedAddressType": "Ce type d'adresse n'est pas pris en charge. Utilisez une adresse transparente (t1) ou unifiée (u1) du mainnet.",
+    "memo": {
+      "label": "Mémo (Optionnel)",
+      "placeholder": "Ajouter un mémo pour le destinataire",
+      "helper": "Le mémo n'est pas affiché sur le -=DEVICE_NAME=-.",
+      "counter": "${count}/${max} octets",
+      "error": "Le mémo est trop long. Réduisez-le à 512 octets maximum."
+    },
+    "feeSuffix": " (fixe)",
+    "receiveNote": "Ceci est une adresse transparente (t1). Les fonds protégés ne peuvent pas être reçus ici.",
+    "errors": {
+      "buildFailed": {
+        "heading": "Impossible de créer la transaction protégée",
+        "subtext": "Réessayez et si le problème persiste, contactez le support -=PRODUCT_NAME=-"
+      },
+      "networkUpgraded": {
+        "heading": "Réseau Zcash mis à jour, mettez à jour votre -=DEVICE_NAME=-",
+        "subtext": "Mettez à jour le firmware de votre -=DEVICE_NAME=- pour continuer à envoyer des Zcash"
+      }
+    }
   }
 }

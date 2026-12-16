@@ -1,6 +1,7 @@
 import { IPreparedEvmTransaction } from '@cypherock/coin-support-evm';
 import { SignTransactionDeviceEvent } from '@cypherock/coin-support-interfaces';
 import { getDefaultUnit, getParsedAmount } from '@cypherock/coin-support-utils';
+import { IPreparedZcashTransaction } from '@cypherock/coin-support-zcash';
 import {
   EvmIdMap,
   IEvmCoinInfo,
@@ -179,7 +180,15 @@ export const DeviceAction: React.FC = () => {
       });
     }
 
-    if (selectedAccount?.parentAssetId === coinFamiliesMap.canton) {
+    const isShieldedZcashSend =
+      selectedAccount?.familyId === coinFamiliesMap.zcash &&
+      (transaction as IPreparedZcashTransaction | undefined)?.computedData
+        .version === 6;
+
+    if (
+      selectedAccount?.parentAssetId === coinFamiliesMap.canton ||
+      isShieldedZcashSend
+    ) {
       messages.push({
         text: lang.strings.send.x1Vault.longProcess.info,
         variables: { assetName: coinList[selectedAccount.parentAssetId].name },

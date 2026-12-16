@@ -17,8 +17,18 @@ import {
   getFiatUnit,
 } from '@cypherock/coin-support-utils';
 import { IPreparedXrpTransaction } from '@cypherock/coin-support-xrp';
+import {
+  getRecipientKind,
+  IPreparedZcashTransaction,
+  MAX_MEMO_BYTES,
+} from '@cypherock/coin-support-zcash';
 import { coinFamiliesMap, CoinFamily } from '@cypherock/coins';
-import { Container, parseLangTemplate } from '@cypherock/cysync-ui';
+import {
+  Container,
+  LangDisplay,
+  parseLangTemplate,
+  Typography,
+} from '@cypherock/cysync-ui';
 import { BigNumber } from '@cypherock/cysync-utils';
 import { AccountTypeMap } from '@cypherock/db-interfaces';
 import React, { useEffect, useState } from 'react';
@@ -37,6 +47,7 @@ import { DestinationTagInput } from './DestinationTagInput';
 import { IcpMemoInput } from './IcpMemoInput';
 import { NotesInput } from './NotesInput';
 import { StellarMemoInput } from './StellarMemoInput';
+import { ZcashMemoInput } from './ZcashMemoInput';
 
 import { useSendDialog } from '../../../context';
 
@@ -65,6 +76,7 @@ export const SingleTransaction: React.FC<SingleTransactionProps> = ({
     prepareMemo,
     prepareStellarMemo,
     prepareCantonMemo,
+    prepareZcashMemo,
     prepareCantonExpiry,
     priceConverter,
     updateUserInputs,
@@ -121,6 +133,8 @@ export const SingleTransaction: React.FC<SingleTransactionProps> = ({
     stellar: () => '',
     sia: () => '',
     canton: () => '',
+    // prepareTransaction writes the send-all amount here
+    zcash: txn => txn.userInputs.outputs[0]?.amount || '',
   };
 
   const getXrpDestinationTagInputProps = () => {
@@ -150,6 +164,7 @@ export const SingleTransaction: React.FC<SingleTransactionProps> = ({
     stellar: () => ({}),
     sia: () => ({}),
     canton: () => ({}),
+    zcash: () => ({}),
   };
 
   const destinationTagInputMap: Partial<Record<CoinFamily, React.FC<any>>> = {
@@ -219,6 +234,7 @@ export const SingleTransaction: React.FC<SingleTransactionProps> = ({
     stellar: () => ({}),
     sia: () => ({}),
     canton: getExpirationDateInputProps,
+    zcash: () => ({}),
   };
 
   const expirationDateInputMap: Partial<Record<CoinFamily, React.FC<any>>> = {
@@ -289,6 +305,7 @@ export const SingleTransaction: React.FC<SingleTransactionProps> = ({
     stellar: getStellarMemoInputProps,
     sia: () => ({}),
     canton: getCantonMemoInputProps,
+    zcash: () => ({}),
   };
 
   const memoInputMap: Partial<Record<CoinFamily, React.FC<any>>> = {
@@ -311,6 +328,41 @@ export const SingleTransaction: React.FC<SingleTransactionProps> = ({
 
     const props = memoInputPropsMap[coinFamily]();
     return <Component {...props} />;
+  };
+
+  const isZcash = selectedAccount?.familyId === coinFamiliesMap.zcash;
+  const zcashRecipientKind = isZcash
+    ? getRecipientKind(transaction?.userInputs.outputs[0]?.address ?? '')
+    : undefined;
+
+  const getZcashAddressHint = () => {
+    if (zcashRecipientKind === 'transparent')
+      return lang.strings.zcash.transparentAddress;
+    if (zcashRecipientKind === 'shielded')
+      return lang.strings.zcash.shieldedAddress;
+    return undefined;
+  };
+
+  // Memo exists only on shielded (u1) outputs
+  const getZcashMemoInput = () => {
+    if (zcashRecipientKind !== 'shielded') return null;
+    const memoText = lang.strings.zcash.memo;
+    return (
+      <ZcashMemoInput
+        label={memoText.label}
+        placeholder={memoText.placeholder}
+        helper={memoText.helper}
+        counter={memoText.counter}
+        maxBytes={MAX_MEMO_BYTES}
+        initialValue={
+          (transaction as IPreparedZcashTransaction | undefined)?.userInputs
+            .memo
+        }
+        error={getMemoError()}
+        isDisabled={disableInputs}
+        onChange={prepareZcashMemo}
+      />
+    );
   };
 
   useEffect(() => {
@@ -366,6 +418,18 @@ export const SingleTransaction: React.FC<SingleTransactionProps> = ({
           onChange={prepareAddressChanged}
           isDisabled={disableInputs}
         />
+        {getZcashAddressHint() && !getOutputError(0) && (
+          <Typography
+            variant="span"
+            color="muted"
+            $fontSize={12}
+            $alignSelf="start"
+            mt="-4px"
+          >
+            <LangDisplay text={getZcashAddressHint() ?? ''} />
+          </Typography>
+        )}
+        {getZcashMemoInput()}
         <AmountInput
           label={displayText.amount.label}
           coinUnit={

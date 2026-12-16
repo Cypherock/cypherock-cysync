@@ -10,6 +10,7 @@ import { StarknetSupport } from '@cypherock/coin-support-starknet';
 import { StellarSupport } from '@cypherock/coin-support-stellar';
 import { TronSupport } from '@cypherock/coin-support-tron';
 import { XrpSupport } from '@cypherock/coin-support-xrp';
+import { ZcashSupport } from '@cypherock/coin-support-zcash';
 import { coinFamiliesMap, CoinFamily } from '@cypherock/coins';
 
 const coinSupportMap: Record<CoinFamily, CoinSupport> = {
@@ -24,6 +25,7 @@ const coinSupportMap: Record<CoinFamily, CoinSupport> = {
   [coinFamiliesMap.icp]: new IcpSupport(),
   [coinFamiliesMap.sia]: new SiaSupport(),
   [coinFamiliesMap.canton]: new CantonSupport(),
+  [coinFamiliesMap.zcash]: new ZcashSupport(),
 };
 
 export const getCoinSupport = (coinFamily: string) => {

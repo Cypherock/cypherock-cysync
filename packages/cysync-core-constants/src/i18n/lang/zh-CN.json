@@ -3347,5 +3347,30 @@
         "refunded": "已退款"
       }
     }
+  },
+  "zcash": {
+    "transparentAddress": "透明地址",
+    "shieldedAddress": "屏蔽地址",
+    "unsupportedUnifiedAddress": "此统一地址没有受支持的屏蔽接收方。请向收款人索取其他地址。",
+    "unsupportedAddressType": "不支持此地址类型。请使用主网透明 (t1) 或统一 (u1) 地址。",
+    "memo": {
+      "label": "备注（可选）",
+      "placeholder": "为收款人添加备注",
+      "helper": "备注不会显示在 -=DEVICE_NAME=- 上。",
+      "counter": "${count}/${max} 字节",
+      "error": "备注过长。请缩短至 512 字节以内。"
+    },
+    "feeSuffix": "（固定）",
+    "receiveNote": "这是一个透明 (t1) 地址。无法在此接收屏蔽资金。",
+    "errors": {
+      "buildFailed": {
+        "heading": "无法构建屏蔽交易",
+        "subtext": "请重试，如果问题仍然存在，请联系 -=PRODUCT_NAME=- 支持"
+      },
+      "networkUpgraded": {
+        "heading": "Zcash 网络已升级，请更新您的 -=DEVICE_NAME=-",
+        "subtext": "请更新您的 -=DEVICE_NAME=- 固件以继续发送 Zcash"
+      }
+    }
   }
 }
