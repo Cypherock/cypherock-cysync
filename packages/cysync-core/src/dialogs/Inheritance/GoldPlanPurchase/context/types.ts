@@ -12,7 +12,7 @@ import {
 
 export type GoldPlanPaymentMethod = 'card' | 'code';
 
-export type GoldPlanCheckoutFailure = 'failed' | 'cancelled';
+export type GoldPlanCheckoutFailure = 'cancelled';
 
 export interface IGoldPlanActivationDetails {
   expireAt?: number;
@@ -20,6 +20,7 @@ export interface IGoldPlanActivationDetails {
   paidAmount?: number;
   paidCurrency?: string;
   paidCard?: { brand: string; last4: string };
+  isAutoRenewRefused?: boolean;
 }
 
 export interface IWalletForSelection extends IWallet {
@@ -118,6 +119,8 @@ export interface InheritanceGoldPlanPurchaseDialogContextInterface {
   userDetailPrefillData: IUserDetails;
   isAutoRenewFlow: boolean;
   billingConfig: IBillingConfig;
+  isCardPaymentAvailable: boolean;
+  isBillingRefused: boolean;
   paymentMethod: GoldPlanPaymentMethod;
   setPaymentMethod: (method: GoldPlanPaymentMethod) => void;
   years: number;

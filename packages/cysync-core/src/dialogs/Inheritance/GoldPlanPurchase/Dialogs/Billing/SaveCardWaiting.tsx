@@ -38,7 +38,7 @@ export const SaveCardWaiting = () => {
                   date: format.date(expireAt),
                 }),
                 value: parseLangTemplate(strings.rows.perYear, {
-                  price: format.amount(billingConfig.pricePerYear),
+                  price: format.amount(billingConfig.renewalAmount),
                 }),
               },
             ]

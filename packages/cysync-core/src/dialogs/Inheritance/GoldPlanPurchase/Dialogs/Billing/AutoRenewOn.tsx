@@ -34,7 +34,7 @@ export const AutoRenewOn = () => {
               label: strings.firstCharge,
               value: parseLangTemplate(strings.firstChargeValue, {
                 price: format.amount(
-                  billing?.amount ?? billingConfig.pricePerYear,
+                  billing?.amount ?? billingConfig.renewalAmount,
                   billing?.currency,
                 ),
                 date: format.date(firstChargeAt),
@@ -44,6 +44,17 @@ export const AutoRenewOn = () => {
         : []),
     ];
   }, [activationDetails, billingConfig, format, strings]);
+
+  if (activationDetails?.isAutoRenewRefused) {
+    return (
+      <BillingPanel
+        variant="plain"
+        title={lang.strings.inheritanceBilling.turnOff.done.title}
+        subtext={lang.strings.inheritanceBilling.success.cardNotSupported}
+        primaryButton={{ text: lang.strings.buttons.done, onClick: onClose }}
+      />
+    );
+  }
 
   return (
     <BillingPanel

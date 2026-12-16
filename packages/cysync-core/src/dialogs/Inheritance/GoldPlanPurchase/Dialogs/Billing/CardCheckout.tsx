@@ -32,6 +32,8 @@ export const CardCheckout = () => {
   const {
     goTo,
     billingConfig,
+    isCardPaymentAvailable,
+    isBillingRefused,
     paymentMethod,
     setPaymentMethod,
     years,
@@ -91,6 +93,8 @@ export const CardCheckout = () => {
   };
 
   const selectMethod = (method: 'card' | 'code') => {
+    if (method === 'card' && !isCardPaymentAvailable) return;
+
     clearCheckoutFailure();
     setPaymentMethod(method);
   };
@@ -169,7 +173,10 @@ export const CardCheckout = () => {
           autoRenew
             ? strings.card.autoRenew.onNote
             : strings.card.autoRenew.offNote,
-          { date: activeUntil, price },
+          {
+            date: activeUntil,
+            price: format.amount(billingConfig.renewalAmount),
+          },
         )}
         checked={autoRenew}
         onToggle={setAutoRenew}
@@ -258,7 +265,7 @@ export const CardCheckout = () => {
     <Layout
       footerComponent={
         <Flex direction="column" align="center" gap={16}>
-          {paymentMethod === 'card' ? (
+          {paymentMethod === 'card' && isCardPaymentAvailable ? (
             <Button
               onClick={startCardCheckout}
               disabled={isStartingCardCheckout}
@@ -275,7 +282,7 @@ export const CardCheckout = () => {
               {lang.strings.buttons.confirm}
             </Button>
           )}
-          {paymentMethod === 'card' && (
+          {paymentMethod === 'card' && isCardPaymentAvailable && (
             <Typography $fontSize={12} color="muted" $textAlign="center">
               <LangDisplay text={strings.card.footnote} />
             </Typography>
@@ -292,7 +299,7 @@ export const CardCheckout = () => {
         </Typography>
       </Container>
       <Flex direction="column" gap={8} width="720px">
-        {checkoutFailure && (
+        {checkoutFailure && isCardPaymentAvailable && (
           <AlertBox
             variant="warning"
             alert={strings[checkoutFailure].title}
@@ -300,11 +307,25 @@ export const CardCheckout = () => {
             mb={1}
           />
         )}
-        {paymentMethod === 'card' ? cardOption : codeOption}
-        <Typography $fontSize={12} color="muted" mt={1}>
-          {strings.otherWays}
-        </Typography>
-        {paymentMethod === 'card' ? codeOption : cardOption}
+        {isBillingRefused && (
+          <AlertBox
+            variant="warning"
+            alert={strings.cardUnavailable.title}
+            subAlert={strings.cardUnavailable.subtext}
+            mb={1}
+          />
+        )}
+        {isCardPaymentAvailable ? (
+          <>
+            {paymentMethod === 'card' ? cardOption : codeOption}
+            <Typography $fontSize={12} color="muted" mt={1}>
+              {strings.otherWays}
+            </Typography>
+            {paymentMethod === 'card' ? codeOption : cardOption}
+          </>
+        ) : (
+          codeOption
+        )}
         {cryptoOption}
       </Flex>
     </Layout>

@@ -19,6 +19,7 @@ export const AutoRenewOffer = () => {
   const {
     onClose,
     billingConfig,
+    isCardPaymentAvailable,
     activationDetails,
     startSaveCard,
     isStartingSaveCard,
@@ -26,6 +27,18 @@ export const AutoRenewOffer = () => {
 
   const format = useBillingFormatters(billingConfig.currency);
   const date = format.date(activationDetails?.expireAt);
+
+  if (!isCardPaymentAvailable) {
+    return (
+      <BillingPanel
+        variant="success"
+        title={strings.title}
+        subtext={parseLangTemplate(strings.subtext, { date })}
+        primaryButton={{ text: lang.strings.buttons.done, onClick: onClose }}
+        withConfetti
+      />
+    );
+  }
 
   return (
     <BillingPanel
@@ -61,7 +74,7 @@ export const AutoRenewOffer = () => {
           <LangDisplay
             text={strings.body}
             variables={{
-              price: format.amount(billingConfig.pricePerYear),
+              price: format.amount(billingConfig.renewalAmount),
               date,
             }}
           />

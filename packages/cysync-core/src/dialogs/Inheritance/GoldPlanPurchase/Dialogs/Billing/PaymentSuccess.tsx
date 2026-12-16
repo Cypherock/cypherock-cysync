@@ -1,4 +1,8 @@
-import { BillingSummaryRow, parseLangTemplate } from '@cypherock/cysync-ui';
+import {
+  AlertBox,
+  BillingSummaryRow,
+  parseLangTemplate,
+} from '@cypherock/cysync-ui';
 import React, { useMemo } from 'react';
 
 import { formatBillingCard } from '~/services';
@@ -46,7 +50,7 @@ export const PaymentSuccess = () => {
           isAutoRenewOn ? strings.autoRenewOn : strings.autoRenewOff,
           {
             price: format.amount(
-              billing?.amount ?? billingConfig.pricePerYear,
+              billing?.amount ?? billingConfig.renewalAmount,
               billing?.currency,
             ),
             date: format.date(
@@ -67,6 +71,10 @@ export const PaymentSuccess = () => {
       footnote={strings.footnote}
       primaryButton={{ text: lang.strings.buttons.done, onClick: onClose }}
       withConfetti
-    />
+    >
+      {activationDetails?.isAutoRenewRefused && (
+        <AlertBox variant="warning" alert={strings.cardNotSupported} />
+      )}
+    </BillingPanel>
   );
 };

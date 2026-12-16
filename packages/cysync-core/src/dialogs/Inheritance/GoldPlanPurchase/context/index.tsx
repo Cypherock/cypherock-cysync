@@ -17,7 +17,7 @@ import React, {
   useEffect,
 } from 'react';
 
-import { constants, routes } from '~/constants';
+import { constants, routes, ServerErrorType } from '~/constants';
 import {
   useAsync,
   useMemoReturn,
@@ -26,7 +26,9 @@ import {
 } from '~/hooks';
 import {
   addYearsToTimestamp,
+  BILLING_REASON_CARD_COUNTRY,
   inheritanceBillingService,
+  InheritanceBillingSessionResponse,
   InheritanceBillingSessionStatusResponse,
   inheritancePlanService,
   inheritanceLoginService,
@@ -52,6 +54,7 @@ import { useNomineeRegistration } from './useNomineeRegistration';
 import {
   BillingSessionStateMap,
   getServerPlanDates,
+  isBillingServerError,
   isCoverAutoRenewEnabled,
   updateInheritancePlanBilling,
   useBillingConfig,
@@ -445,7 +448,7 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
 
     const planDates = await getServerPlanDates(authTokenConfig);
     const purchasedAt = planDates.purchasedAt ?? Date.now();
-    const activationBilling = toPlanBilling(result.result.billing);
+    const activationBilling = planDates.billing;
 
     const db = getDB();
     await insertInheritancePlan(db, {
@@ -467,7 +470,7 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
     });
 
     setActivationDetails({
-      expireAt: parseServerDate(result.result.expiryDate) ?? planDates.expireAt,
+      expireAt: planDates.expireAt,
       billing: activationBilling,
     });
 
@@ -493,16 +496,41 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
     isEnabled: isAutoRenewFlow,
   });
 
+  const [isBillingRefused, setIsBillingRefused] = useState(false);
+  const isCardPaymentAvailable =
+    billingConfig.isCardPaymentAvailable && !isBillingRefused;
+
+  useEffect(() => {
+    if (!isCardPaymentAvailable) setPaymentMethod('code');
+  }, [isCardPaymentAvailable]);
+
+  // A server with billing switched off is not an error for the user: the
+  // activation code path still works.
+  const onBillingError = useCallback(
+    (error?: any) => {
+      if (isBillingServerError(error, ServerErrorType.BILLING_DISABLED)) {
+        setIsBillingRefused(true);
+        return;
+      }
+
+      onError(error);
+    },
+    [onError],
+  );
+
   const onCheckoutPaid = async (
     status: InheritanceBillingSessionStatusResponse,
+    session: InheritanceBillingSessionResponse,
   ) => {
-    if (!selectedWallet) return;
+    if (!selectedWallet || !authTokenConfig) return;
 
-    const purchasedAt = parseServerDate(status.activationDate) ?? Date.now();
+    const planDates = await getServerPlanDates(authTokenConfig);
+    const purchasedAt = planDates.purchasedAt ?? Date.now();
     const expireAt =
       parseServerDate(status.expiryDate ?? status.billing?.expiryDate) ??
-      addYearsToTimestamp(purchasedAt, years);
-    const billing = toPlanBilling(status.billing);
+      planDates.expireAt ??
+      addYearsToTimestamp(purchasedAt, session.years ?? years);
+    const billing = toPlanBilling(status.billing) ?? planDates.billing;
 
     await insertInheritancePlan(getDB(), {
       walletId: selectedWallet.__id ?? '',
@@ -517,21 +545,16 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
     setActivationDetails({
       expireAt,
       billing,
-      paidAmount: status.payment?.amount,
-      paidCurrency: status.payment?.currency,
-      paidCard:
-        status.payment?.card?.brand && status.payment.card.last4
-          ? {
-              brand: status.payment.card.brand,
-              last4: status.payment.card.last4,
-            }
-          : billing?.card,
+      paidAmount: session.amount ?? undefined,
+      paidCurrency: session.currency ?? undefined,
+      paidCard: billing?.card,
+      isAutoRenewRefused: status.reason === BILLING_REASON_CARD_COUNTRY,
     });
   };
 
   const checkoutSession = useBillingSession({
     authTokenConfig,
-    onError,
+    onError: onBillingError,
     onPaid: onCheckoutPaid,
   });
 
@@ -554,9 +577,6 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
       goTo(checkout.tabNumber, checkout.dialogs.waiting);
     } else if (state === BillingSessionStateMap.paid) {
       goTo(success.tabNumber, success.dialogs.success);
-    } else if (state === BillingSessionStateMap.failed) {
-      setCheckoutFailure('failed');
-      goTo(checkout.tabNumber, checkout.dialogs.checkout);
     } else if (
       state === BillingSessionStateMap.expired ||
       state === BillingSessionStateMap.cancelled
@@ -571,11 +591,11 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
   ) => {
     if (!selectedWallet?.__id) return;
 
-    const billing: IInheritancePlanBilling = toPlanBilling({
-      ...status.billing,
-      autoRenew: status.billing?.autoRenew ?? true,
-      card: status.billing?.card ?? status.payment?.card,
-    }) ?? { status: 'active', autoRenew: true };
+    const isAutoRenewRefused = status.reason === BILLING_REASON_CARD_COUNTRY;
+    const billing: IInheritancePlanBilling = toPlanBilling(status.billing) ?? {
+      status: isAutoRenewRefused ? 'autoRenewOff' : 'active',
+      autoRenew: !isAutoRenewRefused,
+    };
     const expireAt = parseServerDate(
       status.expiryDate ?? status.billing?.expiryDate,
     );
@@ -589,18 +609,22 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
       ...details,
       expireAt: expireAt ?? details?.expireAt,
       billing,
+      isAutoRenewRefused,
     }));
   };
 
   const saveCardSession = useBillingSession({
     authTokenConfig,
-    onError,
+    onError: onBillingError,
     onPaid: onSaveCardPaid,
   });
 
   const startSaveCard = useCallback(() => {
     saveCardSession.start(auth =>
-      inheritanceBillingService.createSetup({ authTokenConfig: auth }),
+      inheritanceBillingService.createSetup({
+        purpose: 'enableAutoRenew',
+        authTokenConfig: auth,
+      }),
     );
   }, [saveCardSession.start]);
 
@@ -613,7 +637,6 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
     } else if (state === BillingSessionStateMap.paid) {
       goTo(success.tabNumber, success.dialogs.autoRenewOn);
     } else if (
-      state === BillingSessionStateMap.failed ||
       state === BillingSessionStateMap.expired ||
       state === BillingSessionStateMap.cancelled
     ) {
@@ -630,6 +653,7 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
     setCouponDuration('');
     setCouponExpiryDate(undefined);
     setCheckoutFailure(undefined);
+    setIsBillingRefused(false);
     setActivationDetails(undefined);
     checkoutSession.reset();
     saveCardSession.reset();
@@ -961,6 +985,8 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
     onNomineeOtpSubmit,
     isAutoRenewFlow,
     billingConfig,
+    isCardPaymentAvailable,
+    isBillingRefused,
     paymentMethod,
     setPaymentMethod,
     years,
