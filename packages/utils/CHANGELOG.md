@@ -1,12 +1,5 @@
 # @cypherock/cysync-utils
 
-## 0.1.2
-
-### Patch Changes
-
-- Updated dependencies []:
-  - @cypherock/cysync-interfaces@0.1.2
-
 ## 0.1.2-pre.0
 
 ### Patch Changes
