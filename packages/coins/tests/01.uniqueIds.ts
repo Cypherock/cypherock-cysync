@@ -11,6 +11,7 @@ import {
   stellarCoinList,
   cantonCoinList,
   siaCoinList,
+  zcashCoinList,
 } from '../src';
 
 describe('01. All ids should be unique', () => {
@@ -24,6 +25,7 @@ describe('01. All ids should be unique', () => {
   const stellarIds = Object.keys(stellarCoinList);
   const cantonIds = Object.keys(cantonCoinList);
   const siaIds = Object.keys(siaCoinList);
+  const zcashIds = Object.keys(zcashCoinList);
 
   const idSet = new Set<string>();
 
@@ -77,6 +79,11 @@ describe('01. All ids should be unique', () => {
       coin: 'Sia',
       listName: 'siaCoinList',
       ids: siaIds,
+    },
+    {
+      coin: 'Zcash',
+      listName: 'zcashCoinList',
+      ids: zcashIds,
     },
   ];
 

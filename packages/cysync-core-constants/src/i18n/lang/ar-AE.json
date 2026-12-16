@@ -3377,5 +3377,30 @@
         "refunded": "تم الاسترداد"
       }
     }
+  },
+  "zcash": {
+    "transparentAddress": "عنوان شفاف",
+    "shieldedAddress": "عنوان محمي",
+    "unsupportedUnifiedAddress": "لا يحتوي هذا العنوان الموحد على مستلم محمي مدعوم. اطلب من المستلم عنوانًا آخر.",
+    "unsupportedAddressType": "نوع العنوان هذا غير مدعوم. استخدم عنوانًا شفافًا (t1) أو موحدًا (u1) على الشبكة الرئيسية.",
+    "memo": {
+      "label": "مذكرة (اختياري)",
+      "placeholder": "أضف مذكرة للمستلم",
+      "helper": "لا تظهر المذكرة على -=DEVICE_NAME=-.",
+      "counter": "${count}/${max} بايت",
+      "error": "المذكرة طويلة جدًا. اختصرها إلى 512 بايت أو أقل."
+    },
+    "feeSuffix": " (ثابتة)",
+    "receiveNote": "هذا عنوان شفاف (t1). لا يمكن استلام الأموال المحمية هنا.",
+    "errors": {
+      "buildFailed": {
+        "heading": "تعذر إنشاء المعاملة المحمية",
+        "subtext": "حاول مرة أخرى وإذا استمرت المشكلة، تواصل مع دعم -=PRODUCT_NAME=-"
+      },
+      "networkUpgraded": {
+        "heading": "تمت ترقية شبكة Zcash، قم بتحديث -=DEVICE_NAME=-",
+        "subtext": "حدّث البرنامج الثابت لـ -=DEVICE_NAME=- لمواصلة إرسال Zcash"
+      }
+    }
   }
 }

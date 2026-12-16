@@ -15,6 +15,11 @@ import {
   ISignTransactionEvent,
 } from '@cypherock/coin-support-interfaces';
 import { IPreparedSiaTransaction } from '@cypherock/coin-support-sia';
+import {
+  getRecipientKind,
+  IPreparedZcashTransaction,
+  ZcashErrorType,
+} from '@cypherock/coin-support-zcash';
 import { IPreparedSolanaTransaction } from '@cypherock/coin-support-solana';
 import {
   IPreparedStarknetTransaction,
@@ -81,6 +86,7 @@ import {
   useTabsAndDialogs,
   useWalletDropdown,
 } from '~/hooks';
+import { ErrorActionMap, ErrorIconNameMap } from '~/constants/errors';
 import { analyticsService, ANALYTICS_EVENTS } from '~/services/analytics';
 import {
   closeDialog,
@@ -143,6 +149,7 @@ export interface SendDialogContextInterface {
   prepareMemo: (memo: string) => Promise<void>;
   prepareStellarMemo: (memo: IStellarMemo) => Promise<void>;
   prepareCantonMemo: (memo: string) => Promise<void>;
+  prepareZcashMemo: (memo: string) => Promise<void>;
   prepareCantonExpiry: (expiry: ICantonTransactionExpiryInput) => Promise<void>;
   priceConverter: (val: string, inverse?: boolean) => string;
   updateUserInputs: (count: number) => void;
@@ -377,7 +384,34 @@ export const SendDialogProvider: FC<SendDialogContextProviderProps> = ({
     goTo(1, 0);
   };
 
-  const onError = (e?: any) => {
+  // Zcash errors that have their own dialog text and buttons
+  const mapZcashError = (e?: any) => {
+    if (!e?.isZcashError) return e;
+    const isUpgrade = e.code === ZcashErrorType.NETWORK_UPGRADED;
+    const text = isUpgrade
+      ? lang.strings.zcash.errors.networkUpgraded
+      : lang.strings.zcash.errors.buildFailed;
+    return {
+      isCustomError: true,
+      message: e.message,
+      code: e.code,
+      custom: {
+        heading: text.heading,
+        subtext: text.subtext,
+        details: {
+          iconName: ErrorIconNameMap.default,
+          action: {
+            name: isUpgrade
+              ? ErrorActionMap.updateFirmware
+              : ErrorActionMap.retryWithReport,
+          },
+        },
+      },
+    };
+  };
+
+  const onError = (rawError?: any) => {
+    const e = mapZcashError(rawError);
     analyticsService.trackEvent(ANALYTICS_EVENTS.SEND_FAILED, {
       error: e?.message || 'Unknown error',
       step: 'send_flow_error',
@@ -780,6 +814,14 @@ export const SendDialogProvider: FC<SendDialogContextProviderProps> = ({
     await prepare(txn);
   };
 
+  const prepareZcashMemo = async (memo: string) => {
+    const txn = transactionRef.current as IPreparedZcashTransaction;
+    if (!txn) return;
+
+    txn.userInputs.memo = memo || undefined;
+    await prepare(txn);
+  };
+
   const prepareCantonMemo = async (memo: string) => {
     const txn = transactionRef.current as IPreparedCantonTransaction;
     if (!txn) return;
@@ -911,6 +953,12 @@ export const SendDialogProvider: FC<SendDialogContextProviderProps> = ({
     return computedData.fees || '0';
   };
 
+  const getZcashFeeAmount = (txn: IPreparedTransaction | undefined) => {
+    if (!txn) return '0';
+    const { computedData } = txn as IPreparedZcashTransaction;
+    return computedData.fee?.toString() || '0';
+  };
+
   const computedFeeMap: Record<
     CoinFamily,
     (txn: IPreparedTransaction | undefined) => string
@@ -926,6 +974,7 @@ export const SendDialogProvider: FC<SendDialogContextProviderProps> = ({
     stellar: getStellarFeeAmount,
     sia: getSiaFeeAmount,
     canton: getCantonFeeAmount,
+    zcash: getZcashFeeAmount,
   };
 
   const getComputedFee = (coinFamily: CoinFamily, txn?: IPreparedTransaction) =>
@@ -976,6 +1025,16 @@ export const SendDialogProvider: FC<SendDialogContextProviderProps> = ({
     (index: number) => {
       if (transaction?.validation.outputs[index] === false) {
         let { error: validationError } = lang.strings.send.recipient.recipient;
+
+        if (selectedAccount?.familyId === coinFamiliesMap.zcash) {
+          const kind = getRecipientKind(
+            transaction.userInputs.outputs[index]?.address ?? '',
+          );
+          if (kind === 'unsupportedUnified')
+            validationError = lang.strings.zcash.unsupportedUnifiedAddress;
+          if (kind === 'unsupportedType')
+            validationError = lang.strings.zcash.unsupportedAddressType;
+        }
 
         if (selectedAccount?.familyId === coinFamiliesMap.icp) {
           const isIcpToken = selectedAccount.type === AccountTypeMap.subAccount;
@@ -1210,6 +1269,12 @@ export const SendDialogProvider: FC<SendDialogContextProviderProps> = ({
 
   const getMemoError = useCallback(() => {
     if (
+      (transaction?.validation as IPreparedZcashTransaction['validation'])
+        ?.isMemoTooLong
+    ) {
+      return lang.strings.zcash.memo.error;
+    }
+    if (
       (transaction?.validation as IPreparedStellarTransaction['validation'])
         ?.isInvalidMemo
     ) {
@@ -1284,6 +1349,7 @@ export const SendDialogProvider: FC<SendDialogContextProviderProps> = ({
     prepareMemo,
     prepareStellarMemo,
     prepareCantonMemo,
+    prepareZcashMemo,
     prepareCantonExpiry,
     priceConverter,
     updateUserInputs,

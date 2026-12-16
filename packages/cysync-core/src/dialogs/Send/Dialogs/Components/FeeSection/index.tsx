@@ -249,6 +249,7 @@ export const FeeSection: React.FC<FeeSectionProps> = ({
     stellar: getStellarProps,
     sia: getSiaProps,
     canton: () => ({}),
+    zcash: () => ({}),
   };
 
   const getFeeInputComponent = () => {
@@ -479,7 +480,12 @@ export const FeeSection: React.FC<FeeSectionProps> = ({
       {getFeeHeaderComponent()}
       {getFeeInputComponent()}
       <FeesDisplay
-        label={displayText.fees.label + getLabelSuffix(selectedAccount)}
+        label={
+          // Zcash design (Z2): singular "Network Fee (fixed)", as on the summary
+          (selectedAccount?.familyId === coinFamiliesMap.zcash
+            ? lang.strings.send.summary.network
+            : displayText.fees.label) + getLabelSuffix(selectedAccount)
+        }
         isLoading={isFeeLoading}
         image={
           <CoinIcon parentAssetId={selectedAccount?.parentAssetId ?? ''} />

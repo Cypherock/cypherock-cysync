@@ -108,6 +108,9 @@ export const VerifyAddress: React.FC = () => {
               addressLabel={displayTexts.addressLabel}
               address={derivedAddress ?? ''}
             />
+            {selectedAccount?.familyId === coinFamiliesMap.zcash && (
+              <MessageBox type="info" text={lang.strings.zcash.receiveNote} />
+            )}
             <LeanBoxContainer>
               {dataArray.map(data => (
                 <LeanBox
