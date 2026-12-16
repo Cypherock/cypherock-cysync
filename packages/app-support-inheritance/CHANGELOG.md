@@ -1,13 +1,5 @@
 # @cypherock/app-support-inheritance
 
-## 1.0.14-pre.0
-
-### Patch Changes
-
-- Updated dependencies []:
-  - @cypherock/cysync-interfaces@0.1.2-pre.0
-  - @cypherock/cysync-utils@0.1.2-pre.0
-
 ## 1.0.13
 
 ### Patch Changes

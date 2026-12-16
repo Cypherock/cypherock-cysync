@@ -37,7 +37,5 @@
     "@cypherock/tsconfig": "0.0.1",
     "@cypherock/cysync-utils": "0.1.1"
   },
-  "changesets": [
-    "rich-donuts-visit"
-  ]
+  "changesets": []
 }
