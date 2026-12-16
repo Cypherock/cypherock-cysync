@@ -1,7 +1,7 @@
 import { assert } from '@cypherock/cysync-utils';
 import { useCallback } from 'react';
 
-import { inheritancePlanService } from '~/services';
+import { inheritancePlanService, toPlanBilling } from '~/services';
 import { AuthTokenConfig } from '~/services/utils';
 import {
   IInheritancePlanDetails,
@@ -9,6 +9,11 @@ import {
   updateInheritancePlanDetails,
   useAppDispatch,
 } from '~/store';
+
+import {
+  isCoverAutoRenewEnabled,
+  updateInheritancePlanBilling,
+} from './planBilling';
 
 export const useUpdatePlanDetails = (props: {
   authTokenConfig?: AuthTokenConfig;
@@ -56,11 +61,19 @@ export const useUpdatePlanDetails = (props: {
       },
       activationDate: new Date(activationDate).getTime(),
       expiryDate: expiryDate ? new Date(expiryDate).getTime() : undefined,
+      billing: toPlanBilling(result.result.billing),
       reminderPeriod:
         reminderPeriodStringToNumMap[
           result.result.emailConfig?.frequency ?? ''
         ],
     };
+
+    if (isCoverAutoRenewEnabled()) {
+      await updateInheritancePlanBilling(planDetails.walletId, {
+        expireAt: planDetails.expiryDate,
+        billing: planDetails.billing,
+      });
+    }
 
     dispatch(
       updateInheritancePlanDetails({
