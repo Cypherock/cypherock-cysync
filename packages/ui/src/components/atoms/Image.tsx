@@ -30,6 +30,7 @@ export interface ImageProps
     FlexProps,
     BorderProps {
   fallbackSrc?: string;
+  showFallbackUntilLoaded?: boolean;
   src: string;
   alt: string;
   onError?: React.ReactEventHandler<HTMLImageElement>;
@@ -49,11 +50,15 @@ const ImageStyle = styled.img<ImageProps>`
 export const Image: FC<ImageProps> = ({
   src,
   fallbackSrc,
+  showFallbackUntilLoaded,
   alt,
   onError,
   ...props
 }) => {
-  const [imageSrc, setImageSrc] = useState(src);
+  const useFallbackFirst = Boolean(showFallbackUntilLoaded && fallbackSrc);
+  const [imageSrc, setImageSrc] = useState(
+    useFallbackFirst ? (fallbackSrc as string) : src,
+  );
 
   const handleError = (error: any) => {
     if (fallbackSrc) {
@@ -66,8 +71,27 @@ export const Image: FC<ImageProps> = ({
   };
 
   useEffect(() => {
-    setImageSrc(src);
-  }, [src]);
+    if (!useFallbackFirst) {
+      setImageSrc(src);
+      return undefined;
+    }
+
+    let cancelled = false;
+    setImageSrc(fallbackSrc as string);
+
+    if (!src) return undefined;
+
+    const loader = new window.Image();
+    loader.onload = () => {
+      if (!cancelled) setImageSrc(src);
+    };
+    loader.src = src;
+
+    return () => {
+      cancelled = true;
+      loader.onload = null;
+    };
+  }, [src, fallbackSrc, useFallbackFirst]);
 
   return (
     <ImageStyle {...props} src={imageSrc} alt={alt} onError={handleError} />
@@ -76,5 +100,6 @@ export const Image: FC<ImageProps> = ({
 
 Image.defaultProps = {
   fallbackSrc: undefined,
+  showFallbackUntilLoaded: false,
   onError: undefined,
 };

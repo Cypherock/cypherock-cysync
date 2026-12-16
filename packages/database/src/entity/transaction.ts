@@ -29,5 +29,7 @@ export const Transaction: ITableDetails<Omit<ITransaction, BaseFields>> = {
     remarks: { type: 'array', isOptional: true },
     isSwap: { type: 'boolean', isOptional: true },
     swapData: { type: 'object', isOptional: true },
+    isPrivateSend: { type: 'boolean', isOptional: true },
+    privateSendData: { type: 'object', isOptional: true },
   },
 };

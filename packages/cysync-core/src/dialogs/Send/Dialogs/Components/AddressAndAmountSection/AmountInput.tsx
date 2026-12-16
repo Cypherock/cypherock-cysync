@@ -26,6 +26,8 @@ interface AmountInputProps {
   onChange: (amount: string) => Promise<void>;
   converter: (val: string, invert?: boolean) => string;
   error?: string;
+  hint?: string;
+  reserveMessageSpace?: boolean;
   isDisabled?: boolean;
 }
 
@@ -35,6 +37,8 @@ export const AmountInput: React.FC<AmountInputProps> = ({
   coinUnit,
   priceUnit,
   error,
+  hint,
+  reserveMessageSpace,
   placeholder,
   onToggle,
   initialAmount,
@@ -181,6 +185,16 @@ export const AmountInput: React.FC<AmountInputProps> = ({
           )}
         </CustomInputSend>
       </Flex>
+      {!parsedError() && hint && (
+        <Typography
+          variant="span"
+          color="muted"
+          $alignSelf="start"
+          $fontSize={12}
+        >
+          <LangDisplay text={hint} />
+        </Typography>
+      )}
       {parsedError() && (
         <Typography
           variant="span"
@@ -191,12 +205,21 @@ export const AmountInput: React.FC<AmountInputProps> = ({
           <LangDisplay text={parsedError() ?? ''} />
         </Typography>
       )}
+      {reserveMessageSpace && !parsedError() && !hint && (
+        <div aria-hidden style={{ visibility: 'hidden', display: 'flex' }}>
+          <Typography variant="span" $alignSelf="start" $fontSize={12}>
+            {'\u00A0'}
+          </Typography>
+        </div>
+      )}
     </Container>
   );
 };
 
 AmountInput.defaultProps = {
   error: '',
+  hint: undefined,
+  reserveMessageSpace: false,
   placeholder: '',
   initialAmount: '',
   onToggle: undefined,
