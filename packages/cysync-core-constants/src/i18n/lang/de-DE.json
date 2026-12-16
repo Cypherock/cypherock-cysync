@@ -2550,7 +2550,13 @@
       "silver": "Silber",
       "gold": "Gold",
       "hours": "Stunden",
-      "setupCover": "-=PRODUCT_NAME=- Cover einrichten"
+      "setupCover": "-=PRODUCT_NAME=- Cover einrichten",
+      "renews": "Renews",
+      "expires": "Expires",
+      "failed": "Failed",
+      "days": "days",
+      "daysLeft": "days left",
+      "payNow": "Pay now"
     }
   },
   "otp": {
@@ -2626,6 +2632,8 @@
       "walletDetails": {
         "createdOn": "Erstellt am",
         "expiringOn": "Läuft ab am",
+        "renewsOn": "Renews on",
+        "expiresOn": "Expires on",
         "reminderPeriodField": {
           "label": "Erinnerungszeitraum",
           "input": "Jeden ${month} Monat",
@@ -3373,6 +3381,200 @@
         "hold": "In Wartestellung",
         "refunded": "Erstattet"
       }
+    }
+  },
+  "inheritanceBilling": {
+    "checkout": {
+      "title": "Complete your payment",
+      "subtext": "Pick how you want to activate your Gold plan",
+      "card": {
+        "title": "Pay by card",
+        "brands": "Visa · Mastercard · Amex",
+        "durationLabel": "Plan duration",
+        "durationSubtext": "Choose ${min} to ${max} years. Every year costs ${price}.",
+        "year": "${count} year",
+        "years": "${count} years",
+        "totalLabel": "Total today",
+        "totalSubtext": "${price} × ${duration} · Active until ${date}",
+        "autoRenew": {
+          "title": "Auto-renew every year",
+          "onNote": "From ${date}, renews yearly at ${price} on this card. Turn off any time in -=PRODUCT_NAME=- Cover.",
+          "offNote": "Your plan will end on ${date}. You can turn on auto-renew later in -=PRODUCT_NAME=- Cover."
+        },
+        "button": "Continue to secure payment",
+        "retryButton": "Try payment again",
+        "footnote": "Payment is handled by Stripe in your browser. -=PRODUCT_NAME=- never sees your full card number."
+      },
+      "otherWays": "Other ways to pay",
+      "code": {
+        "title": "I have an activation code",
+        "subtitle": "From the -=PRODUCT_NAME=- website, an X1 bundle or a crypto purchase",
+        "placeholder": "Enter activation code",
+        "applied": "Activation code applied:",
+        "apply": "Apply",
+        "durationLabel": "Plan duration",
+        "durationValue": "${duration} · Active until ${date}",
+        "error": {
+          "heading": "Invalid activation code",
+          "subtext": "Please try a different activation code",
+          "differentPlanSubtext": "This activation code is for a different plan"
+        }
+      },
+      "crypto": {
+        "title": "Pay with crypto",
+        "subtitle": "Pay on cypherock.com, then enter your activation code here",
+        "trailing": "Opens website"
+      },
+      "failed": {
+        "title": "Payment didn't go through",
+        "subtext": "You weren't charged. Try again with the same or a different card, or use an activation code."
+      },
+      "cancelled": {
+        "title": "Payment wasn't completed",
+        "subtext": "You weren't charged. Try again when you're ready, or use an activation code."
+      }
+    },
+    "waiting": {
+      "payment": {
+        "title": "Complete payment in your browser",
+        "subtext": "We opened Stripe's secure checkout in your browser. Keep -=APP_NAME=- open. Your plan turns on as soon as the payment goes through."
+      },
+      "saveCard": {
+        "title": "Save your card in your browser",
+        "subtext": "We opened Stripe's secure page in your browser. Nothing is charged today. Your first renewal is on ${date}.",
+        "subtextNoDate": "We opened Stripe's secure page in your browser. Nothing is charged today."
+      },
+      "rows": {
+        "plan": "Plan",
+        "planWithDuration": "Gold · ${duration}",
+        "planGold": "Gold",
+        "total": "Total",
+        "autoRenew": "Auto-renew",
+        "on": "On",
+        "off": "Off",
+        "chargedToday": "Charged today",
+        "from": "From ${date}",
+        "perYear": "${price} / year",
+        "yearsAdded": "Years added"
+      },
+      "buttons": {
+        "cancelAndGoBack": "Cancel and go back",
+        "reopenPayment": "Reopen payment page",
+        "cancel": "Cancel",
+        "reopenPage": "Reopen page"
+      }
+    },
+    "success": {
+      "title": "Thank you!",
+      "subtext": "Your Gold plan is now active",
+      "activeUntil": "Active until",
+      "paidToday": "Paid today",
+      "paidWithCard": "${amount} · ${card}",
+      "autoRenew": "Auto-renew",
+      "autoRenewOn": "On · ${price} on ${date}",
+      "autoRenewOff": "Off · plan ends ${date}",
+      "footnote": "A receipt is on its way to both your emails. Manage billing any time from the plan in -=PRODUCT_NAME=- Cover."
+    },
+    "offer": {
+      "title": "Thank you!",
+      "subtext": "Gold plan active until ${date}",
+      "heading": "Keep your plan active without lifting a finger",
+      "body": "Turn on auto-renew and we'll renew it every year at ${price}, starting ${date}. Saving a card costs nothing today. Turn it off any time in -=PRODUCT_NAME=- Cover.",
+      "why": "Why it matters: if a plan expires, your nominees can't recover your wallets.",
+      "later": "You can also turn this on later from the plan's billing section.",
+      "buttons": {
+        "maybeLater": "Maybe later",
+        "turnOn": "Turn on auto-renew"
+      }
+    },
+    "autoRenewOn": {
+      "title": "Auto-renew is on",
+      "subtext": "Your Gold plan will renew on its own every year",
+      "activeUntil": "Plan active until",
+      "card": "Card on file",
+      "firstCharge": "First charge",
+      "firstChargeValue": "${price} on ${date}",
+      "footnote": "We sent a confirmation to both your emails. We'll remind you 30 days and 7 days before each charge."
+    },
+    "card": {
+      "title": "Billing",
+      "status": {
+        "on": "Auto-renew on",
+        "off": "Auto-renew off",
+        "failed": "Payment failed",
+        "lapsed": "Plan expired"
+      },
+      "fields": {
+        "nextCharge": "Next charge",
+        "nextChargeValue": "${price} on ${date}",
+        "retrying": "Retrying · ${days} days left",
+        "paymentCard": "Payment card",
+        "declined": "${card} · Declined",
+        "noCard": "No card on file",
+        "activeUntil": "Plan active until",
+        "graceEnds": "Grace period ends",
+        "renewal": "Renewal",
+        "renewalOff": "Off · plan ends ${date}",
+        "expiredOn": "Expired on"
+      },
+      "actions": {
+        "updateCard": "Update card",
+        "addCard": "Add card",
+        "addYears": "Add years",
+        "turnOff": "Turn off auto-renew",
+        "turnOn": "Turn on auto-renew"
+      },
+      "activeForDays": "Active for ${days} more days",
+      "paymentFailedLabel": "Payment failed"
+    },
+    "turnOff": {
+      "title": "Turn off auto-renew?",
+      "subtext": "Your Gold plan for ${walletName} stays active until ${date} and won't renew after that.",
+      "points": [
+        "If the plan ends, this wallet is no longer covered by -=PRODUCT_NAME=- Cover.",
+        "A recovery that has already started will still complete.",
+        "We'll email both owner addresses to confirm the change."
+      ],
+      "buttons": {
+        "turnOff": "Turn off",
+        "keep": "Keep auto-renew"
+      },
+      "done": {
+        "title": "Auto-renew is off",
+        "subtext": "Your Gold plan stays active until ${date}."
+      }
+    },
+    "turnOn": {
+      "title": "Turn on auto-renew?",
+      "subtext": "Your Gold plan for ${walletName} will renew every year at ${price} on ${card}, starting ${date}.",
+      "button": "Turn on auto-renew"
+    },
+    "addYears": {
+      "title": "Add years to your plan",
+      "subtext": "Extend your Gold plan for ${walletName}. Every year costs ${price}.",
+      "button": "Continue to secure payment",
+      "done": {
+        "title": "Your plan is extended",
+        "subtext": "Gold plan active until ${date}"
+      }
+    },
+    "updateCard": {
+      "waiting": {
+        "title": "Update your card in your browser",
+        "subtext": "We opened Stripe's secure page in your browser. Nothing is charged today."
+      },
+      "done": {
+        "title": "Your card is updated",
+        "subtext": "We'll use ${card} for future renewals."
+      }
+    },
+    "banner": {
+      "failedTitle": "Payment failed for ${walletName}",
+      "failedSubtext": "Your plan stays active for ${days} more days. Update your card so your nominees stay covered.",
+      "lapsedTitle": "Plan expired for ${walletName}",
+      "lapsedSubtext": "This wallet is no longer covered. Open the plan to renew it.",
+      "updateCard": "Update card",
+      "viewPlan": "View plan"
     }
   }
 }
