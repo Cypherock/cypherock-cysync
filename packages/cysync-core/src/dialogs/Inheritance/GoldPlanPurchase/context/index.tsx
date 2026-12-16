@@ -283,12 +283,24 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
         ? {
             [tabIndicies.checkout.tabNumber]: {
               [tabIndicies.checkout.dialogs.checkout]: () => true,
-              [tabIndicies.checkout.dialogs.waiting]: () => true,
+              [tabIndicies.checkout.dialogs.waiting]: () => {
+                goTo(
+                  tabIndicies.checkout.tabNumber,
+                  tabIndicies.checkout.dialogs.checkout,
+                );
+                return true;
+              },
             },
             [tabIndicies.success.tabNumber]: {
               [tabIndicies.success.dialogs.success]: () => true,
               [tabIndicies.success.dialogs.offer]: () => true,
-              [tabIndicies.success.dialogs.saveCardWaiting]: () => true,
+              [tabIndicies.success.dialogs.saveCardWaiting]: () => {
+                goTo(
+                  tabIndicies.success.tabNumber,
+                  tabIndicies.success.dialogs.offer,
+                );
+                return true;
+              },
               [tabIndicies.success.dialogs.autoRenewOn]: () => true,
             },
           }
@@ -841,12 +853,16 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
     checkoutSession.reset();
     saveCardSession.reset();
 
-    if (isSetupPlanCompleted || isCouponActivated) {
+    if (
+      isSetupPlanCompleted ||
+      isCouponActivated ||
+      checkoutSession.state === BillingSessionStateMap.paid
+    ) {
       navigateTo(routes.inheritance.home.path);
     }
 
     onClose();
-  }, [isSetupPlanCompleted, isCouponActivated, onClose]);
+  }, [isSetupPlanCompleted, isCouponActivated, checkoutSession.state, onClose]);
 
   const clearCheckoutFailure = useCallback(() => {
     setCheckoutFailure(undefined);

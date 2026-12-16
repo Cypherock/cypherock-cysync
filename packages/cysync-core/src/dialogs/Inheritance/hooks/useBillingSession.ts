@@ -100,6 +100,7 @@ export const useBillingSession = (params: IUseBillingSessionParams) => {
       try {
         await onPaid?.(status);
       } catch (error) {
+        setState(BillingSessionStateMap.idle);
         onError(error);
         return;
       }
