@@ -64,10 +64,11 @@ export const InheritancePlanDetailsSection: FC<
   }, [dispatch]);
 
   const data = useMemo<InheritancePlanData>(() => {
+    const expiryDate = planDetails.expiryDate ?? plan.expireAt;
     const wallet = {
       walletName: planDetails.name,
       createdOn: formatDate(planDetails.activationDate, 'dd MMMM yyyy'),
-      expiringOn: formatDate(planDetails.expiryDate, 'dd MMMM yyyy'),
+      expiringOn: expiryDate ? formatDate(expiryDate, 'dd MMMM yyyy') : '-',
       onEdit: editReminder,
     };
 

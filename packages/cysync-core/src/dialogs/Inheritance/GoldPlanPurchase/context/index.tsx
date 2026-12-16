@@ -38,6 +38,7 @@ import { useExecutorRegistration } from './useExecutorRegistraion';
 import { useNomineeRegistration } from './useNomineeRegistration';
 
 import {
+  getServerPlanDates,
   useEncryptMessage,
   useSession,
   useWalletAuth,
@@ -380,16 +381,25 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
       throw result.error;
     }
 
+    const planDates = await getServerPlanDates(authTokenConfig);
+    const purchasedAt = planDates.purchasedAt ?? Date.now();
+
     const db = getDB();
     await insertInheritancePlan(db, {
       walletId: selectedWallet.__id ?? '',
       isNominee: false,
       type: 'gold',
       walletName: selectedWallet.name,
-      purchasedAt: Date.now(),
+      purchasedAt,
       expireAt:
-        Date.now() +
-        1000 * 60 * 60 * 24 * 365 * parseInt(couponDuration.split(' ')[0], 10),
+        planDates.expireAt ??
+        purchasedAt +
+          1000 *
+            60 *
+            60 *
+            24 *
+            365 *
+            parseInt(couponDuration.split(' ')[0], 10),
     });
 
     return true;

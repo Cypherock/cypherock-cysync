@@ -29,9 +29,7 @@ export const useUpdatePlanDetails = (props: {
       result.result.subscription?.[0]?.activationDate ??
       new Date().toISOString();
 
-    const expiryDate =
-      result.result.subscription?.[0]?.order?.expiryDate ??
-      Date.now() + 2 * 365 * 24 * 60 * 60 * 1000;
+    const expiryDate = result.result.subscription?.[0]?.order?.expiryDate;
 
     const planDetails: IInheritancePlanDetails = {
       walletId: result.result.wallet,
@@ -57,7 +55,7 @@ export const useUpdatePlanDetails = (props: {
         alternateEmail: result.result.owner?.alternateEmail ?? '',
       },
       activationDate: new Date(activationDate).getTime(),
-      expiryDate: new Date(expiryDate).getTime(),
+      expiryDate: expiryDate ? new Date(expiryDate).getTime() : undefined,
       reminderPeriod:
         reminderPeriodStringToNumMap[
           result.result.emailConfig?.frequency ?? ''

@@ -26,7 +26,7 @@ export interface IInheritancePlanDetails {
   walletId: string;
   name: string;
   activationDate: number;
-  expiryDate: number;
+  expiryDate?: number;
   owner: {
     name: string;
     email: string;
