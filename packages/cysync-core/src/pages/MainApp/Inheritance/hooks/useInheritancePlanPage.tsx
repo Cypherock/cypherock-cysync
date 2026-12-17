@@ -4,10 +4,18 @@ import { useNavigate } from 'react-router-dom';
 import { openInheritancePlanLoginDialog } from '~/actions';
 import { useQuery, useMemoReturn } from '~/hooks';
 import {
+  getMockInheritancePlanDetails,
+  isInheritanceBillingMocked,
+  isMockInheritancePlan,
+  MOCK_AUTH_TOKENS,
+} from '~/services';
+import {
   useAppSelector,
   selectInheritancePlans,
   useAppDispatch,
   clearInheritancePlanDetails,
+  updateInheritancePlanDetails,
+  updateSeedAuthTokens,
 } from '~/store';
 
 export const useInheritancePlanPage = () => {
@@ -36,6 +44,31 @@ export const useInheritancePlanPage = () => {
 
     return allPlanDetails[plan.walletId];
   }, [allPlanDetails, plan]);
+
+  // Development only: mock plans open without a device.
+  useEffect(() => {
+    if (
+      !plan ||
+      planDetails ||
+      !isInheritanceBillingMocked() ||
+      !isMockInheritancePlan(plan.walletId)
+    ) {
+      return;
+    }
+
+    dispatch(
+      updateSeedAuthTokens({
+        walletId: plan.walletId,
+        authTokens: MOCK_AUTH_TOKENS,
+      }),
+    );
+    dispatch(
+      updateInheritancePlanDetails({
+        walletId: plan.walletId,
+        planDetails: getMockInheritancePlanDetails(plan),
+      }),
+    );
+  }, [plan, planDetails]);
 
   const onUnlock = useCallback(() => {
     if (!plan) return;

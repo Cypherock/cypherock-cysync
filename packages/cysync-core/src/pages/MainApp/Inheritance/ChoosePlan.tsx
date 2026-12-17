@@ -15,6 +15,7 @@ import {
   openInheritanceSilverPlanPurchaseDialog,
 } from '~/actions';
 import { isCoverAutoRenewEnabled } from '~/dialogs/Inheritance/hooks/planBilling';
+import { isInheritanceBillingMocked } from '~/services';
 import { analyticsService, ANALYTICS_EVENTS } from '~/services/analytics';
 import {
   selectInheritancePlans,
@@ -65,8 +66,19 @@ export const InheritanceChoosePlan: FC = () => {
     dispatch(openInheritanceGoldPlanPurchaseDialog());
   }, [dispatch]);
 
+  const openMockGoldCheckout = useCallback(() => {
+    dispatch(openInheritanceGoldPlanPurchaseDialog({ isMockCheckout: true }));
+  }, [dispatch]);
+
   return (
-    <InheritancePageLayout>
+    <InheritancePageLayout
+      {...(isInheritanceBillingMocked() && isCoverAutoRenewEnabled()
+        ? {
+            actionButtonText: 'Dev: mock Gold checkout',
+            onActionButtonClick: openMockGoldCheckout,
+          }
+        : {})}
+    >
       <Container direction="column" gap={24} $flex={1}>
         <Container width="100%" justify="space-between" pt={4}>
           <Button
