@@ -19,6 +19,8 @@ export interface IBillingConfig {
   renewalAmount: number;
   isCardPaymentAvailable: boolean;
   isLoaded: boolean;
+  // The server refused the token because it is not an owner login.
+  isOwnerLoginRequired: boolean;
   extendsFrom?: number;
 }
 
@@ -37,6 +39,8 @@ export const useBillingConfig = (params: {
   const [serverConfig, setServerConfig] = useState<
     InheritanceBillingConfigResponse | undefined
   >();
+
+  const [isOwnerLoginRequired, setIsOwnerLoginRequired] = useState(false);
 
   const hasToken = Boolean(params.authTokenConfig);
 
@@ -58,6 +62,13 @@ export const useBillingConfig = (params: {
           isBillingServerError(response.error, ServerErrorType.BILLING_DISABLED)
         ) {
           setServerConfig({ enabled: false });
+        } else if (
+          isBillingServerError(
+            response.error,
+            ServerErrorType.BILLING_OWNER_ONLY,
+          )
+        ) {
+          setIsOwnerLoginRequired(true);
         }
       })
       .catch(error => {
@@ -82,8 +93,9 @@ export const useBillingConfig = (params: {
         fallbackConfig.pricePerYear,
       isCardPaymentAvailable: serverConfig?.enabled !== false,
       isLoaded: serverConfig !== undefined,
+      isOwnerLoginRequired,
       extendsFrom: parseServerDate(serverConfig?.extendsFrom),
     }),
-    [serverConfig],
+    [serverConfig, isOwnerLoginRequired],
   );
 };

@@ -9,7 +9,7 @@ import {
   InheritanceBillingStatusMap,
   InheritancePlanTypeMap,
 } from '@cypherock/db-interfaces';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 
 import { openInheritanceBillingDialog } from '~/actions';
 import { InheritanceBillingAction } from '~/dialogs/Inheritance/Billing/context';
@@ -20,8 +20,10 @@ import {
 } from '~/dialogs/Inheritance/hooks';
 import { useAuthTokenConfig } from '~/dialogs/Inheritance/hooks/useAuthConfig';
 import { formatBillingCard, getDaysLeft } from '~/services';
+import { getInheritanceDevSessionWallet } from '~/services/inheritance/devSession';
 import {
   IInheritancePlanDetails,
+  resetInheritancePlanAccess,
   selectLanguage,
   useAppDispatch,
   useAppSelector,
@@ -58,11 +60,24 @@ export const usePlanBillingView = (
     billing?.currency ?? billingConfig.currency,
   );
 
+  // A session that is not an owner login (one from before logins recorded
+  // who signed in) cannot manage billing. The plan is locked again so the
+  // next Unlock signs the owner in afresh.
+  useEffect(() => {
+    if (
+      billingConfig.isOwnerLoginRequired &&
+      !getInheritanceDevSessionWallet(plan.walletId)
+    ) {
+      dispatch(resetInheritancePlanAccess({ walletId: plan.walletId }));
+    }
+  }, [billingConfig.isOwnerLoginRequired, plan.walletId]);
+
   return useMemo<IPlanBillingView>(() => {
     if (
       !isCoverAutoRenewEnabled() ||
       !isOwnerGoldPlan ||
       !billingConfig.isCardPaymentAvailable ||
+      billingConfig.isOwnerLoginRequired ||
       !billing
     ) {
       return {};
