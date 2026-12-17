@@ -15,15 +15,22 @@ import { ipcConfig } from './helpers/config';
 import { callMethodOnObject, getMethodListFromObject } from './helpers/utils';
 
 import * as deviceUtils from '../utils/device';
+import {
+  getEmulatorDevices,
+  startEmulatorListener,
+  stopEmulatorListener,
+} from '../utils/emulator';
 
 let firmwareWebContents: WebContents | undefined;
 
 const getDevices: GetDevices = async () => {
+  const emulatorDevices = await getEmulatorDevices();
+
   const hidDevices = await DeviceConnectionHID.list();
 
   const serialDevices = await DeviceConnectionSerialPort.list();
 
-  return [...hidDevices, ...serialDevices];
+  return [...emulatorDevices, ...hidDevices, ...serialDevices];
 };
 
 const connectDevice = async (device: IDevice) => {
@@ -170,10 +177,12 @@ export const setupDeviceListeners = async (webContents: WebContents) => {
 
   usb.on('attach', onChange);
   usb.on('detach', onChange);
+  startEmulatorListener(onChange);
 };
 
 export const removeDeviceListeners = async () => {
   usb.removeAllListeners();
+  stopEmulatorListener();
 };
 
 export const getDeviceIPCHandlers = () => [

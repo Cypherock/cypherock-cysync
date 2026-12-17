@@ -103,6 +103,20 @@ pnpm start -s  # Start desktop application with short log format
   - `pnpm make:cli`: Created packaged cli application
     - NOTE: You need to install `pkg` via `npm i -g pkg` before running `pnpm make:cli`
 
+### Using the X1 emulator
+
+CySync can connect to the [X1 emulator](https://github.com/Cypherock/x1-emulator)
+instead of a hardware wallet. Start the emulator and then run:
+
+```sh
+CYSYNC_DEVICE_TCP=127.0.0.1:7703 pnpm start
+```
+
+- It only works in development, packaged applications ignore this variable.
+- The emulator is used even if a hardware wallet is connected.
+- The emulator serves one application at a time, the newest one disconnects the
+  previous one.
+
 ### Editing submodules
 
 - Submodules are contains in `submodules` folder.

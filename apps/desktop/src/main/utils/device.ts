@@ -3,6 +3,10 @@ import { SDK } from '@cypherock/sdk-core';
 import { DeviceConnection as DeviceConnectionHID } from '@cypherock/sdk-hw-hid';
 import { DeviceConnection as DeviceConnectionSerialPort } from '@cypherock/sdk-hw-serialport';
 import {
+  DeviceConnection as DeviceConnectionTCP,
+  TCP_CONNECTION_TYPE,
+} from '@cypherock/sdk-hw-tcp';
+import {
   ConnectionTypeMap,
   IDevice,
   IDeviceConnection,
@@ -81,6 +85,8 @@ export const connectDevice = async (
 
   if (device.type === ConnectionTypeMap.HID) {
     connection = await DeviceConnectionHID.connect(device);
+  } else if (device.type === TCP_CONNECTION_TYPE) {
+    connection = await DeviceConnectionTCP.connect(device);
   } else {
     connection = await DeviceConnectionSerialPort.connect(device);
   }
