@@ -83,7 +83,7 @@ export async function runAndHandleServerErrors<T>(
     if ((error as any)?.isAxiosError) {
       const e = error as AxiosError;
 
-      if ((e.response?.data as any).code) {
+      if ((e.response?.data as any)?.code) {
         const { code } = e.response?.data as any;
         const errorType =
           serverErrorCodeMap[code] ?? ServerErrorType.UNKNOWN_ERROR;
