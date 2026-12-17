@@ -1857,6 +1857,7 @@ interface LangInheritanceBilling {
       durationSubtext: string;
       year: string;
       years: string;
+      approximateDate: string;
       totalLabel: string;
       totalSubtext: string;
       autoRenew: {

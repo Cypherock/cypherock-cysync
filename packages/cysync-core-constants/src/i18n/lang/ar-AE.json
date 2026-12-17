@@ -3429,6 +3429,7 @@
         "durationSubtext": "Choose ${min} to ${max} years. Every year costs ${price}.",
         "year": "${count} year",
         "years": "${count} years",
+        "approximateDate": "around ${date}",
         "totalLabel": "Total today",
         "totalSubtext": "${price} × ${duration} · Active until ${date}",
         "autoRenew": {
