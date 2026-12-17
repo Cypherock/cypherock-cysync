@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { constants } from '~/constants';
+import { constants, ServerErrorType } from '~/constants';
 import {
   getInheritanceBillingMockScenario,
   inheritanceBillingService,
@@ -11,6 +11,8 @@ import {
 } from '~/services';
 import { AuthTokenConfig, ServerResponseWithError } from '~/services/utils';
 import logger from '~/utils/logger';
+
+import { isBillingServerError } from './planBilling';
 
 export const BillingSessionStateMap = {
   idle: 'idle',
@@ -122,6 +124,17 @@ export const useBillingSession = (params: IUseBillingSessionParams) => {
     }
 
     if (sessionRef.current?.sessionId !== session.sessionId) return;
+
+    if (
+      isBillingServerError(
+        response?.error,
+        ServerErrorType.BILLING_SESSION_NOT_FOUND,
+      )
+    ) {
+      sessionRef.current = undefined;
+      setState(BillingSessionStateMap.expired);
+      return;
+    }
 
     if (!response?.result || response.result.status === 'pending') {
       // A declined card keeps the session pending, so its expiry ends the wait.

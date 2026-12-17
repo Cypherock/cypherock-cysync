@@ -132,14 +132,20 @@ export const Confirm = () => {
       label: strings.checkout.card.totalLabel,
       value: format.amount(billingConfig.pricePerYear * years),
     },
-    {
-      label: strings.success.activeUntil,
-      value: preview.isApproximate
-        ? parseLangTemplate(strings.checkout.card.approximateDate, {
-            date: previewDate,
-          })
-        : previewDate,
-    },
+    // An active plan extends from a date only the server knows, so no date is
+    // shown until the config has arrived.
+    ...(isRenew || billingConfig.isLoaded
+      ? [
+          {
+            label: strings.success.activeUntil,
+            value: preview.isApproximate
+              ? parseLangTemplate(strings.checkout.card.approximateDate, {
+                  date: previewDate,
+                })
+              : previewDate,
+          },
+        ]
+      : []),
   ];
 
   return (

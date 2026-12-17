@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import { constants } from '~/constants';
+import { constants, ServerErrorType } from '~/constants';
 import {
   inheritanceBillingService,
   InheritanceBillingConfigResponse,
@@ -9,6 +9,8 @@ import {
 import { AuthTokenConfig } from '~/services/utils';
 import logger from '~/utils/logger';
 
+import { isBillingServerError } from './planBilling';
+
 export interface IBillingConfig {
   pricePerYear: number;
   currency: string;
@@ -16,6 +18,7 @@ export interface IBillingConfig {
   maxYears: number;
   renewalAmount: number;
   isCardPaymentAvailable: boolean;
+  isLoaded: boolean;
   extendsFrom?: number;
 }
 
@@ -47,7 +50,15 @@ export const useBillingConfig = (params: {
     inheritanceBillingService
       .getConfig({ authTokenConfig: params.authTokenConfig })
       .then(response => {
-        if (!isCancelled && response.result) setServerConfig(response.result);
+        if (isCancelled) return;
+
+        if (response.result) {
+          setServerConfig(response.result);
+        } else if (
+          isBillingServerError(response.error, ServerErrorType.BILLING_DISABLED)
+        ) {
+          setServerConfig({ enabled: false });
+        }
       })
       .catch(error => {
         // The fallback price keeps checkout usable until the server answers.
@@ -71,6 +82,7 @@ export const useBillingConfig = (params: {
         serverConfig?.pricePerYear ??
         fallbackConfig.pricePerYear,
       isCardPaymentAvailable: serverConfig?.enabled !== false,
+      isLoaded: serverConfig !== undefined,
       extendsFrom: parseServerDate(serverConfig?.extendsFrom),
     }),
     [serverConfig],
