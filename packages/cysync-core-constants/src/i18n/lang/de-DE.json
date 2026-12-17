@@ -1430,6 +1430,10 @@
         "heading": "This card can't be used for auto-renew",
         "subtext": "Cards issued in this country can't be charged automatically. Update your card to turn on auto-renew."
       },
+      "SER_1038": {
+        "heading": "This plan is already active",
+        "subtext": "This wallet already has an active Gold plan. Open the plan and use Add years to extend it."
+      },
       "SER_1100": {
         "heading": "Maximale Anzahl an Benutzerregistrierungen pro Tag erreicht",
         "subtext": "Wir haben die maximale Anzahl an Benutzerregistrierungen für heute erreicht. Bitte versuchen Sie es morgen noch einmal."

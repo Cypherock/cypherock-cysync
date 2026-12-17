@@ -45,6 +45,7 @@ export const serverErrorCodeMap: Record<number, ServerErrorType | undefined> = {
   1034: ServerErrorType.BILLING_NO_ACTIVE_PLAN,
   1035: ServerErrorType.BILLING_PROVIDER_ERROR,
   1037: ServerErrorType.BILLING_CARD_NOT_SUPPORTED,
+  1038: ServerErrorType.BILLING_PLAN_ALREADY_ACTIVE,
   1100: ServerErrorType.MAX_DAILY_USER_REGISTRATIONS_EXCEEDED,
   1101: ServerErrorType.MAX_PARTIES_PER_USER_EXCEEDED,
   1102: ServerErrorType.USER_NOT_ELIGIBLE_FOR_PARTY_CREATION,

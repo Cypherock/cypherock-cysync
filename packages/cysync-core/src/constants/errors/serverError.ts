@@ -88,6 +88,8 @@ export const getServerErrorHandlingDetails = (
       generateErrorHandlingDetails.retryWithReport(),
     [ServerErrorType.BILLING_CARD_NOT_SUPPORTED]:
       generateErrorHandlingDetails.retry(),
+    [ServerErrorType.BILLING_PLAN_ALREADY_ACTIVE]:
+      generateErrorHandlingDetails.retry(),
     [ServerErrorType.MAX_DAILY_USER_REGISTRATIONS_EXCEEDED]:
       generateErrorHandlingDetails.retryWithReport(),
     [ServerErrorType.MAX_PARTIES_PER_USER_EXCEEDED]:

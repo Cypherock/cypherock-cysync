@@ -39,6 +39,7 @@ export enum ServerErrorType {
   BILLING_NO_ACTIVE_PLAN = 'SER_1034',
   BILLING_PROVIDER_ERROR = 'SER_1035',
   BILLING_CARD_NOT_SUPPORTED = 'SER_1037',
+  BILLING_PLAN_ALREADY_ACTIVE = 'SER_1038',
 
   // Canton Errors
   MAX_DAILY_USER_REGISTRATIONS_EXCEEDED = 'SER_1100',
@@ -165,6 +166,9 @@ export const serverErrorTypeDetails: CodeToErrorMap = {
   },
   [ServerErrorType.BILLING_CARD_NOT_SUPPORTED]: {
     message: 'Billing Card Not Supported',
+  },
+  [ServerErrorType.BILLING_PLAN_ALREADY_ACTIVE]: {
+    message: 'Billing Plan Already Active',
   },
   [ServerErrorType.MAX_DAILY_USER_REGISTRATIONS_EXCEEDED]: {
     message: 'Max Daily User Registrations Exceeded',
