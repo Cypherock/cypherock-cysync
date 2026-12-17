@@ -7,6 +7,7 @@ import {
 } from '../../src/services/inheritance/billing/schema';
 import { isAllowedBillingUrl } from '../../src/services/inheritance/billing/url';
 import {
+  normalizeActivationCode,
   toPlanBilling,
   toStoredPlanBilling,
 } from '../../src/services/inheritance/billing/utils';
@@ -104,6 +105,34 @@ describe('inheritance billing safety', () => {
           .success,
       ).toBe(false);
     });
+  });
+
+  describe('normalizeActivationCode', () => {
+    test('produces the three dash-separated groups the server accepts', () => {
+      expect(normalizeActivationCode(' 1234-5678-9012 ')).toEqual(
+        '1234-5678-9012',
+      );
+      expect(normalizeActivationCode('123456789012')).toEqual('1234-5678-9012');
+      expect(normalizeActivationCode('1234 5678 9012')).toEqual(
+        '1234-5678-9012',
+      );
+    });
+
+    test('leaves anything else for the server to refuse', () => {
+      expect(normalizeActivationCode('ABCD-1234')).toEqual('ABCD-1234');
+      expect(normalizeActivationCode('12345')).toEqual('12345');
+    });
+  });
+
+  test('the session status schema accepts the unapplied state', () => {
+    expect(
+      billingSessionStatusResultSchema.safeParse({
+        status: 'unapplied',
+        reason: 'paidNotApplied',
+        payment: null,
+        expiryDate: null,
+      }).success,
+    ).toBe(true);
   });
 
   describe('billing state', () => {

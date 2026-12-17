@@ -74,6 +74,19 @@ export const toStoredPlanBilling = (
   return stored;
 };
 
+// The server accepts three groups of digits joined by dashes. Spaces around
+// the code, other separators and a code typed without dashes are tidied up.
+export const normalizeActivationCode = (code: string) => {
+  const trimmed = code.trim();
+  const digits = trimmed.replace(/[\s\-–—_.]/g, '');
+
+  if (/^\d{12}$/.test(digits)) {
+    return `${digits.slice(0, 4)}-${digits.slice(4, 8)}-${digits.slice(8)}`;
+  }
+
+  return trimmed;
+};
+
 export const formatBillingAmount = (
   amountInMinorUnits: number,
   currency: string,

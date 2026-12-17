@@ -40,6 +40,7 @@ import {
   InheritanceUserTypeMap,
   parseServerDate,
   toPlanBilling,
+  normalizeActivationCode,
   toStoredPlanBilling,
 } from '~/services';
 import { ReminderPeriod } from '~/services/inheritance/login/schema';
@@ -466,10 +467,12 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
     useAsync(setupPlanHandler, onError);
 
   const applyCouponHandler = useCallback(
-    async (_coupon: string) => {
+    async (typedCoupon: string) => {
       setApplyingCouponError(undefined);
 
       if (!authTokenConfig) return false;
+
+      const _coupon = normalizeActivationCode(typedCoupon);
 
       try {
         const result = isMockCheckout
@@ -487,11 +490,23 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
         setCouponExpiryDate(parseServerDate(result.result?.expiryDate));
         setCoupon(_coupon);
       } catch (error: any) {
+        // Refusals that are not about the code itself keep their own text.
+        const ownMessage = [
+          ServerErrorType.TOO_MANY_REQUESTS,
+          ServerErrorType.COUPON_EXPIRED,
+        ].find(type => isBillingServerError(error, type));
+
+        const paymentError = lang.strings.inheritance.dialog.payment.error;
+        const codeSubtext = error?.isForDifferentPlan
+          ? paymentError.differentPlanSubtext
+          : paymentError.subtext;
+        const ownText = ownMessage
+          ? lang.strings.errors.serverErrors[ownMessage]
+          : undefined;
+
         setApplyingCouponError({
-          heading: lang.strings.inheritance.dialog.payment.error.errorHeading,
-          subtext: error?.isForDifferentPlan
-            ? lang.strings.inheritance.dialog.payment.error.differentPlanSubtext
-            : lang.strings.inheritance.dialog.payment.error.subtext,
+          heading: ownText?.heading ?? paymentError.errorHeading,
+          subtext: ownText ? ownText.subtext ?? '' : codeSubtext,
           isForDifferentPlan: Boolean(error?.isForDifferentPlan),
         });
         return false;
@@ -543,7 +558,9 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
             24 *
             365 *
             parseInt(couponDuration.split(' ')[0], 10),
-      ...(activationBilling ? { billing: activationBilling } : {}),
+      ...(activationBilling
+        ? { billing: toStoredPlanBilling(activationBilling) }
+        : {}),
     });
 
     setActivationDetails({
@@ -685,8 +702,11 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
     ) {
       setCheckoutFailure('cancelled');
       goTo(checkout.tabNumber, checkout.dialogs.checkout);
-    } else if (state === BillingSessionStateMap.unknown) {
-      setCheckoutFailure('unknown');
+    } else if (
+      state === BillingSessionStateMap.unknown ||
+      state === BillingSessionStateMap.unapplied
+    ) {
+      setCheckoutFailure(state);
       goTo(checkout.tabNumber, checkout.dialogs.checkout);
     }
   }, [checkoutSession.state]);
@@ -747,7 +767,8 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
     } else if (
       state === BillingSessionStateMap.expired ||
       state === BillingSessionStateMap.cancelled ||
-      state === BillingSessionStateMap.unknown
+      state === BillingSessionStateMap.unknown ||
+      state === BillingSessionStateMap.unapplied
     ) {
       goTo(success.tabNumber, success.dialogs.offer);
     }
