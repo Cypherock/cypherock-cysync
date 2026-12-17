@@ -112,7 +112,8 @@ instead of a hardware wallet. Start the emulator and then run:
 CYSYNC_DEVICE_TCP=127.0.0.1:7703 pnpm start
 ```
 
-- It only works in development, packaged applications ignore this variable.
+- It only works in local builds, packaged applications and CI builds ignore this
+  variable.
 - The emulator is used even if a hardware wallet is connected.
 - The emulator serves one application at a time, the newest one disconnects the
   previous one.

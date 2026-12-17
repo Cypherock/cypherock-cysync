@@ -8,6 +8,7 @@ import {
 } from '@jest/globals';
 
 const mockApp = { isPackaged: false };
+const mockConfig = { BUILD_VERSION: 'DEVELOPMENT' };
 const mockList = jest.fn<(address: unknown) => Promise<unknown[]>>();
 let mockConnected: any;
 
@@ -19,6 +20,7 @@ jest.mock('@cypherock/sdk-hw-tcp', () => ({
   TCP_CONNECTION_TYPE: 'tcp',
   DeviceConnection: { list: (address: unknown) => mockList(address) },
 }));
+jest.mock('../config', () => ({ config: mockConfig }));
 jest.mock('../logger', () => ({ logger: {} }));
 jest.mock('../device', () => ({
   getConnectedDevice: () => mockConnected,
@@ -50,6 +52,7 @@ describe('Emulator', () => {
     jest.setSystemTime(Date.now() + 60_000);
     process.env.CYSYNC_DEVICE_TCP = '127.0.0.1:7703';
     mockApp.isPackaged = false;
+    mockConfig.BUILD_VERSION = 'DEVELOPMENT';
     mockConnected = undefined;
     mockList.mockReset();
     mockList.mockResolvedValue([device]);
@@ -66,7 +69,7 @@ describe('Emulator', () => {
     expect(mockList).toHaveBeenCalledWith({ host: '127.0.0.1', port: 7703 });
   });
 
-  test('is disabled when not configured and in packaged apps', async () => {
+  test('is disabled when not configured, in packaged apps and in CI builds', async () => {
     const onChange = jest.fn();
 
     mockApp.isPackaged = true;
@@ -74,6 +77,11 @@ describe('Emulator', () => {
     startEmulatorListener(onChange);
 
     mockApp.isPackaged = false;
+    mockConfig.BUILD_VERSION = 'cb005e9';
+    expect(await getEmulatorDevices()).toEqual([]);
+    startEmulatorListener(onChange);
+
+    mockConfig.BUILD_VERSION = 'DEVELOPMENT';
     delete process.env.CYSYNC_DEVICE_TCP;
     expect(await getEmulatorDevices()).toEqual([]);
     startEmulatorListener(onChange);

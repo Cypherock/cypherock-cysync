@@ -6,6 +6,7 @@ import {
 import { IDevice } from '@cypherock/sdk-interfaces';
 import { app } from 'electron';
 
+import { config } from './config';
 import { getConnectedDevice, removeConnectedDevice } from './device';
 import { logger as baseLogger } from './logger';
 
@@ -25,13 +26,21 @@ let pollTimeout: NodeJS.Timeout | undefined;
 let unpluggedUntil = 0;
 
 /**
- * Address of the X1 emulator, only for development. It is never used in a
- * packaged app, and only an emulator on the same machine is allowed.
+ * `scripts/prebuild.js` replaces the build version with the commit hash in all
+ * CI builds, and it can't be changed from the environment. So builds made for
+ * users never match this, even when they are not packaged.
+ */
+const isLocalBuild = () =>
+  !app.isPackaged && config.BUILD_VERSION === 'DEVELOPMENT';
+
+/**
+ * Address of the X1 emulator, only for local builds. Only an emulator on the
+ * same machine is allowed.
  */
 const getEmulatorAddress = () => {
   const address = process.env[ADDRESS_ENV];
 
-  if (!address || app.isPackaged) return undefined;
+  if (!address || !isLocalBuild()) return undefined;
 
   const match = /^(?:127\.0\.0\.1|localhost):(\d{1,5})$/.exec(address);
   const port = Number(match?.[1]);
