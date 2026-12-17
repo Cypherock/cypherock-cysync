@@ -2,6 +2,7 @@ import { ILogger, LogLevel } from '@cypherock/cysync-interfaces';
 
 import { objectToCloneableObject } from './clone';
 import { config } from './config';
+import { redactForLog } from './redact';
 
 const logLevelPriority: Record<LogLevel, number> = {
   error: 0,
@@ -64,7 +65,10 @@ export const updateLoggerObject = (params: {
           newMeta = objectToCloneableObject(meta);
         }
 
-        (newLogger as any)[key](newMessage, newMeta);
+        (newLogger as any)[key](
+          redactForLog(newMessage),
+          redactForLog(newMeta),
+        );
       };
     }
   }
