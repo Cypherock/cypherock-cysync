@@ -130,6 +130,8 @@ export interface InheritanceGoldPlanPurchaseDialogContextInterface {
   couponExpiryDate?: number;
   startCardCheckout: () => void;
   isStartingCardCheckout: boolean;
+  isCancellingCardCheckout: boolean;
+  isCancellingSaveCard: boolean;
   reopenCardCheckout: () => void;
   cancelCardCheckout: () => void;
   checkoutFailure?: GoldPlanCheckoutFailure;

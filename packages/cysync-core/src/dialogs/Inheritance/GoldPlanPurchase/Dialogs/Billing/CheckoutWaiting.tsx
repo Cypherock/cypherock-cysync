@@ -17,6 +17,7 @@ export const CheckoutWaiting = () => {
     autoRenew,
     reopenCardCheckout,
     cancelCardCheckout,
+    isCancellingCardCheckout,
   } = useInheritanceGoldPlanPurchaseDialog();
 
   const format = useBillingFormatters(billingConfig.currency);
@@ -45,6 +46,8 @@ export const CheckoutWaiting = () => {
       secondaryButton={{
         text: strings.buttons.cancelAndGoBack,
         onClick: cancelCardCheckout,
+        isLoading: isCancellingCardCheckout,
+        disabled: isCancellingCardCheckout,
       }}
       primaryButton={{
         text: strings.buttons.reopenPayment,

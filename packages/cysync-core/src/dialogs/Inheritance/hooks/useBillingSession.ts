@@ -2,9 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { constants } from '~/constants';
 import {
+  getInheritanceBillingMockScenario,
   inheritanceBillingService,
   InheritanceBillingSessionResponse,
   InheritanceBillingSessionStatusResponse,
+  isInheritanceBillingMocked,
   parseServerDate,
 } from '~/services';
 import { AuthTokenConfig, ServerResponseWithError } from '~/services/utils';
@@ -36,6 +38,13 @@ export interface IUseBillingSessionParams {
 }
 
 const openInBrowser = (url: string) => {
+  if (
+    isInheritanceBillingMocked() &&
+    getInheritanceBillingMockScenario().skipBrowser
+  ) {
+    return;
+  }
+
   window.open(url, '_blank');
 };
 
@@ -46,10 +55,10 @@ export const useBillingSession = (params: IUseBillingSessionParams) => {
   const [result, setResult] = useState<
     InheritanceBillingSessionStatusResponse | undefined
   >();
-
   const [activeSession, setActiveSession] = useState<
     InheritanceBillingSessionResponse | undefined
   >();
+  const [isCancelling, setIsCancelling] = useState(false);
 
   const sessionRef = useRef<InheritanceBillingSessionResponse | undefined>();
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>();
@@ -63,9 +72,30 @@ export const useBillingSession = (params: IUseBillingSessionParams) => {
     }
   }, []);
 
+  const finishPaid = useCallback(
+    async (
+      status: InheritanceBillingSessionStatusResponse,
+      session: InheritanceBillingSessionResponse,
+    ) => {
+      const { onPaid, onError } = paramsRef.current;
+
+      try {
+        await onPaid?.(status, session);
+      } catch (error) {
+        setState(BillingSessionStateMap.idle);
+        onError(error);
+        return;
+      }
+
+      setResult(status);
+      setState(BillingSessionStateMap.paid);
+    },
+    [],
+  );
+
   const poll = useCallback(async () => {
     const session = sessionRef.current;
-    const { authTokenConfig, onPaid, onError } = paramsRef.current;
+    const { authTokenConfig } = paramsRef.current;
     if (!session || !authTokenConfig) return;
 
     const scheduleNext = () => {
@@ -113,22 +143,14 @@ export const useBillingSession = (params: IUseBillingSessionParams) => {
     sessionRef.current = undefined;
 
     if (status.status === 'paid') {
-      try {
-        await onPaid?.(status, session);
-      } catch (error) {
-        setState(BillingSessionStateMap.idle);
-        onError(error);
-        return;
-      }
-      setResult(status);
-      setState(BillingSessionStateMap.paid);
+      await finishPaid(status, session);
       return;
     }
 
     // `failed` is not produced for cards; the contract says to treat it like
     // `expired`.
     setState(BillingSessionStateMap.expired);
-  }, []);
+  }, [finishPaid]);
 
   const start = useCallback(
     async (createSession: BillingSessionCreator) => {
@@ -166,11 +188,42 @@ export const useBillingSession = (params: IUseBillingSessionParams) => {
     if (sessionRef.current) openInBrowser(sessionRef.current.url);
   }, []);
 
-  const cancel = useCallback(() => {
+  // Makes the session unpayable on the server. The server may answer that it
+  // was paid in the meantime, which then counts as a payment.
+  const cancel = useCallback(async () => {
+    const session = sessionRef.current;
+    const { authTokenConfig } = paramsRef.current;
+
     stopPolling();
     sessionRef.current = undefined;
+
+    if (!session || !authTokenConfig) {
+      setState(BillingSessionStateMap.cancelled);
+      return;
+    }
+
+    setIsCancelling(true);
+
+    try {
+      const response = await inheritanceBillingService.cancelSession({
+        sessionId: session.sessionId,
+        authTokenConfig,
+      });
+
+      if (response.result?.status === 'paid') {
+        await finishPaid(response.result, session);
+        return;
+      }
+    } catch (error) {
+      // The session then simply runs out at its own expiry.
+      logger.warn('Billing session cancel failed');
+      logger.warn(error);
+    } finally {
+      setIsCancelling(false);
+    }
+
     setState(BillingSessionStateMap.cancelled);
-  }, [stopPolling]);
+  }, [stopPolling, finishPaid]);
 
   const reset = useCallback(() => {
     stopPolling();
@@ -191,6 +244,7 @@ export const useBillingSession = (params: IUseBillingSessionParams) => {
     state,
     result,
     session: activeSession,
+    isCancelling,
     start,
     reopen,
     cancel,

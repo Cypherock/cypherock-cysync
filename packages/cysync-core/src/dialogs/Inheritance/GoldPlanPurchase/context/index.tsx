@@ -18,6 +18,7 @@ import React, {
 } from 'react';
 
 import { constants, routes, ServerErrorType } from '~/constants';
+import { AuthTokenConfig } from '~/services/utils';
 import {
   useAsync,
   useMemoReturn,
@@ -27,7 +28,11 @@ import {
 import {
   addYearsToTimestamp,
   BILLING_REASON_CARD_COUNTRY,
+  inheritanceBillingMock,
   inheritanceBillingService,
+  isInheritanceBillingMocked,
+  MOCK_AUTH_TOKENS,
+  MOCK_CHECKOUT_WALLET_ID,
   InheritanceBillingSessionResponse,
   InheritanceBillingSessionStatusResponse,
   inheritancePlanService,
@@ -76,13 +81,33 @@ export const InheritanceGoldPlanPurchaseDialogContext: Context<InheritanceGoldPl
     {} as InheritanceGoldPlanPurchaseDialogContextInterface,
   );
 
-export interface InheritanceGoldPlanPurchaseDialogContextProviderProps {
+export interface InheritanceGoldPlanPurchaseDialogProps {
+  // Development only: opens straight at checkout against the billing mock.
+  isMockCheckout?: boolean;
+}
+
+export interface InheritanceGoldPlanPurchaseDialogContextProviderProps
+  extends InheritanceGoldPlanPurchaseDialogProps {
   children: ReactNode;
 }
 
+const mockCheckoutWallet = {
+  __id: MOCK_CHECKOUT_WALLET_ID,
+  name: 'Mock Wallet',
+} as IWallet;
+
+const mockAuthTokenConfig: AuthTokenConfig = {
+  accessToken: MOCK_AUTH_TOKENS.accessToken,
+};
+
 export const InheritanceGoldPlanPurchaseDialogProvider: FC<
   InheritanceGoldPlanPurchaseDialogContextProviderProps
-> = ({ children }) => {
+> = ({ children, isMockCheckout: isMockCheckoutRequested }) => {
+  const isMockCheckout =
+    Boolean(isMockCheckoutRequested) &&
+    isInheritanceBillingMocked() &&
+    isCoverAutoRenewEnabled();
+
   const {
     onClose,
     onNext,
@@ -92,7 +117,13 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
     currentDialog,
     isDeviceRequired,
     tabs,
-  } = useGoldPlanDialogHanlders();
+  } = useGoldPlanDialogHanlders(isMockCheckout);
+
+  // Development only: every mock checkout starts without a plan.
+  useState(() => {
+    if (isMockCheckout) inheritanceBillingMock.seed({});
+    return true;
+  });
 
   const wallets = useAppSelector(state => state.wallet.wallets);
   const lang = useAppSelector(selectLanguage);
@@ -119,7 +150,9 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
     }));
   }, [wallets, deletedWallets, plans]);
 
-  const [selectedWallet, setSelectedWallet] = useState<IWallet | undefined>();
+  const [selectedWallet, setSelectedWallet] = useState<IWallet | undefined>(
+    isMockCheckout ? mockCheckoutWallet : undefined,
+  );
   const [isSubmittingReminderDetails, setIsSubmittingReminderDetails] =
     useState(false);
   const [unhandledError, setUnhandledError] = useState<any>();
@@ -260,8 +293,9 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
   const sessionIdRef = useRef<string | undefined>();
 
   const authTokenConfig = useMemo(
-    () => walletAuthService.authTokenConfig,
-    [walletAuthService],
+    () =>
+      isMockCheckout ? mockAuthTokenConfig : walletAuthService.authTokenConfig,
+    [walletAuthService, isMockCheckout],
   );
   const onRetryFuncMap = useMemo<
     Record<number, Record<number, (() => boolean) | undefined> | undefined>
@@ -403,10 +437,12 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
       if (!authTokenConfig) return false;
 
       try {
-        const result = await inheritancePlanService.checkCoupon({
-          coupon: _coupon,
-          authTokenConfig,
-        });
+        const result = isMockCheckout
+          ? { result: await inheritanceBillingMock.checkCoupon(_coupon) }
+          : await inheritancePlanService.checkCoupon({
+              coupon: _coupon,
+              authTokenConfig,
+            });
 
         if (result.error) throw result.error;
         if (result.result.planType !== 'GOLD')
@@ -436,6 +472,12 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
 
   const activateCouponHandler = useCallback(async () => {
     if (!authTokenConfig || !couponRef.current || !selectedWallet) return false;
+
+    if (isMockCheckout) {
+      const mockDates = await inheritanceBillingMock.activateCoupon();
+      setActivationDetails({ expireAt: mockDates.expireAt });
+      return true;
+    }
 
     const result = await inheritancePlanService.activate({
       coupon: couponRef.current,
@@ -522,32 +564,36 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
     status: InheritanceBillingSessionStatusResponse,
     session: InheritanceBillingSessionResponse,
   ) => {
-    if (!selectedWallet || !authTokenConfig) return;
+    if (!selectedWallet) return;
 
-    const planDates = await getServerPlanDates(authTokenConfig);
-    const purchasedAt = planDates.purchasedAt ?? Date.now();
+    const purchasedAt = parseServerDate(status.activationDate) ?? Date.now();
     const expireAt =
       parseServerDate(status.expiryDate ?? status.billing?.expiryDate) ??
-      planDates.expireAt ??
       addYearsToTimestamp(purchasedAt, session.years ?? years);
-    const billing = toPlanBilling(status.billing) ?? planDates.billing;
+    const billing = toPlanBilling(status.billing);
+    const paidCard = status.payment?.card;
 
-    await insertInheritancePlan(getDB(), {
-      walletId: selectedWallet.__id ?? '',
-      isNominee: false,
-      type: 'gold',
-      walletName: selectedWallet.name,
-      purchasedAt,
-      expireAt,
-      ...(billing ? { billing } : {}),
-    });
+    if (!isMockCheckout) {
+      await insertInheritancePlan(getDB(), {
+        walletId: selectedWallet.__id ?? '',
+        isNominee: false,
+        type: 'gold',
+        walletName: selectedWallet.name,
+        purchasedAt,
+        expireAt,
+        ...(billing ? { billing } : {}),
+      });
+    }
 
     setActivationDetails({
       expireAt,
       billing,
-      paidAmount: session.amount ?? undefined,
-      paidCurrency: session.currency ?? undefined,
-      paidCard: billing?.card,
+      paidAmount: status.payment?.amount ?? session.amount ?? undefined,
+      paidCurrency: status.payment?.currency ?? session.currency ?? undefined,
+      paidCard:
+        paidCard?.brand && paidCard.last4
+          ? { brand: paidCard.brand, last4: paidCard.last4 }
+          : undefined,
       isAutoRenewRefused: status.reason === BILLING_REASON_CARD_COUNTRY,
     });
   };
@@ -997,6 +1043,8 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
     startCardCheckout,
     isStartingCardCheckout:
       checkoutSession.state === BillingSessionStateMap.creating,
+    isCancellingCardCheckout: checkoutSession.isCancelling,
+    isCancellingSaveCard: saveCardSession.isCancelling,
     reopenCardCheckout: checkoutSession.reopen,
     cancelCardCheckout: checkoutSession.cancel,
     checkoutFailure,
@@ -1014,6 +1062,10 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
       {children}
     </InheritanceGoldPlanPurchaseDialogContext.Provider>
   );
+};
+
+InheritanceGoldPlanPurchaseDialogProvider.defaultProps = {
+  isMockCheckout: undefined,
 };
 
 export function useInheritanceGoldPlanPurchaseDialog(): InheritanceGoldPlanPurchaseDialogContextInterface {

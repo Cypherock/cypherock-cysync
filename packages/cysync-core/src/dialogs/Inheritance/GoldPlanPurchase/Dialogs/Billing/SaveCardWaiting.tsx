@@ -11,8 +11,13 @@ export const SaveCardWaiting = () => {
   const lang = useAppSelector(selectLanguage);
   const strings = lang.strings.inheritanceBilling.waiting;
 
-  const { billingConfig, activationDetails, reopenSaveCard, cancelSaveCard } =
-    useInheritanceGoldPlanPurchaseDialog();
+  const {
+    billingConfig,
+    activationDetails,
+    reopenSaveCard,
+    cancelSaveCard,
+    isCancellingSaveCard,
+  } = useInheritanceGoldPlanPurchaseDialog();
 
   const format = useBillingFormatters(billingConfig.currency);
   const expireAt = activationDetails?.expireAt;
@@ -47,6 +52,8 @@ export const SaveCardWaiting = () => {
       secondaryButton={{
         text: strings.buttons.cancel,
         onClick: cancelSaveCard,
+        isLoading: isCancellingSaveCard,
+        disabled: isCancellingSaveCard,
       }}
       primaryButton={{
         text: strings.buttons.reopenPage,

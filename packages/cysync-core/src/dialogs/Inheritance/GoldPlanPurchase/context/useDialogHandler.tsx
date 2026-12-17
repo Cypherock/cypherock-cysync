@@ -133,7 +133,7 @@ export const tabIndicies = {
     },
   },
 };
-export const useGoldPlanDialogHanlders = () => {
+export const useGoldPlanDialogHanlders = (startAtCheckout = false) => {
   const dispatch = useAppDispatch();
   const lang = useAppSelector(selectLanguage);
 
@@ -255,6 +255,7 @@ export const useGoldPlanDialogHanlders = () => {
     deviceRequiredDialogsMap,
     tabs,
     dialogName: 'inheritanceGoldPlanPurchase',
+    defaultTab: startAtCheckout ? tabIndicies.checkout.tabNumber : undefined,
   });
 
   const onClose = () => {

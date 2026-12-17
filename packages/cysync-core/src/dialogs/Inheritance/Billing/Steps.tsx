@@ -10,7 +10,7 @@ import {
 import React from 'react';
 
 import { LoaderDialog } from '~/components';
-import { addYearsToTimestamp, formatBillingCard } from '~/services';
+import { formatBillingCard, previewActiveUntil } from '~/services';
 import { selectLanguage, useAppSelector } from '~/store';
 
 import {
@@ -116,10 +116,15 @@ export const Confirm = () => {
     );
   }
 
-  const { billingConfig, years, setYears, paymentFailure, expireAt } = ctx;
+  const { billingConfig, years, setYears, paymentFailure } = ctx;
   const isRenew = action === InheritanceBillingActionMap.renew;
   const copy = isRenew ? strings.renew : strings.addYears;
-  const baseDate = isRenew ? Date.now() : expireAt;
+  const preview = previewActiveUntil(
+    billingConfig.extendsFrom,
+    years,
+    Date.now(),
+  );
+  const previewDate = format.date(preview.date);
   const yearPrice = format.amount(billingConfig.pricePerYear);
 
   const rows: BillingSummaryRow[] = [
@@ -127,14 +132,14 @@ export const Confirm = () => {
       label: strings.checkout.card.totalLabel,
       value: format.amount(billingConfig.pricePerYear * years),
     },
-    ...(baseDate
-      ? [
-          {
-            label: strings.success.activeUntil,
-            value: format.date(addYearsToTimestamp(baseDate, years)),
-          },
-        ]
-      : []),
+    {
+      label: strings.success.activeUntil,
+      value: preview.isApproximate
+        ? parseLangTemplate(strings.checkout.card.approximateDate, {
+            date: previewDate,
+          })
+        : previewDate,
+    },
   ];
 
   return (
@@ -201,6 +206,8 @@ export const Waiting = () => {
     secondaryButton: {
       text: strings.waiting.buttons.cancel,
       onClick: onCancelSession,
+      isLoading: ctx.isCancelling,
+      disabled: ctx.isCancelling,
     },
     primaryButton: {
       text: strings.waiting.buttons.reopenPage,

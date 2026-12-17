@@ -17,8 +17,11 @@ import React, {
 import { constants, ServerErrorType } from '~/constants';
 import { useMemoReturn } from '~/hooks';
 import {
-  addYearsToTimestamp,
   BILLING_REASON_CARD_COUNTRY,
+  inheritanceBillingMock,
+  isInheritanceBillingMocked,
+  isMockInheritancePlan,
+  previewActiveUntil,
   inheritanceBillingService,
   InheritanceBillingSessionStatusResponse,
   parseServerDate,
@@ -76,6 +79,7 @@ export interface InheritanceBillingDialogContextInterface {
   isSubmitting: boolean;
   paymentFailure?: InheritanceBillingPaymentFailure;
   isAutoRenewRefused: boolean;
+  isCancelling: boolean;
   sessionAmount?: number;
   onConfirm: () => void;
   onReopen: () => void;
@@ -138,7 +142,26 @@ export const InheritanceBillingDialogProvider: FC<
     authType: 'SEED',
   });
 
-  const billingConfig = useBillingConfig({ authTokenConfig, isEnabled: true });
+  // Development only: the mock answers for whichever mock plan is open.
+  const [isMockSeeded] = useState(() => {
+    if (isInheritanceBillingMocked() && isMockInheritancePlan(walletId)) {
+      const isUsable = billing?.status !== 'lapsed';
+      inheritanceBillingMock.seed({
+        activationDate: plan?.purchasedAt,
+        expiryDate: isUsable
+          ? Math.max(expireAt ?? 0, billing?.graceEndsAt ?? 0) || undefined
+          : expireAt,
+        card: billing?.card,
+        autoRenew: billing?.autoRenew,
+      });
+    }
+    return true;
+  });
+
+  const billingConfig = useBillingConfig({
+    authTokenConfig,
+    isEnabled: isMockSeeded,
+  });
 
   const applyBilling = async (update: {
     billing?: IInheritancePlanBilling;
@@ -170,13 +193,11 @@ export const InheritanceBillingDialogProvider: FC<
     setIsAutoRenewRefused(isRefused);
 
     if (isPaymentAction) {
-      const base =
-        action === InheritanceBillingActionMap.renew ? Date.now() : expireAt;
-
       await applyBilling({
         billing: toPlanBilling(status.billing),
         expireAt:
-          serverExpiry ?? (base ? addYearsToTimestamp(base, years) : undefined),
+          serverExpiry ??
+          previewActiveUntil(billingConfig.extendsFrom, years, Date.now()).date,
       });
       return;
     }
@@ -331,6 +352,7 @@ export const InheritanceBillingDialogProvider: FC<
       isUpdatingAutoRenew || session.state === BillingSessionStateMap.creating,
     paymentFailure,
     isAutoRenewRefused,
+    isCancelling: session.isCancelling,
     sessionAmount: session.session?.amount ?? undefined,
     onConfirm,
     onReopen: session.reopen,

@@ -4,6 +4,7 @@ import { constants } from '~/constants';
 import {
   inheritanceBillingService,
   InheritanceBillingConfigResponse,
+  parseServerDate,
 } from '~/services';
 import { AuthTokenConfig } from '~/services/utils';
 import logger from '~/utils/logger';
@@ -15,6 +16,7 @@ export interface IBillingConfig {
   maxYears: number;
   renewalAmount: number;
   isCardPaymentAvailable: boolean;
+  extendsFrom?: number;
 }
 
 // Offline fallback only: the server config wins whenever it answers.
@@ -69,6 +71,7 @@ export const useBillingConfig = (params: {
         serverConfig?.pricePerYear ??
         fallbackConfig.pricePerYear,
       isCardPaymentAvailable: serverConfig?.enabled !== false,
+      extendsFrom: parseServerDate(serverConfig?.extendsFrom),
     }),
     [serverConfig],
   );

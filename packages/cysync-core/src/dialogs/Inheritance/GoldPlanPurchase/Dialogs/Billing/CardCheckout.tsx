@@ -15,7 +15,7 @@ import {
 import React, { useEffect, useMemo, useState } from 'react';
 
 import { constants } from '~/constants';
-import { addYearsToTimestamp } from '~/services';
+import { addYearsToTimestamp, previewActiveUntil } from '~/services';
 import { selectLanguage, useAppSelector } from '~/store';
 
 import { useBillingFormatters } from '../../../hooks';
@@ -61,10 +61,18 @@ export const CardCheckout = () => {
   const [isPlanActivated, setIsPlanActivated] = useState(false);
 
   const price = format.amount(billingConfig.pricePerYear);
-  const activeUntil = useMemo(
-    () => format.date(addYearsToTimestamp(Date.now(), years)),
-    [years, format],
-  );
+  const activeUntil = useMemo(() => {
+    const preview = previewActiveUntil(
+      billingConfig.extendsFrom,
+      years,
+      Date.now(),
+    );
+    const date = format.date(preview.date);
+
+    return preview.isApproximate
+      ? parseLangTemplate(strings.card.approximateDate, { date })
+      : date;
+  }, [years, format, billingConfig.extendsFrom, strings]);
 
   const codeActiveUntil = useMemo(() => {
     if (couponExpiryDate) return format.date(couponExpiryDate);
