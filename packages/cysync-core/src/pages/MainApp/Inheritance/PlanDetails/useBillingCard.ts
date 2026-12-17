@@ -84,7 +84,8 @@ export const usePlanBillingView = (
     const status = billing?.status;
     const isLapsed =
       status === InheritanceBillingStatusMap.lapsed ||
-      Boolean(expireAt && expireAt < now);
+      (status !== InheritanceBillingStatusMap.paymentFailed &&
+        Boolean(expireAt && expireAt < now));
 
     if (isLapsed) {
       return {

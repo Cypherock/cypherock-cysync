@@ -141,7 +141,11 @@ export const InheritancePlanList: FC = () => {
                     : strings.lapsedSubtext
                 }
               />
-              <Button variant="secondary" onClick={() => toPlanDetails(plan)}>
+              <Button
+                variant="secondary"
+                style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
+                onClick={() => toPlanDetails(plan)}
+              >
                 {isFailed ? strings.updateCard : strings.viewPlan}
               </Button>
             </Flex>
