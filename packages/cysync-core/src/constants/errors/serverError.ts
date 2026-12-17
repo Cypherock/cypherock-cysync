@@ -90,6 +90,11 @@ export const getServerErrorHandlingDetails = (
       generateErrorHandlingDetails.retry(),
     [ServerErrorType.BILLING_PLAN_ALREADY_ACTIVE]:
       generateErrorHandlingDetails.retry(),
+    [ServerErrorType.BILLING_OWNER_ONLY]: generateErrorHandlingDetails.retry(),
+    [ServerErrorType.COUPON_EXPIRED]: generateErrorHandlingDetails.retry(),
+    [ServerErrorType.BILLING_CHECKOUT_IN_PROGRESS]:
+      generateErrorHandlingDetails.retry(),
+    [ServerErrorType.TOO_MANY_REQUESTS]: generateErrorHandlingDetails.retry(),
     [ServerErrorType.MAX_DAILY_USER_REGISTRATIONS_EXCEEDED]:
       generateErrorHandlingDetails.retryWithReport(),
     [ServerErrorType.MAX_PARTIES_PER_USER_EXCEEDED]:

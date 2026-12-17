@@ -1,6 +1,7 @@
 export enum ServerErrorType {
   UNKNOWN_ERROR = 'SER_0000',
   CONNOT_CONNECT = 'SER_0001',
+  TOO_MANY_REQUESTS = 'SER_0429',
 
   OTP_VERIFICATION_FAILED = 'SER_1001',
   LOGIN_FAILED = 'SER_1003',
@@ -40,6 +41,9 @@ export enum ServerErrorType {
   BILLING_PROVIDER_ERROR = 'SER_1035',
   BILLING_CARD_NOT_SUPPORTED = 'SER_1037',
   BILLING_PLAN_ALREADY_ACTIVE = 'SER_1038',
+  BILLING_OWNER_ONLY = 'SER_1039',
+  COUPON_EXPIRED = 'SER_1040',
+  BILLING_CHECKOUT_IN_PROGRESS = 'SER_1041',
 
   // Canton Errors
   MAX_DAILY_USER_REGISTRATIONS_EXCEEDED = 'SER_1100',
@@ -169,6 +173,18 @@ export const serverErrorTypeDetails: CodeToErrorMap = {
   },
   [ServerErrorType.BILLING_PLAN_ALREADY_ACTIVE]: {
     message: 'Billing Plan Already Active',
+  },
+  [ServerErrorType.BILLING_OWNER_ONLY]: {
+    message: 'Billing Owner Only',
+  },
+  [ServerErrorType.COUPON_EXPIRED]: {
+    message: 'Coupon Expired',
+  },
+  [ServerErrorType.BILLING_CHECKOUT_IN_PROGRESS]: {
+    message: 'Billing Checkout In Progress',
+  },
+  [ServerErrorType.TOO_MANY_REQUESTS]: {
+    message: 'Too Many Requests',
   },
   [ServerErrorType.MAX_DAILY_USER_REGISTRATIONS_EXCEEDED]: {
     message: 'Max Daily User Registrations Exceeded',

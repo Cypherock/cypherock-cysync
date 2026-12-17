@@ -1281,6 +1281,10 @@
       "SER_0001": {
         "heading": "Please connect to the internet to continue"
       },
+      "SER_0429": {
+        "heading": "Too many attempts",
+        "subtext": "Wait a few minutes and try again."
+      },
       "SER_1001": {
         "heading": "OTP verification failed",
         "subtext": "Try again and if the problem persists, contact -=PRODUCT_NAME=- support for assistance"
@@ -1424,6 +1428,18 @@
       "SER_1038": {
         "heading": "This plan is already active",
         "subtext": "This wallet already has an active Gold plan. Open the plan and use Add years to extend it."
+      },
+      "SER_1039": {
+        "heading": "Unlock this plan again to manage billing",
+        "subtext": "Billing can only be managed by the plan owner. Go back, unlock the plan with your device and try again."
+      },
+      "SER_1040": {
+        "heading": "This activation code has expired",
+        "subtext": "Use a different activation code or pay by card."
+      },
+      "SER_1041": {
+        "heading": "A card payment is still in progress",
+        "subtext": "We couldn't confirm the card payment you started for this wallet. Wait a moment and try the activation code again."
       },
       "SER_1100": {
         "heading": "Max Daily User Registrations Exceeded",
@@ -3468,6 +3484,10 @@
       "unknown": {
         "title": "We couldn't confirm your payment",
         "subtext": "Check your plan before paying again. If the payment went through, your plan updates shortly."
+      },
+      "unapplied": {
+        "title": "Payment received, but your plan wasn't updated",
+        "subtext": "Don't pay again. Contact -=PRODUCT_NAME=- support so we can update your plan or refund the payment."
       },
       "cardUnavailable": {
         "title": "Card payment isn't available right now",

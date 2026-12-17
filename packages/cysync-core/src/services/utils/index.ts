@@ -46,6 +46,9 @@ export const serverErrorCodeMap: Record<number, ServerErrorType | undefined> = {
   1035: ServerErrorType.BILLING_PROVIDER_ERROR,
   1037: ServerErrorType.BILLING_CARD_NOT_SUPPORTED,
   1038: ServerErrorType.BILLING_PLAN_ALREADY_ACTIVE,
+  1039: ServerErrorType.BILLING_OWNER_ONLY,
+  1040: ServerErrorType.COUPON_EXPIRED,
+  1041: ServerErrorType.BILLING_CHECKOUT_IN_PROGRESS,
   1100: ServerErrorType.MAX_DAILY_USER_REGISTRATIONS_EXCEEDED,
   1101: ServerErrorType.MAX_PARTIES_PER_USER_EXCEEDED,
   1102: ServerErrorType.USER_NOT_ELIGIBLE_FOR_PARTY_CREATION,
@@ -92,6 +95,13 @@ export async function runAndHandleServerErrors<T>(
   } catch (error) {
     if ((error as any)?.isAxiosError) {
       const e = error as AxiosError;
+
+      // Rate-limit refusals carry no error code of their own.
+      if (e.response?.status === HttpStatusCode.TooManyRequests) {
+        return {
+          error: new ServerError(ServerErrorType.TOO_MANY_REQUESTS),
+        };
+      }
 
       if ((e.response?.data as any)?.code) {
         const { code } = e.response?.data as any;
