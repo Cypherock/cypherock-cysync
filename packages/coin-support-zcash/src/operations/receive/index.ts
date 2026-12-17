@@ -11,13 +11,13 @@ import {
 } from '@cypherock/coin-support-utils';
 import { ZcashApp } from '@cypherock/sdk-app-zcash';
 import { hexToUint8Array } from '@cypherock/sdk-utils';
+import { hexToBytes } from '@noble/hashes/utils';
 import { Observable } from 'rxjs';
 
 import { IZcashReceiveEvent, IZcashReceiveParams, statusMap } from './types';
 
 import { getFirstUnusedAddress } from '../../services';
-import { createApp } from '../../utils';
-import { hexToBytes, publicKeyToAddress } from '../../zcash';
+import { createApp, publicKeyToAddress } from '../../utils';
 
 export const getFirstUnusedExternalAddress = async (
   params: IGenerateReceiveAddressParams,

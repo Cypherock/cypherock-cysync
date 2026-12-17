@@ -1,32 +1,12 @@
-import { blake2b } from '@noble/hashes/blake2';
-import { ripemd160 } from '@noble/hashes/legacy';
-import { sha256 } from '@noble/hashes/sha2';
-import {
-  bytesToHex,
-  concatBytes,
-  hexToBytes,
-  utf8ToBytes,
-} from '@noble/hashes/utils';
+// Little-endian byte helpers for building and parsing raw transactions.
+// 64-bit values are split into two 32-bit halves so no BigInt is needed;
+// they are exact for safe integers (|n| < 2^53).
 
-export { bytesToHex, concatBytes, hexToBytes, utf8ToBytes };
+const TWO_POW_32 = 2 ** 32;
 
-/** BLAKE2b with a 16-byte personalization, the hash ZIP 244 and ZIP 316 use. */
-export const blake = (
-  personalization: Uint8Array | string,
-  data: Uint8Array = new Uint8Array(0),
-  dkLen = 32,
-) =>
-  blake2b(data, {
-    dkLen,
-    personalization:
-      typeof personalization === 'string'
-        ? utf8ToBytes(personalization)
-        : personalization,
-  });
-
-export const sha256d = (data: Uint8Array) => sha256(sha256(data));
-
-export const hash160 = (data: Uint8Array) => ripemd160(sha256(data));
+const assertSafeInteger = (n: number) => {
+  if (!Number.isSafeInteger(n)) throw new Error(`Not a safe integer: ${n}`);
+};
 
 export const u32le = (n: number) => {
   const out = new Uint8Array(4);
@@ -35,11 +15,16 @@ export const u32le = (n: number) => {
 };
 
 export const i64le = (n: number) => {
+  assertSafeInteger(n);
+  const high = Math.floor(n / TWO_POW_32);
   const out = new Uint8Array(8);
-  new DataView(out.buffer).setBigInt64(0, BigInt(n), true);
+  const view = new DataView(out.buffer);
+  view.setUint32(0, n - high * TWO_POW_32, true);
+  view.setInt32(4, high, true);
   return out;
 };
 
+/** Bitcoin-style CompactSize length prefix. */
 export const compactSize = (n: number) => {
   if (n < 0xfd) return new Uint8Array([n]);
   if (n <= 0xffff) {
@@ -48,11 +33,20 @@ export const compactSize = (n: number) => {
     new DataView(out.buffer).setUint16(1, n, true);
     return out;
   }
-  return concatBytes(new Uint8Array([0xfe]), u32le(n));
+  const out = new Uint8Array(5);
+  out[0] = 0xfe;
+  new DataView(out.buffer).setUint32(1, n, true);
+  return out;
 };
 
-export const withLength = (data: Uint8Array) =>
-  concatBytes(compactSize(data.length), data);
+/** `data` prefixed with its CompactSize length. */
+export const withLength = (data: Uint8Array) => {
+  const prefix = compactSize(data.length);
+  const out = new Uint8Array(prefix.length + data.length);
+  out.set(prefix);
+  out.set(data, prefix.length);
+  return out;
+};
 
 export const equalBytes = (a: Uint8Array, b: Uint8Array) =>
   a.length === b.length && a.every((v, i) => v === b[i]);
@@ -94,9 +88,10 @@ export class ByteReader {
 
   i64() {
     this.need(8);
-    const v = Number(this.view.getBigInt64(this.pos, true));
+    const low = this.view.getUint32(this.pos, true);
+    const high = this.view.getInt32(this.pos + 4, true);
     this.pos += 8;
-    return v;
+    return high * TWO_POW_32 + low;
   }
 
   compactSize() {

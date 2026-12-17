@@ -3,20 +3,20 @@ import path from 'path';
 
 import { describe, expect, test } from '@jest/globals';
 
+import { bytesToHex, hexToBytes } from '@noble/hashes/utils';
+
 import {
-  bytesToHex,
   createScriptSig,
   getAddressType,
   getRecipientKind,
   getSighash,
   getTxid,
   getZip317Fee,
-  hexToBytes,
   parseTransaction,
   publicKeyToAddress,
   serializeTransaction,
   transparentAddressToScript,
-} from '../src/zcash';
+} from '../src/utils';
 
 import vectors from './__fixtures__/zip244Vectors.json';
 import v6Signatures from './__fixtures__/v6Signatures.json';

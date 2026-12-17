@@ -1,5 +1,6 @@
 import { getAccountAndCoin } from '@cypherock/coin-support-utils';
 import { zcashCoinList } from '@cypherock/coins';
+import { utf8ToBytes } from '@noble/hashes/utils';
 
 import { IPrepareZcashTransactionParams } from './types';
 
@@ -11,8 +12,7 @@ import {
   IRONWOOD_ACTIONS_FOR_ONE_OUTPUT,
   isShieldedAddress,
   MAX_MEMO_BYTES,
-  utf8ToBytes,
-} from '../../zcash';
+} from '../../utils';
 import {
   IPreparedZcashTransaction,
   IPreparedZcashTransactionOutput,
@@ -37,15 +37,64 @@ const isInvalidAmount = (amount?: string) =>
 type Utxo = ReturnType<typeof mapUtxo>;
 type FeeFor = (inputCount: number, outputCount: number) => number;
 
-// Largest coins first; send all spends every coin and pays the rest
-const selectCoins = (params: {
+interface ICoinSelection {
+  inputs: Utxo[];
+  total: number;
+  fee: number;
+  amount: number;
+}
+
+interface ISelectCoinsParams {
   utxos: Utxo[];
   amount: number;
-  isSendAll: boolean;
   recipientOutputCount: number;
   feeFor: FeeFor;
-}) => {
-  const { amount, isSendAll, recipientOutputCount, feeFor } = params;
+}
+
+// Both passes expect utxos sorted largest first.
+
+// coinselect's "blackjack" pass, priced with ZIP 317: coins whose total lands
+// less than DUST_THRESHOLD above amount + fee, so no change output is made
+const selectWithoutChange = (
+  params: ISelectCoinsParams,
+): ICoinSelection | undefined => {
+  const { utxos, amount, recipientOutputCount, feeFor } = params;
+  const inputs: Utxo[] = [];
+  let total = 0;
+  for (const utxo of utxos) {
+    const fee = feeFor(inputs.length + 1, recipientOutputCount);
+    if (total + utxo.value - amount - fee < DUST_THRESHOLD) {
+      inputs.push(utxo);
+      total += utxo.value;
+      if (total >= amount + fee) return { inputs, total, fee, amount };
+    }
+  }
+  return undefined;
+};
+
+// coinselect's "accumulative" pass: largest coins first, with a change output.
+// ZIP 317 charges per input, so this uses the fewest inputs and lowest fee.
+const selectLargestFirst = (params: ISelectCoinsParams): ICoinSelection => {
+  const { utxos, amount, recipientOutputCount, feeFor } = params;
+  const inputs: Utxo[] = [];
+  let total = 0;
+  let fee = 0;
+  for (const utxo of utxos) {
+    inputs.push(utxo);
+    total += utxo.value;
+    fee = feeFor(inputs.length, recipientOutputCount + 1);
+    if (total >= amount + fee) break;
+  }
+  return { inputs, total, fee, amount };
+};
+
+// Same order as coinselect (no-change pass, then accumulative), but the
+// no-change result is used only when its fee is not higher.
+// Send all spends every coin and pays the rest.
+const selectCoins = (
+  params: ISelectCoinsParams & { isSendAll: boolean },
+): ICoinSelection => {
+  const { isSendAll, recipientOutputCount, feeFor } = params;
   const utxos = [...params.utxos].sort((a, b) => b.value - a.value);
 
   if (isSendAll) {
@@ -54,17 +103,12 @@ const selectCoins = (params: {
     return { inputs: utxos, total, fee, amount: Math.max(total - fee, 0) };
   }
 
-  const inputs: Utxo[] = [];
-  let total = 0;
-  let fee = 0;
-  for (const utxo of utxos) {
-    inputs.push(utxo);
-    total += utxo.value;
-    // assume a change output
-    fee = feeFor(inputs.length, recipientOutputCount + 1);
-    if (total >= amount + fee) break;
-  }
-  return { inputs, total, fee, amount };
+  const sorted = { ...params, utxos };
+  const largestFirst = selectLargestFirst(sorted);
+  const withoutChange = selectWithoutChange(sorted);
+  return withoutChange && withoutChange.fee <= largestFirst.fee
+    ? withoutChange
+    : largestFirst;
 };
 
 type UserOutputs = IPreparedZcashTransaction['userInputs']['outputs'];

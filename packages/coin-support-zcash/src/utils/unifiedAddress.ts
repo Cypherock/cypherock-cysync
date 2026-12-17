@@ -1,6 +1,9 @@
 import { bech32m } from '@scure/base';
 
-import { blake, ByteReader, concatBytes, utf8ToBytes } from './bytes';
+import { ByteReader } from '@cypherock/cysync-utils';
+import { concatBytes, utf8ToBytes } from '@noble/hashes/utils';
+
+import { blake } from './hash';
 
 // ZIP 316 unified addresses, mainnet revision 0 only ("u1...").
 const HRP = 'u';

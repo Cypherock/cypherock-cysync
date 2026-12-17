@@ -4,11 +4,12 @@ import {
   mapDerivationPath,
   SignTransactionFromDevice,
 } from '@cypherock/coin-support-utils';
-import { assert } from '@cypherock/cysync-utils';
+import { assert, equalBytes } from '@cypherock/cysync-utils';
 import { IAccount } from '@cypherock/db-interfaces';
 import { IUnsignedTransaction, ZcashApp } from '@cypherock/sdk-app-zcash';
 import { hexToUint8Array } from '@cypherock/sdk-utils';
 import { sha256 } from '@noble/hashes/sha2';
+import { bytesToHex, hexToBytes } from '@noble/hashes/utils';
 import { base58check } from '@scure/base';
 import { HDKey } from '@scure/bip32';
 import { Observable } from 'rxjs';
@@ -21,23 +22,20 @@ import {
 
 import { ZcashError, ZcashErrorType } from '../../errors';
 import { buildShieldedTransaction, IBuildShieldedResult } from '../../services';
-import { createApp } from '../../utils';
 import {
-  bytesToHex,
   compressPublicKey,
+  createApp,
   createScriptSig,
   DEFAULT_SEQUENCE,
-  equalBytes,
   getSighash,
   getTxid,
   hash160,
-  hexToBytes,
   IRONWOOD_ACTIONS_FOR_ONE_OUTPUT,
   IZcashTx,
   parseTransaction,
   serializeTransaction,
   transparentAddressToScript,
-} from '../../zcash';
+} from '../../utils';
 import { IPreparedZcashTransaction } from '../transaction';
 
 const pathIndexes = (derivationPath: string) => {

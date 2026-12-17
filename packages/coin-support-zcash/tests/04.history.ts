@@ -4,7 +4,7 @@ import path from 'path';
 import { describe, expect, test } from '@jest/globals';
 
 import { keepSentShieldedAddresses } from '../src/operations/syncAccount';
-import { mapBlockbookTxnToDb, SHIELDED_ADDRESS } from '../src/services';
+import { mapBlockbookTxnToDb, SHIELDED_ADDRESS } from '../src/utils';
 
 const T1_0_0 = 't1PYBGVtM6pg6hRYKQiWMwiqnfiCMYHRJaT';
 const T1_1_0 = 't1YWW9HRCEv1hKmxPXz3VP2wp1UPbsMA2XS';

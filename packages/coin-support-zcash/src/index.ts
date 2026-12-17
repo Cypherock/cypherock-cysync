@@ -26,14 +26,14 @@ import {
 import { getAppletId } from './utils';
 
 export * from './operations/types';
-export { SHIELDED_ADDRESS } from './services';
 export {
+  SHIELDED_ADDRESS,
   getAddressType,
   getRecipientKind,
   isShieldedAddress,
   MAX_MEMO_BYTES,
-} from './zcash';
-export type { ZcashRecipientKind } from './zcash';
+} from './utils';
+export type { ZcashRecipientKind } from './utils';
 export * from './errors';
 export { updateLogger } from './utils/logger';
 

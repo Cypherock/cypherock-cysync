@@ -7,10 +7,12 @@ import {
   TransactionTypeMap,
 } from '@cypherock/db-interfaces';
 
-import { IBlockbookTransaction } from './blockbook';
+import { hexToBytes } from '@noble/hashes/utils';
 
-import logger from '../utils/logger';
-import { hexToBytes, parseTransaction } from '../zcash';
+import type { IBlockbookTransaction } from '../services/blockbook';
+
+import logger from './logger';
+import { parseTransaction } from './transaction';
 
 // Address shown where the other side of a transaction is in the shielded
 // pool. The UI maps it to a "Shielded address" label.

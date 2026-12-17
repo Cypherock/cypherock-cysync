@@ -13,17 +13,20 @@
 //   src/transaction/components/orchard.rs, and orchard 0.16.0
 //   src/bundle/commitments.rs
 import {
-  blake,
   ByteReader,
+  compactSize,
+  i64le,
+  u32le,
+  withLength,
+} from '@cypherock/cysync-utils';
+import {
   bytesToHex,
   concatBytes,
   hexToBytes,
-  i64le,
-  u32le,
   utf8ToBytes,
-  withLength,
-  compactSize,
-} from './bytes';
+} from '@noble/hashes/utils';
+
+import { blake } from './hash';
 
 const HEADERS: Record<5 | 6, [number, number]> = {
   5: [0x80000005, 0x26a7270a],

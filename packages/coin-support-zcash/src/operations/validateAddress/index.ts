@@ -1,7 +1,7 @@
 import { zcashCoinList } from '@cypherock/coins';
 import { assert } from '@cypherock/cysync-utils';
 
-import { getAddressType } from '../../zcash';
+import { getAddressType } from '../../utils';
 
 /** Mainnet t1, t3, or u1 with an Orchard (Ironwood) receiver. */
 export const validateAddress = (params: {

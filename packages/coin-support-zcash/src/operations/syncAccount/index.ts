@@ -7,15 +7,12 @@ import {
 
 import { ISyncZcashAccountsParams } from './types';
 
-import { ZcashDerivationSchemeMap } from '../createAccounts/schemes/types';
-
 import {
   getDerivedAddresses,
   getXpubDetails,
   IDerivedAddresses,
-  mapBlockbookTxnToDb,
-  SHIELDED_ADDRESS,
 } from '../../services';
+import { mapBlockbookTxnToDb, SHIELDED_ADDRESS } from '../../utils';
 
 const PER_PAGE_TXN_LIMIT = 100;
 
@@ -68,8 +65,6 @@ const getAddressDetails: IGetAddressDetails<{
   const xpub = account.xpubOrAddress;
 
   const updatedAccountInfo = {
-    // Accounts made before the scheme was named have '' and show no tag
-    derivationScheme: ZcashDerivationSchemeMap.transparent,
     balance: account.balance,
     extraData: {
       ...account.extraData,

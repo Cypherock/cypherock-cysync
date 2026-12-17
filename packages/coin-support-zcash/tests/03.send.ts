@@ -185,6 +185,29 @@ describe('03. Send', () => {
       expect(txn.computedData.inputs.map(i => i.value)).toEqual([30000]);
     });
 
+    test('skips the change output when coins cover amount and fee', async () => {
+      const txn = await prepare(
+        createTxn([{ address: T1_OTHER, amount: '10000' }], {
+          utxoValues: [30000, 12000, 9000],
+        }),
+      );
+      expect(txn.computedData.inputs.map(i => i.value)).toEqual([12000]);
+      expect(txn.computedData.outputs).toEqual([
+        { address: T1_OTHER, value: 10000 },
+      ]);
+      expect(txn.computedData.fee).toEqual(2000);
+    });
+
+    test('keeps largest first when skipping change costs more fee', async () => {
+      const txn = await prepare(
+        createTxn([{ address: T1_OTHER, amount: '12000' }], {
+          utxoValues: [30000, 5000, 5000, 5000],
+        }),
+      );
+      expect(txn.computedData.inputs.map(i => i.value)).toEqual([30000]);
+      expect(txn.computedData.fee).toEqual(2000);
+    });
+
     test('flags errors', async () => {
       const tooMuch = await prepare(
         createTxn([{ address: T1_OTHER, amount: '499000' }]),

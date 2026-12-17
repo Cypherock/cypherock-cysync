@@ -1,7 +1,8 @@
 import { sha256 } from '@noble/hashes/sha2';
 import { base58check } from '@scure/base';
 
-import { concatBytes, hash160, hexToBytes } from './bytes';
+import { concatBytes, hexToBytes } from '@noble/hashes/utils';
+import { hash160 } from './hash';
 import { decodeUnifiedAddress, hasOrchardReceiver } from './unifiedAddress';
 
 const b58 = base58check(sha256);

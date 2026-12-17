@@ -5,7 +5,7 @@ import { assert } from '@cypherock/cysync-utils';
 
 import { ZcashError, ZcashErrorType } from '../../errors';
 import { getChainInfo, getFees, getUtxos } from '../../services';
-import { SUPPORTED_BRANCH_ID } from '../../zcash';
+import { SUPPORTED_BRANCH_ID } from '../../utils';
 import { IPreparedZcashTransaction } from '../transaction';
 
 export const initializeTransaction = async (
