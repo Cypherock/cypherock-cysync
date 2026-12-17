@@ -54,6 +54,8 @@ export const billingSessionStatusSchema = z.enum([
   'paid',
   'failed',
   'expired',
+  // Money was taken but the plan was not changed; support has to step in.
+  'unapplied',
 ]);
 
 export const billingSetupPurposeSchema = z.enum([

@@ -173,7 +173,10 @@ export const Confirm = () => {
         onClick: onConfirm,
         isLoading: isSubmitting || ctx.isRecheckingPlan,
         disabled:
-          isSubmitting || ctx.isRecheckingPlan || !billingConfig.isLoaded,
+          isSubmitting ||
+          ctx.isRecheckingPlan ||
+          !billingConfig.isLoaded ||
+          paymentFailure === 'unapplied',
       }}
     >
       {paymentFailure && (
@@ -181,9 +184,9 @@ export const Confirm = () => {
           variant="warning"
           alert={strings.checkout[paymentFailure].title}
           subAlert={
-            paymentFailure === 'unknown'
-              ? strings.checkout.unknown.subtext
-              : undefined
+            paymentFailure === 'cancelled'
+              ? undefined
+              : strings.checkout[paymentFailure].subtext
           }
         />
       )}

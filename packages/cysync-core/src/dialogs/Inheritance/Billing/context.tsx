@@ -59,7 +59,10 @@ export type InheritanceBillingAction =
 
 export type InheritanceBillingDialogStep = 'confirm' | 'waiting' | 'success';
 
-export type InheritanceBillingPaymentFailure = 'cancelled' | 'unknown';
+export type InheritanceBillingPaymentFailure =
+  | 'cancelled'
+  | 'unknown'
+  | 'unapplied';
 
 export interface InheritanceBillingDialogProps {
   walletId: string;
@@ -267,6 +270,7 @@ export const InheritanceBillingDialogProvider: FC<
   };
 
   const onConfirm = () => {
+    if (paymentFailure === 'unapplied') return;
     if (isPaymentAction && (!billingConfig.isLoaded || isRecheckingPlan)) {
       return;
     }
@@ -337,6 +341,9 @@ export const InheritanceBillingDialogProvider: FC<
       }
 
       setPaymentFailure('cancelled');
+      setStep('confirm');
+    } else if (state === BillingSessionStateMap.unapplied) {
+      setPaymentFailure('unapplied');
       setStep('confirm');
     } else if (state === BillingSessionStateMap.unknown) {
       // How the session ended is not known, so the plan is read again before

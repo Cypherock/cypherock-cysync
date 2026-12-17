@@ -278,7 +278,11 @@ export const CardCheckout = () => {
           {paymentMethod === 'card' && isCardPaymentAvailable ? (
             <Button
               onClick={startCardCheckout}
-              disabled={isStartingCardCheckout || !billingConfig.isLoaded}
+              disabled={
+                isStartingCardCheckout ||
+                !billingConfig.isLoaded ||
+                checkoutFailure === 'unapplied'
+              }
               isLoading={isStartingCardCheckout}
             >
               {cardButtonText}

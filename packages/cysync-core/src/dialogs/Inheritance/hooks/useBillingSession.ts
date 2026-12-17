@@ -28,6 +28,8 @@ export const BillingSessionStateMap = {
   cancelled: 'cancelled',
   // The session ended but the server could not be asked how.
   unknown: 'unknown',
+  // Paid at the provider, but the server could not apply it to the plan.
+  unapplied: 'unapplied',
 } as const;
 
 export type BillingSessionState =
@@ -152,6 +154,11 @@ export const useBillingSession = (params: IUseBillingSessionParams) => {
             return;
           }
 
+          if (status === 'unapplied') {
+            setState(BillingSessionStateMap.unapplied);
+            return;
+          }
+
           if (status === 'expired' || status === 'failed') {
             setState(closedState);
             return;
@@ -239,6 +246,11 @@ export const useBillingSession = (params: IUseBillingSessionParams) => {
 
     if (status.status === 'paid') {
       await finishPaid(status, session);
+      return;
+    }
+
+    if (status.status === 'unapplied') {
+      setState(BillingSessionStateMap.unapplied);
       return;
     }
 
