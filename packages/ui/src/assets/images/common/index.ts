@@ -12,6 +12,9 @@ import blockIcon from './Block-unselectedsvg.svg';
 import defaultBlockSelectedIcon from './Block.svg';
 import bnbChainIcon from './bnb-chain.svg';
 import cantonIcon from './canton.png';
+import changellyIcon from './changelly.svg';
+import changenowIcon from './changenow.png';
+import simpleswapIcon from './simpleswap.png';
 import cardTapAside from './CardTapAsideImage.png';
 import checkIcon from './check.svg';
 import circledCheckIcon from './circled-check-icon.svg';
@@ -339,4 +342,7 @@ export {
   clearDeviceData,
   confirmDeviceSettings,
   cantonIcon,
+  changellyIcon,
+  changenowIcon,
+  simpleswapIcon,
 };

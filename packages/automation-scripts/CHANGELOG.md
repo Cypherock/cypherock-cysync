@@ -1,5 +1,31 @@
 # @cypherock/cysync-automation-scripts
 
+## 0.1.22
+
+### Patch Changes
+
+- Updated dependencies [[`4bf843a4`](https://github.com/Cypherock/cypherock-cysync/commit/4bf843a4550eb756971e796eba0ecd1109060bb6)]:
+  - @cypherock/cysync-core-constants@0.7.5
+  - @cypherock/coins@0.7.2
+  - @cypherock/cysync-interfaces@0.1.2
+  - @cypherock/cysync-utils@0.1.2
+
+## 0.1.21
+
+### Patch Changes
+
+- Updated dependencies [[`e2b74d76`](https://github.com/Cypherock/cypherock-cysync/commit/e2b74d7698bae519322e3b53c1b0fc5e857253f9)]:
+  - @cypherock/cysync-core-constants@0.7.4
+  - @cypherock/coins@0.7.1
+
+## 0.1.21-pre.0
+
+### Patch Changes
+
+- Updated dependencies [[`e2b74d76`](https://github.com/Cypherock/cypherock-cysync/commit/e2b74d7698bae519322e3b53c1b0fc5e857253f9)]:
+  - @cypherock/cysync-core-constants@0.7.4-pre.0
+  - @cypherock/coins@0.7.1-pre.0
+
 ## 0.1.20
 
 ### Patch Changes

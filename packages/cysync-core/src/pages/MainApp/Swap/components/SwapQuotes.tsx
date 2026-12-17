@@ -19,6 +19,7 @@ import { formatSecondsToMinutes, BigNumber } from '@cypherock/cysync-utils';
 import { IAccount, IWallet } from '@cypherock/db-interfaces';
 import React, { useEffect, useMemo, useState } from 'react';
 
+import { getSwapProviderFallbackImage } from '~/constants/providers';
 import { IQuote, useCurrency, useSwap } from '~/context';
 import {
   useAppSelector,
@@ -50,6 +51,8 @@ export const OfferBox: React.FC<any> = ({
       <Flex gap={8} align="center">
         <Image
           src={offerData.provider.imageUrl ?? ''}
+          showFallbackUntilLoaded
+          fallbackSrc={getSwapProviderFallbackImage(offerData.provider.name)}
           alt="Logo"
           $width={32}
           $height={32}
