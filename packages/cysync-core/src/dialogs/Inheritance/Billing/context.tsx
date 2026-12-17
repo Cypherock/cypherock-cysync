@@ -274,7 +274,13 @@ export const InheritanceBillingDialogProvider: FC<
   const onConfirm = () => {
     setPaymentFailure(undefined);
 
-    if (action === InheritanceBillingActionMap.renew) {
+    // The server refuses a new purchase for a plan that is still running, so
+    // such a plan is extended instead.
+    const isPlanRunning =
+      billing?.status !== InheritanceBillingStatusMap.lapsed &&
+      Boolean(expireAt && expireAt > Date.now());
+
+    if (action === InheritanceBillingActionMap.renew && !isPlanRunning) {
       // A lapsed plan is bought again; its auto-renew setting stays off until
       // the owner turns it on.
       session.start(auth =>
@@ -284,7 +290,10 @@ export const InheritanceBillingDialogProvider: FC<
           authTokenConfig: auth,
         }),
       );
-    } else if (action === InheritanceBillingActionMap.addYears) {
+    } else if (
+      action === InheritanceBillingActionMap.addYears ||
+      action === InheritanceBillingActionMap.renew
+    ) {
       session.start(auth =>
         inheritanceBillingService.addYears({ years, authTokenConfig: auth }),
       );
