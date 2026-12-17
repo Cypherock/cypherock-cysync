@@ -1897,6 +1897,10 @@ interface LangInheritanceBilling {
       title: string;
       subtext: string;
     };
+    unknown: {
+      title: string;
+      subtext: string;
+    };
     cardUnavailable: {
       title: string;
       subtext: string;

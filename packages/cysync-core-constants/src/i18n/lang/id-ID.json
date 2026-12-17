@@ -1423,7 +1423,7 @@
       },
       "SER_1035": {
         "heading": "Couldn't reach the payment provider",
-        "subtext": "You weren't charged. Try again in a moment. If the problem persists, contact -=PRODUCT_NAME=- support for assistance"
+        "subtext": "Try again in a moment. If the problem persists, contact -=PRODUCT_NAME=- support for assistance"
       },
       "SER_1037": {
         "heading": "This card can't be used for auto-renew",
@@ -3468,6 +3468,10 @@
       "cancelled": {
         "title": "Payment wasn't completed",
         "subtext": "You weren't charged. Try again when you're ready, or use an activation code."
+      },
+      "unknown": {
+        "title": "We couldn't confirm your payment",
+        "subtext": "Check your plan before paying again. If the payment went through, your plan updates shortly."
       },
       "cardUnavailable": {
         "title": "Card payment isn't available right now",
