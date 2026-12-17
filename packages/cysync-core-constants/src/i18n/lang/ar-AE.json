@@ -3435,7 +3435,7 @@
         "autoRenew": {
           "title": "Auto-renew every year",
           "onNote": "From ${date}, renews yearly at ${price} on this card. Turn off any time in -=PRODUCT_NAME=- Cover.",
-          "offNote": "Your plan will end on ${date}. You can turn on auto-renew later in -=PRODUCT_NAME=- Cover."
+          "offNote": "Your plan stays active until ${date}. You can turn on auto-renew later in -=PRODUCT_NAME=- Cover."
         },
         "button": "Continue to secure payment",
         "retryButton": "Try payment again",
