@@ -34,6 +34,9 @@ export const toPlanBilling = (
     return undefined;
   }
 
+  // A status this client does not know is not guessed from other fields.
+  if (billing.status && !isBillingStatus(billing.status)) return undefined;
+
   const autoRenew = billing.autoRenew ?? false;
   let status: InheritanceBillingStatus = autoRenew
     ? InheritanceBillingStatusMap.active
@@ -59,6 +62,16 @@ export const toPlanBilling = (
   }
 
   return result;
+};
+
+// The local database keeps what the dashboard needs (status and dates). The
+// card is only shown on the plan page, which reads it from the server.
+export const toStoredPlanBilling = (
+  billing: IInheritancePlanBilling,
+): IInheritancePlanBilling => {
+  const stored = { ...billing };
+  delete stored.card;
+  return stored;
 };
 
 export const formatBillingAmount = (

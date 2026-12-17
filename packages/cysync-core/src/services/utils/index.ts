@@ -72,6 +72,15 @@ export type ServerResponseWithError<T> = Either<
   ServerResultResponse<T>
 >;
 
+// Request errors carry the request config, including the session token, so
+// only these fields of an error are ever written to the log.
+export const toLoggableError = (error: any) => ({
+  name: error?.name,
+  code: error?.code,
+  status: error?.response?.status,
+  message: error?.message,
+});
+
 export async function runAndHandleServerErrors<T>(
   callback: () => Promise<T>,
 ): Promise<ServerResponseWithError<T>> {

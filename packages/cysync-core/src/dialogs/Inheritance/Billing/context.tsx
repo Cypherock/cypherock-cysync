@@ -21,7 +21,6 @@ import {
   inheritanceBillingMock,
   isInheritanceBillingMocked,
   isMockInheritancePlan,
-  previewActiveUntil,
   inheritanceBillingService,
   InheritanceBillingSessionStatusResponse,
   parseServerDate,
@@ -38,6 +37,7 @@ import {
 import {
   BillingSessionStateMap,
   IBillingConfig,
+  fetchPlanBilling,
   isBillingServerError,
   updateInheritancePlanBilling,
   useBillingConfig,
@@ -59,7 +59,7 @@ export type InheritanceBillingAction =
 
 export type InheritanceBillingDialogStep = 'confirm' | 'waiting' | 'success';
 
-export type InheritanceBillingPaymentFailure = 'cancelled';
+export type InheritanceBillingPaymentFailure = 'cancelled' | 'unknown';
 
 export interface InheritanceBillingDialogProps {
   walletId: string;
@@ -78,6 +78,7 @@ export interface InheritanceBillingDialogContextInterface {
   setYears: (years: number) => void;
   isSubmitting: boolean;
   paymentFailure?: InheritanceBillingPaymentFailure;
+  isRecheckingPlan: boolean;
   isAutoRenewRefused: boolean;
   isCancelling: boolean;
   sessionAmount?: number;
@@ -134,6 +135,7 @@ export const InheritanceBillingDialogProvider: FC<
   const [paymentFailure, setPaymentFailure] = useState<
     InheritanceBillingPaymentFailure | undefined
   >();
+  const [isRecheckingPlan, setIsRecheckingPlan] = useState(false);
 
   const { unhandledError, setUnhandledError } = useCaptureUnhandledErrors();
 
@@ -192,24 +194,18 @@ export const InheritanceBillingDialogProvider: FC<
     const isRefused = status.reason === BILLING_REASON_CARD_COUNTRY;
     setIsAutoRenewRefused(isRefused);
 
-    if (isPaymentAction) {
-      await applyBilling({
-        billing: toPlanBilling(status.billing),
-        expireAt:
-          serverExpiry ??
-          previewActiveUntil(billingConfig.extendsFrom, years, Date.now()).date,
-      });
-      return;
-    }
+    const paidBilling = toPlanBilling(status.billing);
 
-    const turnsOn = action === InheritanceBillingActionMap.turnOn && !isRefused;
-    const fallback: IInheritancePlanBilling | undefined = turnsOn
-      ? { ...billing, autoRenew: true, status: 'active' }
-      : undefined;
+    // A response without the new state is completed from the server, never
+    // from what the client expects it to be.
+    const fetched =
+      paidBilling && serverExpiry !== undefined
+        ? {}
+        : await fetchPlanBilling(authTokenConfig);
 
     await applyBilling({
-      billing: toPlanBilling(status.billing) ?? fallback,
-      expireAt: serverExpiry,
+      billing: paidBilling ?? fetched.billing,
+      expireAt: serverExpiry ?? fetched.expireAt,
     });
   };
 
@@ -251,17 +247,16 @@ export const InheritanceBillingDialogProvider: FC<
       }
       if (response.error) throw response.error;
 
-      const fallback: IInheritancePlanBilling = {
-        ...billing,
-        autoRenew: enabled,
-        status: enabled
-          ? InheritanceBillingStatusMap.active
-          : InheritanceBillingStatusMap.autoRenewOff,
-      };
+      const updatedBilling = toPlanBilling(response.result.billing);
+      const fetched = updatedBilling
+        ? {}
+        : await fetchPlanBilling(authTokenConfig);
 
       await applyBilling({
-        billing: toPlanBilling(response.result.billing) ?? fallback,
-        expireAt: parseServerDate(response.result.billing?.expiryDate),
+        billing: updatedBilling ?? fetched.billing,
+        expireAt:
+          parseServerDate(response.result.billing?.expiryDate) ??
+          fetched.expireAt,
       });
       setStep('success');
     } catch (error) {
@@ -272,7 +267,12 @@ export const InheritanceBillingDialogProvider: FC<
   };
 
   const onConfirm = () => {
+    if (isPaymentAction && (!billingConfig.isLoaded || isRecheckingPlan)) {
+      return;
+    }
+
     setPaymentFailure(undefined);
+    const expected = { years, amount: billingConfig.pricePerYear * years };
 
     // The server refuses a new purchase for a plan that is still running, so
     // such a plan is extended instead.
@@ -283,19 +283,23 @@ export const InheritanceBillingDialogProvider: FC<
     if (action === InheritanceBillingActionMap.renew && !isPlanRunning) {
       // A lapsed plan is bought again; its auto-renew setting stays off until
       // the owner turns it on.
-      session.start(auth =>
-        inheritanceBillingService.createCheckout({
-          years,
-          autoRenew: false,
-          authTokenConfig: auth,
-        }),
+      session.start(
+        auth =>
+          inheritanceBillingService.createCheckout({
+            years,
+            autoRenew: false,
+            authTokenConfig: auth,
+          }),
+        expected,
       );
     } else if (
       action === InheritanceBillingActionMap.addYears ||
       action === InheritanceBillingActionMap.renew
     ) {
-      session.start(auth =>
-        inheritanceBillingService.addYears({ years, authTokenConfig: auth }),
+      session.start(
+        auth =>
+          inheritanceBillingService.addYears({ years, authTokenConfig: auth }),
+        expected,
       );
     } else if (usesSetupSession) {
       startSetupSession();
@@ -334,6 +338,23 @@ export const InheritanceBillingDialogProvider: FC<
 
       setPaymentFailure('cancelled');
       setStep('confirm');
+    } else if (state === BillingSessionStateMap.unknown) {
+      // How the session ended is not known, so the plan is read again before
+      // another payment can be started.
+      setIsRecheckingPlan(true);
+      fetchPlanBilling(authTokenConfig)
+        .then(applyBilling)
+        .finally(() => {
+          setIsRecheckingPlan(false);
+
+          if (action === InheritanceBillingActionMap.updateCard) {
+            onClose();
+            return;
+          }
+
+          setPaymentFailure('unknown');
+          setStep('confirm');
+        });
     }
   }, [session.state]);
 
@@ -360,6 +381,7 @@ export const InheritanceBillingDialogProvider: FC<
     isSubmitting:
       isUpdatingAutoRenew || session.state === BillingSessionStateMap.creating,
     paymentFailure,
+    isRecheckingPlan,
     isAutoRenewRefused,
     isCancelling: session.isCancelling,
     sessionAmount: session.session?.amount ?? undefined,

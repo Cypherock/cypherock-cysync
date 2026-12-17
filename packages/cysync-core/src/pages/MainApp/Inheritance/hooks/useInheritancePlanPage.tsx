@@ -22,6 +22,7 @@ import {
   updateInheritancePlanDetails,
   updateSeedAuthTokens,
 } from '~/store';
+import { toLoggableError } from '~/services/utils';
 import logger from '~/utils/logger';
 
 export const useInheritancePlanPage = () => {
@@ -88,6 +89,7 @@ export const useInheritancePlanPage = () => {
   }, [plan?.walletId, plan?.isNominee]);
   const { fetchAndUpdatePlan } = useUpdatePlanDetails({
     authTokenConfig: devSessionAuthTokenConfig?.authTokenConfig,
+    walletId: devSessionAuthTokenConfig?.wallet.walletId,
   });
 
   useEffect(() => {
@@ -104,8 +106,10 @@ export const useInheritancePlanPage = () => {
       }),
     );
     fetchAndUpdatePlan().catch(error => {
-      logger.error('Failed to load dev session plan details');
-      logger.error(error);
+      logger.error(
+        'Failed to load dev session plan details',
+        toLoggableError(error),
+      );
     });
   }, [plan?.walletId, planDetails, devSessionAuthTokenConfig]);
 

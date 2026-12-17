@@ -1,9 +1,5 @@
 import { insertInheritancePlan } from '@cypherock/cysync-core-services';
-import {
-  IInheritancePlan,
-  IInheritancePlanBilling,
-  IWallet,
-} from '@cypherock/db-interfaces';
+import { IInheritancePlan, IWallet } from '@cypherock/db-interfaces';
 import React, {
   Context,
   FC,
@@ -44,6 +40,7 @@ import {
   InheritanceUserTypeMap,
   parseServerDate,
   toPlanBilling,
+  toStoredPlanBilling,
 } from '~/services';
 import { ReminderPeriod } from '~/services/inheritance/login/schema';
 import { selectLanguage, useAppSelector } from '~/store';
@@ -63,6 +60,7 @@ import { useNomineeRegistration } from './useNomineeRegistration';
 import {
   BillingSessionStateMap,
   getServerPlanDates,
+  fetchPlanBilling,
   isBillingServerError,
   isCoverAutoRenewEnabled,
   updateInheritancePlanBilling,
@@ -604,10 +602,21 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
     if (!selectedWallet) return;
 
     const purchasedAt = parseServerDate(status.activationDate) ?? Date.now();
+    let serverExpiry = parseServerDate(
+      status.expiryDate ?? status.billing?.expiryDate,
+    );
+    let billing = toPlanBilling(status.billing);
+
+    if (serverExpiry === undefined || !billing) {
+      const fetched = await fetchPlanBilling(authTokenConfig);
+      serverExpiry = serverExpiry ?? fetched.expireAt;
+      billing = billing ?? fetched.billing;
+    }
+
+    // The local plan row needs a date; the estimate is only used when the
+    // server could not be read at all and is replaced by the next sync.
     const expireAt =
-      parseServerDate(status.expiryDate ?? status.billing?.expiryDate) ??
-      addYearsToTimestamp(purchasedAt, session.years ?? years);
-    const billing = toPlanBilling(status.billing);
+      serverExpiry ?? addYearsToTimestamp(purchasedAt, session.years ?? years);
     const paidCard = status.payment?.card;
 
     if (!isMockCheckout) {
@@ -618,7 +627,7 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
         walletName: selectedWallet.name,
         purchasedAt,
         expireAt,
-        ...(billing ? { billing } : {}),
+        ...(billing ? { billing: toStoredPlanBilling(billing) } : {}),
       });
     }
 
@@ -642,15 +651,25 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
   });
 
   const startCardCheckout = useCallback(() => {
+    if (!billingConfig.isLoaded) return;
+
     setCheckoutFailure(undefined);
-    checkoutSession.start(auth =>
-      inheritanceBillingService.createCheckout({
-        years,
-        autoRenew,
-        authTokenConfig: auth,
-      }),
+    checkoutSession.start(
+      auth =>
+        inheritanceBillingService.createCheckout({
+          years,
+          autoRenew,
+          authTokenConfig: auth,
+        }),
+      { years, amount: billingConfig.pricePerYear * years },
     );
-  }, [checkoutSession.start, years, autoRenew]);
+  }, [
+    checkoutSession.start,
+    years,
+    autoRenew,
+    billingConfig.isLoaded,
+    billingConfig.pricePerYear,
+  ]);
 
   useEffect(() => {
     const { state } = checkoutSession;
@@ -666,6 +685,9 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
     ) {
       setCheckoutFailure('cancelled');
       goTo(checkout.tabNumber, checkout.dialogs.checkout);
+    } else if (state === BillingSessionStateMap.unknown) {
+      setCheckoutFailure('unknown');
+      goTo(checkout.tabNumber, checkout.dialogs.checkout);
     }
   }, [checkoutSession.state]);
 
@@ -675,13 +697,16 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
     if (!selectedWallet?.__id) return;
 
     const isAutoRenewRefused = status.reason === BILLING_REASON_CARD_COUNTRY;
-    const billing: IInheritancePlanBilling = toPlanBilling(status.billing) ?? {
-      status: isAutoRenewRefused ? 'autoRenewOff' : 'active',
-      autoRenew: !isAutoRenewRefused,
-    };
-    const expireAt = parseServerDate(
+    let billing = toPlanBilling(status.billing);
+    let expireAt = parseServerDate(
       status.expiryDate ?? status.billing?.expiryDate,
     );
+
+    if (!billing) {
+      const fetched = await fetchPlanBilling(authTokenConfig);
+      billing = fetched.billing;
+      expireAt = expireAt ?? fetched.expireAt;
+    }
 
     await updateInheritancePlanBilling(selectedWallet.__id, {
       billing,
@@ -721,7 +746,8 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
       goTo(success.tabNumber, success.dialogs.autoRenewOn);
     } else if (
       state === BillingSessionStateMap.expired ||
-      state === BillingSessionStateMap.cancelled
+      state === BillingSessionStateMap.cancelled ||
+      state === BillingSessionStateMap.unknown
     ) {
       goTo(success.tabNumber, success.dialogs.offer);
     }

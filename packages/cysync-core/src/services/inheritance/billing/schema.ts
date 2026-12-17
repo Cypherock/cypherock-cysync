@@ -4,40 +4,49 @@ import { z } from 'zod';
 // Amounts are integers in minor units, dates are ISO strings, and the server
 // sends `null` for values that are not set.
 
+const amountSchema = z.number().int().nonnegative();
+const currencySchema = z.string().regex(/^[A-Za-z]{3}$/);
+const yearsSchema = z.number().int().nonnegative().max(100);
+const shortTextSchema = z.string().max(64);
+const dateSchema = z.string().max(40);
+
 export const billingCardSchema = z.object({
-  brand: z.string().nullish(),
-  last4: z.string().nullish(),
+  brand: z.string().max(32).nullish(),
+  last4: z
+    .string()
+    .regex(/^\d{4}$/)
+    .nullish(),
 });
 
 export const billingSchema = z.object({
-  status: z.string().nullish(),
+  status: shortTextSchema.nullish(),
   autoRenew: z.boolean().nullish(),
-  nextChargeAt: z.string().nullish(),
-  amount: z.number().nullish(),
-  currency: z.string().nullish(),
+  nextChargeAt: dateSchema.nullish(),
+  amount: amountSchema.nullish(),
+  currency: currencySchema.nullish(),
   card: billingCardSchema.nullish(),
-  graceEndsAt: z.string().nullish(),
-  expiryDate: z.string().nullish(),
+  graceEndsAt: dateSchema.nullish(),
+  expiryDate: dateSchema.nullish(),
 });
 
 export const billingConfigResultSchema = z.object({
   enabled: z.boolean().nullish(),
-  pricePerYear: z.number().nullish(),
-  renewalAmount: z.number().nullish(),
-  currency: z.string().nullish(),
-  minYears: z.number().nullish(),
-  maxYears: z.number().nullish(),
-  graceDays: z.number().nullish(),
-  extendsFrom: z.string().nullish(),
+  pricePerYear: amountSchema.nullish(),
+  renewalAmount: amountSchema.nullish(),
+  currency: currencySchema.nullish(),
+  minYears: yearsSchema.nullish(),
+  maxYears: yearsSchema.nullish(),
+  graceDays: z.number().int().nonnegative().nullish(),
+  extendsFrom: dateSchema.nullish(),
 });
 
 export const billingSessionResultSchema = z.object({
-  sessionId: z.string(),
-  url: z.string(),
-  expiresAt: z.string().nullish(),
-  amount: z.number().nullish(),
-  currency: z.string().nullish(),
-  years: z.number().nullish(),
+  sessionId: z.string().min(1).max(255),
+  url: z.string().url(),
+  expiresAt: dateSchema.nullish(),
+  amount: amountSchema.nullish(),
+  currency: currencySchema.nullish(),
+  years: yearsSchema.nullish(),
 });
 
 export const billingSessionStatusSchema = z.enum([
@@ -56,20 +65,20 @@ export const BILLING_REASON_CARD_COUNTRY = 'cardCountryNotSupported';
 
 export const billingSessionStatusResultSchema = z.object({
   status: billingSessionStatusSchema,
-  kind: z.string().nullish(),
-  expiresAt: z.string().nullish(),
-  expiryDate: z.string().nullish(),
-  activationDate: z.string().nullish(),
+  kind: shortTextSchema.nullish(),
+  expiresAt: dateSchema.nullish(),
+  expiryDate: dateSchema.nullish(),
+  activationDate: dateSchema.nullish(),
   payment: z
     .object({
-      amount: z.number().nullish(),
-      currency: z.string().nullish(),
-      years: z.number().nullish(),
-      paidAt: z.string().nullish(),
+      amount: amountSchema.nullish(),
+      currency: currencySchema.nullish(),
+      years: yearsSchema.nullish(),
+      paidAt: dateSchema.nullish(),
       card: billingCardSchema.nullish(),
     })
     .nullish(),
-  reason: z.string().nullish(),
+  reason: shortTextSchema.nullish(),
   billing: billingSchema.nullish(),
 });
 
@@ -78,7 +87,7 @@ export const billingAutoRenewResultSchema = z.object({
 });
 
 export const billingRedeemCouponResultSchema = z.object({
-  expiryDate: z.string().nullish(),
+  expiryDate: dateSchema.nullish(),
   billing: billingSchema.nullish(),
 });
 

@@ -62,7 +62,8 @@ export const usePlanBillingView = (
     if (
       !isCoverAutoRenewEnabled() ||
       !isOwnerGoldPlan ||
-      !billingConfig.isCardPaymentAvailable
+      !billingConfig.isCardPaymentAvailable ||
+      !billing
     ) {
       return {};
     }

@@ -130,7 +130,9 @@ export const Confirm = () => {
   const rows: BillingSummaryRow[] = [
     {
       label: strings.checkout.card.totalLabel,
-      value: format.amount(billingConfig.pricePerYear * years),
+      value: billingConfig.isLoaded
+        ? format.amount(billingConfig.pricePerYear * years)
+        : '—',
     },
     // An active plan extends from a date only the server knows, so no date is
     // shown until the config has arrived.
@@ -169,14 +171,20 @@ export const Confirm = () => {
           ? strings.checkout.card.retryButton
           : strings.addYears.button,
         onClick: onConfirm,
-        isLoading: isSubmitting,
-        disabled: isSubmitting,
+        isLoading: isSubmitting || ctx.isRecheckingPlan,
+        disabled:
+          isSubmitting || ctx.isRecheckingPlan || !billingConfig.isLoaded,
       }}
     >
       {paymentFailure && (
         <AlertBox
           variant="warning"
           alert={strings.checkout[paymentFailure].title}
+          subAlert={
+            paymentFailure === 'unknown'
+              ? strings.checkout.unknown.subtext
+              : undefined
+          }
         />
       )}
       <Flex justify="space-between" align="center" width="100%" gap={16}>

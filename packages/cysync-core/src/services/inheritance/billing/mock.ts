@@ -15,7 +15,8 @@ import { addYearsToTimestamp } from './utils';
 // Development only: the flag is off in every shipped build.
 
 export const isInheritanceBillingMocked = () =>
-  Boolean(window.cysyncFeatureFlags?.COVER_BILLING_MOCK);
+  Boolean(window.cysyncFeatureFlags?.COVER_BILLING_MOCK) &&
+  window.cysyncEnv?.IS_PRODUCTION === 'false';
 
 export const BILLING_MOCK_SCENARIO_KEY = 'coverBillingMockScenario';
 

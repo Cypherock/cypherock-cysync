@@ -17,6 +17,8 @@ import {
 
 export const useUpdatePlanDetails = (props: {
   authTokenConfig?: AuthTokenConfig;
+  // The wallet the request is authenticated as, when the caller knows it.
+  walletId?: string;
 }) => {
   const dispatch = useAppDispatch();
 
@@ -30,6 +32,13 @@ export const useUpdatePlanDetails = (props: {
       throw result.error;
     }
 
+    // Local data is written for the wallet that was asked about, never for
+    // whichever wallet the response names.
+    assert(
+      !props.walletId || result.result.wallet === props.walletId,
+      'Plan details belong to a different wallet',
+    );
+
     const activationDate =
       result.result.subscription?.[0]?.activationDate ??
       new Date().toISOString();
@@ -37,7 +46,7 @@ export const useUpdatePlanDetails = (props: {
     const expiryDate = result.result.subscription?.[0]?.order?.expiryDate;
 
     const planDetails: IInheritancePlanDetails = {
-      walletId: result.result.wallet,
+      walletId: props.walletId ?? result.result.wallet,
       name: result.result.fullName ?? '',
       nominee:
         result.result.nominee?.map(n => ({

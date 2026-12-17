@@ -6,7 +6,7 @@ import {
   InheritanceBillingConfigResponse,
   parseServerDate,
 } from '~/services';
-import { AuthTokenConfig } from '~/services/utils';
+import { AuthTokenConfig, toLoggableError } from '~/services/utils';
 import logger from '~/utils/logger';
 
 import { isBillingServerError } from './planBilling';
@@ -61,9 +61,8 @@ export const useBillingConfig = (params: {
         }
       })
       .catch(error => {
-        // The fallback price keeps checkout usable until the server answers.
-        logger.warn('Could not fetch billing config');
-        logger.warn(error);
+        // Paying stays disabled until the config has been read.
+        logger.warn('Could not fetch billing config', toLoggableError(error));
       });
 
     return () => {

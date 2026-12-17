@@ -12,7 +12,7 @@ import {
 
 export type GoldPlanPaymentMethod = 'card' | 'code';
 
-export type GoldPlanCheckoutFailure = 'cancelled';
+export type GoldPlanCheckoutFailure = 'cancelled' | 'unknown';
 
 export interface IGoldPlanActivationDetails {
   expireAt?: number;

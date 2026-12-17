@@ -160,7 +160,9 @@ export const CardCheckout = () => {
         <Typography $fontSize={14}>{strings.card.totalLabel}</Typography>
         <Flex direction="column" align="flex-end" gap={4}>
           <Typography $fontSize={24} $fontWeight="semibold">
-            {format.amount(billingConfig.pricePerYear * years)}
+            {billingConfig.isLoaded
+              ? format.amount(billingConfig.pricePerYear * years)
+              : '—'}
           </Typography>
           <Typography $fontSize={12} color="muted">
             <LangDisplay
@@ -276,7 +278,7 @@ export const CardCheckout = () => {
           {paymentMethod === 'card' && isCardPaymentAvailable ? (
             <Button
               onClick={startCardCheckout}
-              disabled={isStartingCardCheckout}
+              disabled={isStartingCardCheckout || !billingConfig.isLoaded}
               isLoading={isStartingCardCheckout}
             >
               {cardButtonText}

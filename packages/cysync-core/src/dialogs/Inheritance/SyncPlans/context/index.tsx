@@ -28,6 +28,7 @@ import {
   InheritanceSyncPlansInitResponse,
   InheritanceUserTypeMap,
   toPlanBilling,
+  toStoredPlanBilling,
 } from '~/services';
 import { closeDialog, useAppDispatch } from '~/store';
 import { getDB } from '~/utils';
@@ -238,7 +239,7 @@ export const InheritanceSyncPlansDialogProvider: FC<
           };
 
           const billing = toPlanBilling(wallet.billing);
-          if (billing) plan.billing = billing;
+          if (billing) plan.billing = toStoredPlanBilling(billing);
 
           await insertInheritancePlan(db, plan);
         }

@@ -46,9 +46,13 @@ describe('inheritance billing utils', () => {
       );
     });
 
-    test('ignores unknown statuses and incomplete cards', () => {
+    test('does not guess an unknown status and drops incomplete cards', () => {
+      expect(
+        toPlanBilling({ status: 'somethingNew', autoRenew: true }),
+      ).toBeUndefined();
+
       const billing = toPlanBilling({
-        status: 'somethingNew',
+        status: 'active',
         autoRenew: true,
         card: { brand: 'visa' },
       });

@@ -1,11 +1,12 @@
 import { insertInheritancePlan } from '@cypherock/cysync-core-services';
 
-import { inheritancePlanService } from '~/services';
+import { inheritancePlanService, toStoredPlanBilling } from '~/services';
 import {
   createInheritanceDevSessionAuthTokenConfig,
   getInheritanceDevSessionWallets,
   isInheritanceDevSessionOwner,
 } from '~/services/inheritance/devSession';
+import { toLoggableError } from '~/services/utils';
 import { getDB } from '~/utils';
 import logger from '~/utils/logger';
 
@@ -38,7 +39,9 @@ export const importInheritanceDevSessionPlans = async () => {
       const fields = {
         purchasedAt: dates.purchasedAt,
         expireAt: dates.expireAt,
-        ...(dates.billing ? { billing: dates.billing } : {}),
+        ...(dates.billing
+          ? { billing: toStoredPlanBilling(dates.billing) }
+          : {}),
       };
 
       const existing = await db.inheritancePlan.getOne({
@@ -57,8 +60,7 @@ export const importInheritanceDevSessionPlans = async () => {
         });
       }
     } catch (error) {
-      logger.error('Failed to import dev session plan');
-      logger.error(error);
+      logger.error('Failed to import dev session plan', toLoggableError(error));
     }
   }
 };
