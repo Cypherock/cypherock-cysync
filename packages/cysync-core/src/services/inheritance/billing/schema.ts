@@ -28,6 +28,7 @@ export const billingConfigResultSchema = z.object({
   minYears: z.number().nullish(),
   maxYears: z.number().nullish(),
   graceDays: z.number().nullish(),
+  extendsFrom: z.string().nullish(),
 });
 
 export const billingSessionResultSchema = z.object({
@@ -58,6 +59,16 @@ export const billingSessionStatusResultSchema = z.object({
   kind: z.string().nullish(),
   expiresAt: z.string().nullish(),
   expiryDate: z.string().nullish(),
+  activationDate: z.string().nullish(),
+  payment: z
+    .object({
+      amount: z.number().nullish(),
+      currency: z.string().nullish(),
+      years: z.number().nullish(),
+      paidAt: z.string().nullish(),
+      card: billingCardSchema.nullish(),
+    })
+    .nullish(),
   reason: z.string().nullish(),
   billing: billingSchema.nullish(),
 });

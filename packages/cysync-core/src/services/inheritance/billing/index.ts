@@ -1,4 +1,6 @@
-import { inheritanceBillingMock } from './mock';
+import { ServerError } from '@cypherock/cysync-core-constants';
+
+import { inheritanceBillingMock, isInheritanceBillingMocked } from './mock';
 import {
   billingAutoRenewResultSchema,
   billingConfigResultSchema,
@@ -13,26 +15,49 @@ import {
   makeGetRequest,
   makePostRequest,
   runAndHandleServerErrors,
+  ServerResponseWithError,
 } from '../../utils';
 import { inheritanceBaseUrl } from '../common';
 
 export * from './schema';
 export * from './utils';
+export * from './mockPlans';
+export {
+  BILLING_MOCK_SCENARIO_KEY,
+  getInheritanceBillingMockScenario,
+  inheritanceBillingMock,
+  isInheritanceBillingMocked,
+} from './mock';
+export type { IInheritanceBillingMockScenario } from './mock';
 
 const baseUrl = `${inheritanceBaseUrl}/billing`;
 
-export const isInheritanceBillingMocked = () =>
-  Boolean(window.cysyncFeatureFlags?.COVER_BILLING_MOCK);
+const run = async <T>(
+  request: () => Promise<T>,
+  mock: () => Promise<T>,
+): Promise<ServerResponseWithError<T>> => {
+  if (!isInheritanceBillingMocked()) return runAndHandleServerErrors(request);
+
+  try {
+    return { result: await mock() };
+  } catch (error) {
+    if ((error as any)?.isServerError) return { error: error as ServerError };
+    throw error;
+  }
+};
+
+const sessionUrl = (sessionId: string) =>
+  `${baseUrl}/checkout/${encodeURIComponent(sessionId)}`;
 
 const getConfig = async (params: { authTokenConfig: AuthTokenConfig }) =>
-  runAndHandleServerErrors(() =>
-    isInheritanceBillingMocked()
-      ? inheritanceBillingMock.getConfig()
-      : makeGetRequest(
-          billingConfigResultSchema,
-          `${baseUrl}/config`,
-          params.authTokenConfig,
-        ),
+  run(
+    () =>
+      makeGetRequest(
+        billingConfigResultSchema,
+        `${baseUrl}/config`,
+        params.authTokenConfig,
+      ),
+    () => inheritanceBillingMock.getConfig(),
   );
 
 const createCheckout = async (params: {
@@ -40,89 +65,104 @@ const createCheckout = async (params: {
   autoRenew: boolean;
   authTokenConfig: AuthTokenConfig;
 }) =>
-  runAndHandleServerErrors(() =>
-    isInheritanceBillingMocked()
-      ? inheritanceBillingMock.createCheckout(params)
-      : makePostRequest(
-          billingSessionResultSchema,
-          `${baseUrl}/checkout`,
-          { years: params.years, autoRenew: params.autoRenew },
-          params.authTokenConfig,
-        ),
+  run(
+    () =>
+      makePostRequest(
+        billingSessionResultSchema,
+        `${baseUrl}/checkout`,
+        { years: params.years, autoRenew: params.autoRenew },
+        params.authTokenConfig,
+      ),
+    () => inheritanceBillingMock.createCheckout(params),
   );
 
 const createSetup = async (params: {
   purpose: InheritanceBillingSetupPurpose;
   authTokenConfig: AuthTokenConfig;
 }) =>
-  runAndHandleServerErrors(() =>
-    isInheritanceBillingMocked()
-      ? inheritanceBillingMock.createSetup(params)
-      : makePostRequest(
-          billingSessionResultSchema,
-          `${baseUrl}/setup`,
-          { purpose: params.purpose },
-          params.authTokenConfig,
-        ),
+  run(
+    () =>
+      makePostRequest(
+        billingSessionResultSchema,
+        `${baseUrl}/setup`,
+        { purpose: params.purpose },
+        params.authTokenConfig,
+      ),
+    () => inheritanceBillingMock.createSetup(params),
   );
 
 const addYears = async (params: {
   years: number;
   authTokenConfig: AuthTokenConfig;
 }) =>
-  runAndHandleServerErrors(() =>
-    isInheritanceBillingMocked()
-      ? inheritanceBillingMock.addYears(params)
-      : makePostRequest(
-          billingSessionResultSchema,
-          `${baseUrl}/add-years`,
-          { years: params.years },
-          params.authTokenConfig,
-        ),
+  run(
+    () =>
+      makePostRequest(
+        billingSessionResultSchema,
+        `${baseUrl}/add-years`,
+        { years: params.years },
+        params.authTokenConfig,
+      ),
+    () => inheritanceBillingMock.addYears(params),
   );
 
 const getSessionStatus = async (params: {
   sessionId: string;
   authTokenConfig: AuthTokenConfig;
 }) =>
-  runAndHandleServerErrors(() =>
-    isInheritanceBillingMocked()
-      ? inheritanceBillingMock.getSessionStatus(params)
-      : makeGetRequest(
-          billingSessionStatusResultSchema,
-          `${baseUrl}/checkout/${encodeURIComponent(params.sessionId)}`,
-          params.authTokenConfig,
-        ),
+  run(
+    () =>
+      makeGetRequest(
+        billingSessionStatusResultSchema,
+        sessionUrl(params.sessionId),
+        params.authTokenConfig,
+      ),
+    () => inheritanceBillingMock.getSessionStatus(params),
+  );
+
+const cancelSession = async (params: {
+  sessionId: string;
+  authTokenConfig: AuthTokenConfig;
+}) =>
+  run(
+    () =>
+      makePostRequest(
+        billingSessionStatusResultSchema,
+        `${sessionUrl(params.sessionId)}/cancel`,
+        {},
+        params.authTokenConfig,
+      ),
+    () => inheritanceBillingMock.cancelSession(params),
   );
 
 const setAutoRenew = async (params: {
   enabled: boolean;
   authTokenConfig: AuthTokenConfig;
 }) =>
-  runAndHandleServerErrors(() =>
-    isInheritanceBillingMocked()
-      ? inheritanceBillingMock.setAutoRenew(params)
-      : makePostRequest(
-          billingAutoRenewResultSchema,
-          `${baseUrl}/auto-renew`,
-          { enabled: params.enabled },
-          params.authTokenConfig,
-        ),
+  run(
+    () =>
+      makePostRequest(
+        billingAutoRenewResultSchema,
+        `${baseUrl}/auto-renew`,
+        { enabled: params.enabled },
+        params.authTokenConfig,
+      ),
+    () => inheritanceBillingMock.setAutoRenew(params),
   );
 
 const redeemCoupon = async (params: {
   coupon: string;
   authTokenConfig: AuthTokenConfig;
 }) =>
-  runAndHandleServerErrors(() =>
-    isInheritanceBillingMocked()
-      ? inheritanceBillingMock.redeemCoupon()
-      : makePostRequest(
-          billingRedeemCouponResultSchema,
-          `${baseUrl}/redeem-coupon`,
-          { coupon: params.coupon },
-          params.authTokenConfig,
-        ),
+  run(
+    () =>
+      makePostRequest(
+        billingRedeemCouponResultSchema,
+        `${baseUrl}/redeem-coupon`,
+        { coupon: params.coupon },
+        params.authTokenConfig,
+      ),
+    () => inheritanceBillingMock.redeemCoupon(),
   );
 
 export const inheritanceBillingService = {
@@ -131,6 +171,7 @@ export const inheritanceBillingService = {
   createSetup,
   addYears,
   getSessionStatus,
+  cancelSession,
   setAutoRenew,
   redeemCoupon,
 };

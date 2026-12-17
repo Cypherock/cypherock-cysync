@@ -85,11 +85,31 @@ export const formatBillingCard = (card?: { brand: string; last4: string }) => {
   return `${brand} •• ${card.last4}`;
 };
 
+// The server's expiry rule: the same UTC month, day and time N years later,
+// with 29 February landing on 28 February in a non-leap year.
 export const addYearsToTimestamp = (timestamp: number, years: number) => {
-  const date = new Date(timestamp);
-  date.setFullYear(date.getFullYear() + years);
-  return date.getTime();
+  const base = new Date(timestamp);
+  const result = new Date(base);
+  result.setUTCFullYear(base.getUTCFullYear() + years);
+  if (result.getUTCMonth() !== base.getUTCMonth()) result.setUTCDate(0);
+  return result.getTime();
 };
+
+export interface IActiveUntilPreview {
+  date: number;
+  isApproximate: boolean;
+}
+
+// `extendsFrom` comes from the billing config. Without it the period starts
+// when the payment is applied, so the preview can only be approximate.
+export const previewActiveUntil = (
+  extendsFrom: number | undefined,
+  years: number,
+  now: number,
+): IActiveUntilPreview => ({
+  date: addYearsToTimestamp(extendsFrom ?? now, years),
+  isApproximate: extendsFrom === undefined,
+});
 
 export const getDaysLeft = (until: number, now: number) =>
   Math.max(0, Math.ceil((until - now) / DAY_IN_MS));
