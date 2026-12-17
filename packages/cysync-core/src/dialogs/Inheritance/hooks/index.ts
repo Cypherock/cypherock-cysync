@@ -6,4 +6,5 @@ export * from './getServerPlanDates';
 export * from './useBillingSession';
 export * from './useBillingConfig';
 export * from './planBilling';
+export * from './devSession';
 export * from './useBillingFormatters';

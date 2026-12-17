@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { openInheritancePlanLoginDialog } from '~/actions';
+import { useUpdatePlanDetails } from '~/dialogs/Inheritance/hooks/useUpdatePlanDetails';
 import { useQuery, useMemoReturn } from '~/hooks';
 import {
   getMockInheritancePlanDetails,
@@ -10,6 +11,10 @@ import {
   MOCK_AUTH_TOKENS,
 } from '~/services';
 import {
+  createInheritanceDevSessionAuthTokenConfig,
+  getInheritanceDevSessionWallet,
+} from '~/services/inheritance/devSession';
+import {
   useAppSelector,
   selectInheritancePlans,
   useAppDispatch,
@@ -17,6 +22,7 @@ import {
   updateInheritancePlanDetails,
   updateSeedAuthTokens,
 } from '~/store';
+import logger from '~/utils/logger';
 
 export const useInheritancePlanPage = () => {
   const navigate = useNavigate();
@@ -69,6 +75,39 @@ export const useInheritancePlanPage = () => {
       }),
     );
   }, [plan, planDetails]);
+
+  // Development only: seeded local-server plans open without a device.
+  const devSessionAuthTokenConfig = useMemo(() => {
+    const wallet = getInheritanceDevSessionWallet(plan?.walletId);
+    if (!wallet || plan?.isNominee) return undefined;
+
+    return {
+      wallet,
+      authTokenConfig: createInheritanceDevSessionAuthTokenConfig(wallet),
+    };
+  }, [plan?.walletId, plan?.isNominee]);
+  const { fetchAndUpdatePlan } = useUpdatePlanDetails({
+    authTokenConfig: devSessionAuthTokenConfig?.authTokenConfig,
+  });
+
+  useEffect(() => {
+    if (!plan || planDetails || !devSessionAuthTokenConfig) return;
+
+    const { wallet } = devSessionAuthTokenConfig;
+    dispatch(
+      updateSeedAuthTokens({
+        walletId: plan.walletId,
+        authTokens: {
+          accessToken: wallet.accessToken,
+          refreshToken: wallet.refreshToken,
+        },
+      }),
+    );
+    fetchAndUpdatePlan().catch(error => {
+      logger.error('Failed to load dev session plan details');
+      logger.error(error);
+    });
+  }, [plan?.walletId, planDetails, devSessionAuthTokenConfig]);
 
   const onUnlock = useCallback(() => {
     if (!plan) return;

@@ -16,6 +16,10 @@ import {
 } from '~/actions';
 import { isCoverAutoRenewEnabled } from '~/dialogs/Inheritance/hooks/planBilling';
 import { isInheritanceBillingMocked } from '~/services';
+import {
+  getInheritanceDevSessionWallets,
+  isInheritanceDevSessionOwner,
+} from '~/services/inheritance/devSession';
 import { analyticsService, ANALYTICS_EVENTS } from '~/services/analytics';
 import {
   selectInheritancePlans,
@@ -70,6 +74,18 @@ export const InheritanceChoosePlan: FC = () => {
     dispatch(openInheritanceGoldPlanPurchaseDialog({ isMockCheckout: true }));
   }, [dispatch]);
 
+  const devSessionWallets = useMemo(
+    () =>
+      isCoverAutoRenewEnabled()
+        ? getInheritanceDevSessionWallets().filter(
+            wallet =>
+              isInheritanceDevSessionOwner(wallet) &&
+              wallet.planType?.toLowerCase() !== 'silver',
+          )
+        : [],
+    [],
+  );
+
   return (
     <InheritancePageLayout
       {...(isInheritanceBillingMocked() && isCoverAutoRenewEnabled()
@@ -80,6 +96,26 @@ export const InheritanceChoosePlan: FC = () => {
         : {})}
     >
       <Container direction="column" gap={24} $flex={1}>
+        {devSessionWallets.length > 0 && (
+          <Flex gap={8} $flexWrap="wrap">
+            {devSessionWallets.map(wallet => (
+              <Button
+                key={wallet.walletId}
+                variant="secondary"
+                size="sm"
+                onClick={() =>
+                  dispatch(
+                    openInheritanceGoldPlanPurchaseDialog({
+                      devSessionWalletId: wallet.walletId,
+                    }),
+                  )
+                }
+              >
+                {`Dev: checkout ${wallet.walletName}`}
+              </Button>
+            ))}
+          </Flex>
+        )}
         <Container width="100%" justify="space-between" pt={4}>
           <Button
             variant="icon"

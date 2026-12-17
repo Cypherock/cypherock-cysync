@@ -18,6 +18,10 @@ import React, {
 } from 'react';
 
 import { constants, routes, ServerErrorType } from '~/constants';
+import {
+  createInheritanceDevSessionAuthTokenConfig,
+  getInheritanceDevSessionWallet,
+} from '~/services/inheritance/devSession';
 import { AuthTokenConfig } from '~/services/utils';
 import {
   useAsync,
@@ -84,6 +88,8 @@ export const InheritanceGoldPlanPurchaseDialogContext: Context<InheritanceGoldPl
 export interface InheritanceGoldPlanPurchaseDialogProps {
   // Development only: opens straight at checkout against the billing mock.
   isMockCheckout?: boolean;
+  // Development only: opens at checkout for a seeded local-server wallet.
+  devSessionWalletId?: string;
 }
 
 export interface InheritanceGoldPlanPurchaseDialogContextProviderProps
@@ -102,7 +108,20 @@ const mockAuthTokenConfig: AuthTokenConfig = {
 
 export const InheritanceGoldPlanPurchaseDialogProvider: FC<
   InheritanceGoldPlanPurchaseDialogContextProviderProps
-> = ({ children, isMockCheckout: isMockCheckoutRequested }) => {
+> = ({
+  children,
+  isMockCheckout: isMockCheckoutRequested,
+  devSessionWalletId,
+}) => {
+  const [devSessionWallet] = useState(() =>
+    devSessionWalletId && isCoverAutoRenewEnabled()
+      ? getInheritanceDevSessionWallet(devSessionWalletId)
+      : undefined,
+  );
+  const [devSessionAccessToken, setDevSessionAccessToken] = useState(
+    devSessionWallet?.accessToken,
+  );
+
   const isMockCheckout =
     Boolean(isMockCheckoutRequested) &&
     isInheritanceBillingMocked() &&
@@ -117,7 +136,7 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
     currentDialog,
     isDeviceRequired,
     tabs,
-  } = useGoldPlanDialogHanlders(isMockCheckout);
+  } = useGoldPlanDialogHanlders(isMockCheckout || Boolean(devSessionWallet));
 
   // Development only: every mock checkout starts without a plan.
   useState(() => {
@@ -150,8 +169,24 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
     }));
   }, [wallets, deletedWallets, plans]);
 
+  const devSessionCheckoutWallet = devSessionWallet
+    ? ({
+        __id: devSessionWallet.walletId,
+        name: devSessionWallet.walletName,
+      } as IWallet)
+    : undefined;
+  const devSessionAuthTokenConfig = useMemo(
+    () =>
+      devSessionWallet && devSessionAccessToken
+        ? createInheritanceDevSessionAuthTokenConfig(
+            { ...devSessionWallet, accessToken: devSessionAccessToken },
+            setDevSessionAccessToken,
+          )
+        : undefined,
+    [devSessionWallet, devSessionAccessToken],
+  );
   const [selectedWallet, setSelectedWallet] = useState<IWallet | undefined>(
-    isMockCheckout ? mockCheckoutWallet : undefined,
+    isMockCheckout ? mockCheckoutWallet : devSessionCheckoutWallet,
   );
   const [isSubmittingReminderDetails, setIsSubmittingReminderDetails] =
     useState(false);
@@ -294,8 +329,10 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
 
   const authTokenConfig = useMemo(
     () =>
-      isMockCheckout ? mockAuthTokenConfig : walletAuthService.authTokenConfig,
-    [walletAuthService, isMockCheckout],
+      isMockCheckout
+        ? mockAuthTokenConfig
+        : devSessionAuthTokenConfig ?? walletAuthService.authTokenConfig,
+    [walletAuthService, isMockCheckout, devSessionAuthTokenConfig],
   );
   const onRetryFuncMap = useMemo<
     Record<number, Record<number, (() => boolean) | undefined> | undefined>
@@ -1066,6 +1103,7 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
 
 InheritanceGoldPlanPurchaseDialogProvider.defaultProps = {
   isMockCheckout: undefined,
+  devSessionWalletId: undefined,
 };
 
 export function useInheritanceGoldPlanPurchaseDialog(): InheritanceGoldPlanPurchaseDialogContextInterface {

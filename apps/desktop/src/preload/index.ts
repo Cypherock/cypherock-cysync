@@ -235,6 +235,7 @@ const vendorSpecificFeatureFlags = (() => {
     modifiedFeatureFlags.COVER = false;
     modifiedFeatureFlags.COVER_AUTO_RENEW = false;
     modifiedFeatureFlags.COVER_BILLING_MOCK = false;
+    modifiedFeatureFlags.COVER_DEV_SESSION = false;
     modifiedFeatureFlags.DEEPLINK = false;
     modifiedFeatureFlags.SWAP = true;
     modifiedFeatureFlags.AFFILIATE = false;
