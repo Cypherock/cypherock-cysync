@@ -26,7 +26,6 @@ import {
   useStateWithRef,
 } from '~/hooks';
 import {
-  addYearsToTimestamp,
   BILLING_REASON_CARD_COUNTRY,
   inheritanceBillingMock,
   inheritanceBillingService,
@@ -54,6 +53,7 @@ import {
   InheritanceGoldPlanPurchaseDialogContextInterface,
   IWalletForSelection,
 } from './types';
+import { resolvePaidPlan, toPaymentSummary } from './paidPlan';
 import { tabIndicies, useGoldPlanDialogHanlders } from './useDialogHandler';
 import { useExecutorRegistration } from './useExecutorRegistraion';
 import { useNomineeRegistration } from './useNomineeRegistration';
@@ -196,10 +196,10 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
   const [isTermsAccepted, setIsTermsAccepted] = useState(false);
   const [retryIndex, setRetryIndex] = useState(0);
   const [coupon, setCoupon, couponRef] = useStateWithRef('');
-  const [applyingCouponError, setApplyingCouponError] = useState<
-    | { heading: string; subtext: string; isForDifferentPlan?: boolean }
-    | undefined
-  >();
+  const [applyingCouponError, setApplyingCouponError] =
+    useState<
+      InheritanceGoldPlanPurchaseDialogContextInterface['applyingCouponError']
+    >();
   const [couponDuration, setCouponDuration] = useState('');
   const [couponExpiryDate, setCouponExpiryDate] = useState<
     number | undefined
@@ -508,6 +508,7 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
           heading: ownText?.heading ?? paymentError.errorHeading,
           subtext: ownText ? ownText.subtext ?? '' : codeSubtext,
           isForDifferentPlan: Boolean(error?.isForDifferentPlan),
+          isServerRefusal: Boolean(ownText),
         });
         return false;
       }
@@ -618,23 +619,11 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
   ) => {
     if (!selectedWallet) return;
 
-    const purchasedAt = parseServerDate(status.activationDate) ?? Date.now();
-    let serverExpiry = parseServerDate(
-      status.expiryDate ?? status.billing?.expiryDate,
-    );
-    let billing = toPlanBilling(status.billing);
-
-    if (serverExpiry === undefined || !billing) {
-      const fetched = await fetchPlanBilling(authTokenConfig);
-      serverExpiry = serverExpiry ?? fetched.expireAt;
-      billing = billing ?? fetched.billing;
-    }
-
-    // The local plan row needs a date; the estimate is only used when the
-    // server could not be read at all and is replaced by the next sync.
-    const expireAt =
-      serverExpiry ?? addYearsToTimestamp(purchasedAt, session.years ?? years);
-    const paidCard = status.payment?.card;
+    const { purchasedAt, expireAt, billing } = await resolvePaidPlan({
+      status,
+      years: session.years ?? years,
+      fetchPlan: () => fetchPlanBilling(authTokenConfig),
+    });
 
     if (!isMockCheckout) {
       await insertInheritancePlan(getDB(), {
@@ -651,13 +640,7 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
     setActivationDetails({
       expireAt,
       billing,
-      paidAmount: status.payment?.amount ?? session.amount ?? undefined,
-      paidCurrency: status.payment?.currency ?? session.currency ?? undefined,
-      paidCard:
-        paidCard?.brand && paidCard.last4
-          ? { brand: paidCard.brand, last4: paidCard.last4 }
-          : undefined,
-      isAutoRenewRefused: status.reason === BILLING_REASON_CARD_COUNTRY,
+      ...toPaymentSummary(status, session),
     });
   };
 

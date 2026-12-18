@@ -84,6 +84,53 @@ export interface DashboardWalletProps extends WidthProps {
   onPayNow?: () => void;
 }
 
+const PlanStatusIcons: FC<{
+  icon?: string;
+  hasBillingDisplay: boolean;
+  isExpiring: boolean;
+  isExpired: boolean;
+}> = ({ icon, hasBillingDisplay, isExpiring, isExpired }) => {
+  const showExpiring = hasBillingDisplay
+    ? icon === 'expiring'
+    : isExpiring && !isExpired;
+  const showExpired = hasBillingDisplay ? icon === 'alert' : isExpired;
+
+  return (
+    <>
+      {showExpiring && <StyledExpiringPlanIcon />}
+      {showExpired && <StyledExpiredPlanIcon />}
+    </>
+  );
+};
+
+PlanStatusIcons.defaultProps = {
+  icon: undefined,
+};
+
+const PayNowButton: FC<{ label?: string; onPayNow?: () => void }> = ({
+  label,
+  onPayNow,
+}) => {
+  if (!onPayNow || !label) return null;
+
+  return (
+    <PayNowChip
+      type="button"
+      onClick={e => {
+        e.stopPropagation();
+        onPayNow();
+      }}
+    >
+      {label}
+    </PayNowChip>
+  );
+};
+
+PayNowButton.defaultProps = {
+  label: undefined,
+  onPayNow: undefined,
+};
+
 export const DashboardWallet: FC<DashboardWalletProps> = ({
   isNone,
   type,
@@ -254,22 +301,17 @@ export const DashboardWallet: FC<DashboardWalletProps> = ({
               </TransitionTextWrapper>
             </TimerText>
           </TimerContainer>
-          {(billingDisplay
-            ? billingDisplay.icon === 'expiring'
-            : isExpiring && !isExpired) && <StyledExpiringPlanIcon />}
-          {(billingDisplay ? billingDisplay.icon === 'alert' : isExpired) && (
-            <StyledExpiredPlanIcon />
-          )}
-          {isPaymentPending && onPayNow && lang.dashboard.wallet.payNow && (
-            <PayNowChip
-              type="button"
-              onClick={e => {
-                e.stopPropagation();
-                onPayNow();
-              }}
-            >
-              {lang.dashboard.wallet.payNow}
-            </PayNowChip>
+          <PlanStatusIcons
+            icon={billingDisplay?.icon}
+            hasBillingDisplay={Boolean(billingDisplay)}
+            isExpiring={isExpiring}
+            isExpired={isExpired}
+          />
+          {isPaymentPending && (
+            <PayNowButton
+              label={lang.dashboard.wallet.payNow}
+              onPayNow={onPayNow}
+            />
           )}
           {isPaymentPending && (
             <StyledExpiredClockIcon fill={theme.palette.info.main} />

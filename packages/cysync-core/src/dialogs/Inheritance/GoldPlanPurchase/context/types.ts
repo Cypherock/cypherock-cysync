@@ -79,6 +79,9 @@ export interface InheritanceGoldPlanPurchaseDialogContextInterface {
     heading: string;
     subtext: string;
     isForDifferentPlan?: boolean;
+    // The heading and subtext are the server's own refusal (rate limit,
+    // expired code), not a problem with the code that was typed.
+    isServerRefusal?: boolean;
   };
   couponDuration: string;
   onNomineeDetailsSubmit: (params: boolean, index: number) => void;

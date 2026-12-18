@@ -15,6 +15,47 @@ import {
   updateInheritancePlanBilling,
 } from './planBilling';
 
+type ServerPlan = NonNullable<
+  Awaited<ReturnType<typeof inheritancePlanService.getPlan>>['result']
+>;
+
+interface IServerPerson {
+  name?: string | null;
+  email?: string | null;
+  alternateEmail?: string | null;
+}
+
+const toPerson = (person?: IServerPerson | null) => ({
+  name: person?.name ?? '',
+  email: person?.email ?? '',
+  alternateEmail: person?.alternateEmail ?? '',
+});
+
+const toPlanDetails = (
+  serverPlan: ServerPlan,
+  walletId?: string,
+): IInheritancePlanDetails => {
+  const subscription = serverPlan.subscription?.[0];
+  const activationDate =
+    subscription?.activationDate ?? new Date().toISOString();
+  const expiryDate = subscription?.order?.expiryDate;
+
+  return {
+    walletId: walletId ?? serverPlan.wallet,
+    name: serverPlan.fullName ?? '',
+    nominee: serverPlan.nominee?.map(toPerson) ?? [],
+    ...(serverPlan.executor !== undefined
+      ? { executor: toPerson(serverPlan.executor) }
+      : {}),
+    owner: toPerson(serverPlan.owner),
+    activationDate: new Date(activationDate).getTime(),
+    expiryDate: expiryDate ? new Date(expiryDate).getTime() : undefined,
+    billing: toPlanBilling(serverPlan.billing),
+    reminderPeriod:
+      reminderPeriodStringToNumMap[serverPlan.emailConfig?.frequency ?? ''],
+  };
+};
+
 export const useUpdatePlanDetails = (props: {
   authTokenConfig?: AuthTokenConfig;
   // The wallet the request is authenticated as, when the caller knows it.
@@ -39,43 +80,7 @@ export const useUpdatePlanDetails = (props: {
       'Plan details belong to a different wallet',
     );
 
-    const activationDate =
-      result.result.subscription?.[0]?.activationDate ??
-      new Date().toISOString();
-
-    const expiryDate = result.result.subscription?.[0]?.order?.expiryDate;
-
-    const planDetails: IInheritancePlanDetails = {
-      walletId: props.walletId ?? result.result.wallet,
-      name: result.result.fullName ?? '',
-      nominee:
-        result.result.nominee?.map(n => ({
-          name: n.name ?? '',
-          email: n.email ?? '',
-          alternateEmail: n.alternateEmail ?? '',
-        })) ?? [],
-      ...(result.result.executor !== undefined
-        ? {
-            executor: {
-              name: result.result.executor?.name ?? '',
-              email: result.result.executor?.email ?? '',
-              alternateEmail: result.result.executor?.alternateEmail ?? '',
-            },
-          }
-        : {}),
-      owner: {
-        name: result.result.owner?.name ?? '',
-        email: result.result.owner?.email ?? '',
-        alternateEmail: result.result.owner?.alternateEmail ?? '',
-      },
-      activationDate: new Date(activationDate).getTime(),
-      expiryDate: expiryDate ? new Date(expiryDate).getTime() : undefined,
-      billing: toPlanBilling(result.result.billing),
-      reminderPeriod:
-        reminderPeriodStringToNumMap[
-          result.result.emailConfig?.frequency ?? ''
-        ],
-    };
+    const planDetails = toPlanDetails(result.result, props.walletId);
 
     if (isCoverAutoRenewEnabled()) {
       await updateInheritancePlanBilling(planDetails.walletId, {

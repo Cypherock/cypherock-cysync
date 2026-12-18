@@ -25,104 +25,47 @@ import { Layout } from '../../Layout';
 
 const COUPON_LENGTH = 14;
 
-export const CardCheckout = () => {
-  const lang = useAppSelector(selectLanguage);
-  const strings = lang.strings.inheritanceBilling.checkout;
+type CheckoutStrings = ReturnType<
+  typeof selectLanguage
+>['strings']['inheritanceBilling']['checkout'];
 
+const useCheckoutStrings = () =>
+  useAppSelector(selectLanguage).strings.inheritanceBilling.checkout;
+
+const getCodeErrorSubtext = (
+  error: {
+    subtext: string;
+    isForDifferentPlan?: boolean;
+    isServerRefusal?: boolean;
+  },
+  strings: CheckoutStrings,
+) => {
+  if (error.isServerRefusal) return error.subtext;
+
+  return error.isForDifferentPlan
+    ? strings.code.error.differentPlanSubtext
+    : strings.code.error.subtext;
+};
+
+const CardPaymentOption: React.FC<{
+  activeUntil: string;
+  isBusy: boolean;
+  onSelect: () => void;
+}> = ({ activeUntil, isBusy, onSelect }) => {
+  const strings = useCheckoutStrings();
   const {
-    goTo,
     billingConfig,
-    isCardPaymentAvailable,
-    isBillingRefused,
     paymentMethod,
-    setPaymentMethod,
     years,
     setYears,
     autoRenew,
     setAutoRenew,
-    startCardCheckout,
-    isStartingCardCheckout,
-    checkoutFailure,
-    clearCheckoutFailure,
-    applyCoupon,
-    removeCoupon,
-    isApplyingCoupon,
-    applyingCouponError,
-    couponDuration,
-    couponExpiryDate,
-    isActivatingCoupon,
-    activateCoupon,
   } = useInheritanceGoldPlanPurchaseDialog();
-
   const format = useBillingFormatters(billingConfig.currency);
-
-  const [tempCoupon, setTempCoupon] = useState('');
-  const [isValidCoupon, setIsValidCoupon] = useState(false);
-  const [isPlanActivated, setIsPlanActivated] = useState(false);
-
   const price = format.amount(billingConfig.pricePerYear);
-  const activeUntil = useMemo(() => {
-    const preview = previewActiveUntil(
-      billingConfig.extendsFrom,
-      years,
-      Date.now(),
-    );
-    const date = format.date(preview.date);
 
-    return preview.isApproximate
-      ? parseLangTemplate(strings.card.approximateDate, { date })
-      : date;
-  }, [years, format, billingConfig.extendsFrom, strings]);
-
-  const codeActiveUntil = useMemo(() => {
-    if (couponExpiryDate) return format.date(couponExpiryDate);
-
-    const couponYears = parseInt(couponDuration.split(' ')[0], 10);
-    if (Number.isNaN(couponYears)) return undefined;
-
-    return format.date(addYearsToTimestamp(Date.now(), couponYears));
-  }, [couponExpiryDate, couponDuration, format]);
-
-  const onApply = async () => {
-    const isValid = await applyCoupon(tempCoupon);
-    setIsValidCoupon(isValid);
-  };
-
-  const onRemove = () => {
-    setTempCoupon('');
-    removeCoupon();
-    setIsValidCoupon(false);
-    setIsPlanActivated(false);
-  };
-
-  const onActivate = async () => {
-    const isActivated = await activateCoupon();
-    setIsPlanActivated(isActivated);
-  };
-
-  const selectMethod = (method: 'card' | 'code') => {
-    if (method === 'card' && !isCardPaymentAvailable) return;
-
-    clearCheckoutFailure();
-    setPaymentMethod(method);
-  };
-
-  const onPayWithCrypto = () => {
-    window.open(constants.inheritance.goldPlanPurchaseLink, '_blank');
-    selectMethod('code');
-  };
-
-  useEffect(() => {
-    if (isPlanActivated) {
-      goTo(tabIndicies.success.tabNumber, tabIndicies.success.dialogs.offer);
-    }
-  }, [isPlanActivated]);
-
-  const isBusy = isStartingCardCheckout || isActivatingCoupon;
-
-  const cardOption = (
+  return (
     <PaymentOption
-      key="card"
       title={strings.card.title}
       trailing={
         <Typography $fontSize={12} color="muted">
@@ -130,7 +73,7 @@ export const CardCheckout = () => {
         </Typography>
       }
       isSelected={paymentMethod === 'card'}
-      onSelect={() => selectMethod('card')}
+      onSelect={onSelect}
       disabled={isBusy}
     >
       <Flex justify="space-between" align="center" gap={16}>
@@ -193,24 +136,47 @@ export const CardCheckout = () => {
       />
     </PaymentOption>
   );
+};
 
-  const codeOption = (
+interface ICodeState {
+  value: string;
+  isValid: boolean;
+  activeUntil?: string;
+  onChange: (value: string) => void;
+  onApply: () => void;
+  onRemove: () => void;
+}
+
+const CodePaymentOption: React.FC<{
+  code: ICodeState;
+  isBusy: boolean;
+  onSelect: () => void;
+}> = ({ code, isBusy, onSelect }) => {
+  const strings = useCheckoutStrings();
+  const {
+    paymentMethod,
+    isApplyingCoupon,
+    applyingCouponError,
+    couponDuration,
+    isActivatingCoupon,
+  } = useInheritanceGoldPlanPurchaseDialog();
+
+  return (
     <PaymentOption
-      key="code"
       title={strings.code.title}
       subtitle={strings.code.subtitle}
       isSelected={paymentMethod === 'code'}
-      onSelect={() => selectMethod('code')}
+      onSelect={onSelect}
       disabled={isBusy}
     >
       <CouponInput
         width="full"
-        isApplied={isValidCoupon}
+        isApplied={code.isValid}
         isInvalid={Boolean(applyingCouponError)}
-        value={tempCoupon}
-        onApply={onApply}
-        onDelete={onRemove}
-        onChange={setTempCoupon}
+        value={code.value}
+        onApply={code.onApply}
+        onDelete={code.onRemove}
+        onChange={code.onChange}
         appliedText={strings.code.applied}
         applyButtonText={strings.code.apply}
         placeholderText={strings.code.placeholder}
@@ -219,16 +185,16 @@ export const CardCheckout = () => {
         couponLength={COUPON_LENGTH}
         autoFocus
       />
-      {isValidCoupon && (
+      {code.isValid && (
         <Flex justify="space-between" gap={16}>
           <Typography $fontSize={12} color="muted">
             {strings.code.durationLabel}
           </Typography>
           <Typography $fontSize={12}>
-            {codeActiveUntil ? (
+            {code.activeUntil ? (
               <LangDisplay
                 text={strings.code.durationValue}
-                variables={{ duration: couponDuration, date: codeActiveUntil }}
+                variables={{ duration: couponDuration, date: code.activeUntil }}
               />
             ) : (
               couponDuration
@@ -239,16 +205,181 @@ export const CardCheckout = () => {
       {applyingCouponError && (
         <Flex direction="column" gap={4}>
           <Typography $fontSize={14} color="error">
-            {strings.code.error.heading}
+            {applyingCouponError.isServerRefusal
+              ? applyingCouponError.heading
+              : strings.code.error.heading}
           </Typography>
           <Typography $fontSize={12} color="muted">
-            {applyingCouponError.isForDifferentPlan
-              ? strings.code.error.differentPlanSubtext
-              : strings.code.error.subtext}
+            {getCodeErrorSubtext(applyingCouponError, strings)}
           </Typography>
         </Flex>
       )}
     </PaymentOption>
+  );
+};
+
+const CheckoutFooter: React.FC<{
+  isValidCoupon: boolean;
+  onActivate: () => void;
+}> = ({ isValidCoupon, onActivate }) => {
+  const lang = useAppSelector(selectLanguage);
+  const strings = lang.strings.inheritanceBilling.checkout;
+  const {
+    billingConfig,
+    isCardPaymentAvailable,
+    paymentMethod,
+    startCardCheckout,
+    isStartingCardCheckout,
+    checkoutFailure,
+    isActivatingCoupon,
+  } = useInheritanceGoldPlanPurchaseDialog();
+  const isPayingByCard = paymentMethod === 'card' && isCardPaymentAvailable;
+
+  return (
+    <Flex direction="column" align="center" gap={16}>
+      {isPayingByCard ? (
+        <Button
+          onClick={startCardCheckout}
+          disabled={
+            isStartingCardCheckout ||
+            !billingConfig.isLoaded ||
+            checkoutFailure === 'unapplied'
+          }
+          isLoading={isStartingCardCheckout}
+        >
+          {checkoutFailure ? strings.card.retryButton : strings.card.button}
+        </Button>
+      ) : (
+        <Button
+          onClick={onActivate}
+          disabled={!isValidCoupon || isActivatingCoupon}
+          isLoading={isActivatingCoupon}
+        >
+          {lang.strings.buttons.confirm}
+        </Button>
+      )}
+      {isPayingByCard && (
+        <Typography $fontSize={12} color="muted" $textAlign="center">
+          <LangDisplay text={strings.card.footnote} />
+        </Typography>
+      )}
+    </Flex>
+  );
+};
+
+export const CardCheckout = () => {
+  const lang = useAppSelector(selectLanguage);
+  const strings = lang.strings.inheritanceBilling.checkout;
+
+  const {
+    goTo,
+    billingConfig,
+    isCardPaymentAvailable,
+    isBillingRefused,
+    paymentMethod,
+    setPaymentMethod,
+    years,
+    isStartingCardCheckout,
+    checkoutFailure,
+    clearCheckoutFailure,
+    applyCoupon,
+    removeCoupon,
+    couponDuration,
+    couponExpiryDate,
+    isActivatingCoupon,
+    activateCoupon,
+  } = useInheritanceGoldPlanPurchaseDialog();
+
+  const format = useBillingFormatters(billingConfig.currency);
+
+  const [tempCoupon, setTempCoupon] = useState('');
+  const [isValidCoupon, setIsValidCoupon] = useState(false);
+  const [isPlanActivated, setIsPlanActivated] = useState(false);
+
+  const activeUntil = useMemo(() => {
+    const preview = previewActiveUntil(
+      billingConfig.extendsFrom,
+      years,
+      Date.now(),
+    );
+    const date = format.date(preview.date);
+
+    return preview.isApproximate
+      ? parseLangTemplate(strings.card.approximateDate, { date })
+      : date;
+  }, [years, format, billingConfig.extendsFrom, strings]);
+
+  const codeActiveUntil = useMemo(() => {
+    if (couponExpiryDate) return format.date(couponExpiryDate);
+
+    const couponYears = parseInt(couponDuration.split(' ')[0], 10);
+    if (Number.isNaN(couponYears)) return undefined;
+
+    return format.date(addYearsToTimestamp(Date.now(), couponYears));
+  }, [couponExpiryDate, couponDuration, format]);
+
+  const onApply = async () => {
+    const isValid = await applyCoupon(tempCoupon);
+    setIsValidCoupon(isValid);
+  };
+
+  const onRemove = () => {
+    setTempCoupon('');
+    removeCoupon();
+    setIsValidCoupon(false);
+    setIsPlanActivated(false);
+  };
+
+  const onActivate = async () => {
+    const isActivated = await activateCoupon();
+    setIsPlanActivated(isActivated);
+  };
+
+  const selectMethod = (method: 'card' | 'code') => {
+    if (method === 'card' && !isCardPaymentAvailable) return;
+
+    clearCheckoutFailure();
+    setPaymentMethod(method);
+  };
+
+  const onPayWithCrypto = () => {
+    window.open(constants.inheritance.goldPlanPurchaseLink, '_blank');
+    selectMethod('code');
+  };
+
+  useEffect(() => {
+    if (isPlanActivated) {
+      goTo(tabIndicies.success.tabNumber, tabIndicies.success.dialogs.offer);
+    }
+  }, [isPlanActivated]);
+
+  const isBusy = isStartingCardCheckout || isActivatingCoupon;
+
+  const code: ICodeState = {
+    value: tempCoupon,
+    isValid: isValidCoupon,
+    activeUntil: codeActiveUntil,
+    onChange: setTempCoupon,
+    onApply,
+    onRemove,
+  };
+
+  const cardOption = (
+    <CardPaymentOption
+      key="card"
+      activeUntil={activeUntil}
+      isBusy={isBusy}
+      onSelect={() => selectMethod('card')}
+    />
+  );
+
+  const codeOption = (
+    <CodePaymentOption
+      key="code"
+      code={code}
+      isBusy={isBusy}
+      onSelect={() => selectMethod('code')}
+    />
   );
 
   const cryptoOption = (
@@ -267,41 +398,10 @@ export const CardCheckout = () => {
     />
   );
 
-  const cardButtonText = checkoutFailure
-    ? strings.card.retryButton
-    : strings.card.button;
-
   return (
     <Layout
       footerComponent={
-        <Flex direction="column" align="center" gap={16}>
-          {paymentMethod === 'card' && isCardPaymentAvailable ? (
-            <Button
-              onClick={startCardCheckout}
-              disabled={
-                isStartingCardCheckout ||
-                !billingConfig.isLoaded ||
-                checkoutFailure === 'unapplied'
-              }
-              isLoading={isStartingCardCheckout}
-            >
-              {cardButtonText}
-            </Button>
-          ) : (
-            <Button
-              onClick={onActivate}
-              disabled={!isValidCoupon || isActivatingCoupon}
-              isLoading={isActivatingCoupon}
-            >
-              {lang.strings.buttons.confirm}
-            </Button>
-          )}
-          {paymentMethod === 'card' && isCardPaymentAvailable && (
-            <Typography $fontSize={12} color="muted" $textAlign="center">
-              <LangDisplay text={strings.card.footnote} />
-            </Typography>
-          )}
-        </Flex>
+        <CheckoutFooter isValidCoupon={isValidCoupon} onActivate={onActivate} />
       }
     >
       <Container direction="column" gap={4}>
