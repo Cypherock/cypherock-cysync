@@ -232,7 +232,7 @@ export class ServerError extends Error {
       isServerError: this.isServerError,
       code: this.code,
       message: `${this.code}: ${this.message}`,
-      ...(this.details ?? {}),
+      ...this.details,
       stack: this.stack,
     };
   }

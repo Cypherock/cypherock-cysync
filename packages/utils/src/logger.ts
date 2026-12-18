@@ -20,7 +20,7 @@ const doLog = (level: LogLevel) => {
 
 const createDefaultMeta = (service: string, meta: any) => ({
   service,
-  ...(meta ?? {}),
+  ...meta,
   timestamp: new Date(),
 });
 

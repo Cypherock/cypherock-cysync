@@ -232,7 +232,7 @@ async function makeRequest<T>(
 
   if (accessToken) {
     config = {
-      ...(config ?? {}),
+      ...config,
       headers: {
         ...config?.headers,
         Authorization: `Bearer ${accessToken}`,
