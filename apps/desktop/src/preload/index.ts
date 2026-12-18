@@ -2,6 +2,7 @@ import { ICysyncEnv } from '@cypherock/cysync-interfaces';
 import { IDevice } from '@cypherock/sdk-interfaces';
 import { contextBridge, ipcRenderer } from 'electron';
 
+import { resolveFeatureFlags } from './featureFlags';
 import {
   createObjectProxy,
   createProxyFunction,
@@ -229,24 +230,8 @@ const cysyncEnv: ICysyncEnv = {} as any;
 for (const env of ipcConfig.env) {
   (cysyncEnv as any)[env] = process.env[env];
 }
-const vendorSpecificFeatureFlags = (() => {
-  const modifiedFeatureFlags = featureFlags;
-  if (cysyncEnv.VENDOR === 'odix') {
-    modifiedFeatureFlags.COVER = false;
-    modifiedFeatureFlags.COVER_AUTO_RENEW = false;
-    modifiedFeatureFlags.COVER_BILLING_MOCK = false;
-    modifiedFeatureFlags.COVER_DEV_SESSION = false;
-    modifiedFeatureFlags.DEEPLINK = false;
-    modifiedFeatureFlags.SWAP = true;
-    modifiedFeatureFlags.AFFILIATE = false;
-    modifiedFeatureFlags.ONRAMP = false;
-  }
-  return modifiedFeatureFlags;
-})();
+const resolvedFeatureFlags = resolveFeatureFlags(featureFlags, cysyncEnv);
 
 contextBridge.exposeInMainWorld('electronAPI', electronAPI);
 contextBridge.exposeInMainWorld('cysyncEnv', cysyncEnv);
-contextBridge.exposeInMainWorld(
-  'cysyncFeatureFlags',
-  vendorSpecificFeatureFlags,
-);
+contextBridge.exposeInMainWorld('cysyncFeatureFlags', resolvedFeatureFlags);
