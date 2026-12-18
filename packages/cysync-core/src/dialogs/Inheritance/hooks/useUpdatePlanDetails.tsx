@@ -1,7 +1,7 @@
 import { assert } from '@cypherock/cysync-utils';
 import { useCallback } from 'react';
 
-import { inheritancePlanService } from '~/services';
+import { inheritancePlanService, toPlanBilling } from '~/services';
 import { AuthTokenConfig } from '~/services/utils';
 import {
   IInheritancePlanDetails,
@@ -10,8 +10,15 @@ import {
   useAppDispatch,
 } from '~/store';
 
+import {
+  isCoverAutoRenewEnabled,
+  updateInheritancePlanBilling,
+} from './planBilling';
+
 export const useUpdatePlanDetails = (props: {
   authTokenConfig?: AuthTokenConfig;
+  // The wallet the request is authenticated as, when the caller knows it.
+  walletId?: string;
 }) => {
   const dispatch = useAppDispatch();
 
@@ -25,16 +32,21 @@ export const useUpdatePlanDetails = (props: {
       throw result.error;
     }
 
+    // Local data is written for the wallet that was asked about, never for
+    // whichever wallet the response names.
+    assert(
+      !props.walletId || result.result.wallet === props.walletId,
+      'Plan details belong to a different wallet',
+    );
+
     const activationDate =
       result.result.subscription?.[0]?.activationDate ??
       new Date().toISOString();
 
-    const expiryDate =
-      result.result.subscription?.[0]?.order?.expiryDate ??
-      Date.now() + 2 * 365 * 24 * 60 * 60 * 1000;
+    const expiryDate = result.result.subscription?.[0]?.order?.expiryDate;
 
     const planDetails: IInheritancePlanDetails = {
-      walletId: result.result.wallet,
+      walletId: props.walletId ?? result.result.wallet,
       name: result.result.fullName ?? '',
       nominee:
         result.result.nominee?.map(n => ({
@@ -57,12 +69,20 @@ export const useUpdatePlanDetails = (props: {
         alternateEmail: result.result.owner?.alternateEmail ?? '',
       },
       activationDate: new Date(activationDate).getTime(),
-      expiryDate: new Date(expiryDate).getTime(),
+      expiryDate: expiryDate ? new Date(expiryDate).getTime() : undefined,
+      billing: toPlanBilling(result.result.billing),
       reminderPeriod:
         reminderPeriodStringToNumMap[
           result.result.emailConfig?.frequency ?? ''
         ],
     };
+
+    if (isCoverAutoRenewEnabled()) {
+      await updateInheritancePlanBilling(planDetails.walletId, {
+        expireAt: planDetails.expiryDate,
+        billing: planDetails.billing,
+      });
+    }
 
     dispatch(
       updateInheritancePlanDetails({

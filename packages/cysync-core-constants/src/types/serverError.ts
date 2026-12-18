@@ -1,6 +1,7 @@
 export enum ServerErrorType {
   UNKNOWN_ERROR = 'SER_0000',
   CONNOT_CONNECT = 'SER_0001',
+  TOO_MANY_REQUESTS = 'SER_0429',
 
   OTP_VERIFICATION_FAILED = 'SER_1001',
   LOGIN_FAILED = 'SER_1003',
@@ -31,6 +32,18 @@ export enum ServerErrorType {
   ACTIVE_PLAN_FOUND = 'SER_1026',
   OTP_RESEND_LIMIT = 'SER_1027',
   DUPLICATE_EMAIL = 'SER_1028',
+  BILLING_DISABLED = 'SER_1029',
+  BILLING_PLAN_NOT_ELIGIBLE = 'SER_1030',
+  BILLING_INVALID_YEARS = 'SER_1031',
+  BILLING_CARD_REQUIRED = 'SER_1032',
+  BILLING_SESSION_NOT_FOUND = 'SER_1033',
+  BILLING_NO_ACTIVE_PLAN = 'SER_1034',
+  BILLING_PROVIDER_ERROR = 'SER_1035',
+  BILLING_CARD_NOT_SUPPORTED = 'SER_1037',
+  BILLING_PLAN_ALREADY_ACTIVE = 'SER_1038',
+  BILLING_OWNER_ONLY = 'SER_1039',
+  COUPON_EXPIRED = 'SER_1040',
+  BILLING_CHECKOUT_IN_PROGRESS = 'SER_1041',
 
   // Canton Errors
   MAX_DAILY_USER_REGISTRATIONS_EXCEEDED = 'SER_1100',
@@ -133,6 +146,45 @@ export const serverErrorTypeDetails: CodeToErrorMap = {
   },
   [ServerErrorType.DUPLICATE_EMAIL]: {
     message: 'Duplicate Email',
+  },
+  [ServerErrorType.BILLING_DISABLED]: {
+    message: 'Billing Disabled',
+  },
+  [ServerErrorType.BILLING_PLAN_NOT_ELIGIBLE]: {
+    message: 'Billing Plan Not Eligible',
+  },
+  [ServerErrorType.BILLING_INVALID_YEARS]: {
+    message: 'Billing Invalid Years',
+  },
+  [ServerErrorType.BILLING_CARD_REQUIRED]: {
+    message: 'Billing Card Required',
+  },
+  [ServerErrorType.BILLING_SESSION_NOT_FOUND]: {
+    message: 'Billing Session Not Found',
+  },
+  [ServerErrorType.BILLING_NO_ACTIVE_PLAN]: {
+    message: 'Billing No Active Plan',
+  },
+  [ServerErrorType.BILLING_PROVIDER_ERROR]: {
+    message: 'Billing Provider Error',
+  },
+  [ServerErrorType.BILLING_CARD_NOT_SUPPORTED]: {
+    message: 'Billing Card Not Supported',
+  },
+  [ServerErrorType.BILLING_PLAN_ALREADY_ACTIVE]: {
+    message: 'Billing Plan Already Active',
+  },
+  [ServerErrorType.BILLING_OWNER_ONLY]: {
+    message: 'Billing Owner Only',
+  },
+  [ServerErrorType.COUPON_EXPIRED]: {
+    message: 'Coupon Expired',
+  },
+  [ServerErrorType.BILLING_CHECKOUT_IN_PROGRESS]: {
+    message: 'Billing Checkout In Progress',
+  },
+  [ServerErrorType.TOO_MANY_REQUESTS]: {
+    message: 'Too Many Requests',
   },
   [ServerErrorType.MAX_DAILY_USER_REGISTRATIONS_EXCEEDED]: {
     message: 'Max Daily User Registrations Exceeded',

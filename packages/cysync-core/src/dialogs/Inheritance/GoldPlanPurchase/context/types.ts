@@ -1,13 +1,27 @@
-import { IWallet } from '@cypherock/db-interfaces';
+import { IInheritancePlanBilling, IWallet } from '@cypherock/db-interfaces';
 
 import { ITabs } from '~/hooks';
 import { ReminderPeriod } from '~/services/inheritance/login/schema';
 
 import {
+  IBillingConfig,
   IUserDetails,
   WalletAuthLoginStep,
   IOtpVerificationDetails,
 } from '../../hooks';
+
+export type GoldPlanPaymentMethod = 'card' | 'code';
+
+export type GoldPlanCheckoutFailure = 'cancelled' | 'unknown' | 'unapplied';
+
+export interface IGoldPlanActivationDetails {
+  expireAt?: number;
+  billing?: IInheritancePlanBilling;
+  paidAmount?: number;
+  paidCurrency?: string;
+  paidCard?: { brand: string; last4: string };
+  isAutoRenewRefused?: boolean;
+}
 
 export interface IWalletForSelection extends IWallet {
   isDeleted?: boolean;
@@ -61,7 +75,11 @@ export interface InheritanceGoldPlanPurchaseDialogContextInterface {
   isActivatingCoupon: boolean;
   isCouponActivated: boolean;
   removeCoupon: () => void;
-  applyingCouponError?: { heading: string; subtext: string };
+  applyingCouponError?: {
+    heading: string;
+    subtext: string;
+    isForDifferentPlan?: boolean;
+  };
   couponDuration: string;
   onNomineeDetailsSubmit: (params: boolean, index: number) => void;
   onNomineeOtpSubmit: (index: number) => void;
@@ -99,4 +117,28 @@ export interface InheritanceGoldPlanPurchaseDialogContextInterface {
   executorNomineeIndex?: number;
   fetchExistingDetailsFromServer: () => void;
   userDetailPrefillData: IUserDetails;
+  isAutoRenewFlow: boolean;
+  billingConfig: IBillingConfig;
+  isCardPaymentAvailable: boolean;
+  isBillingRefused: boolean;
+  paymentMethod: GoldPlanPaymentMethod;
+  setPaymentMethod: (method: GoldPlanPaymentMethod) => void;
+  years: number;
+  setYears: (years: number) => void;
+  autoRenew: boolean;
+  setAutoRenew: (autoRenew: boolean) => void;
+  couponExpiryDate?: number;
+  startCardCheckout: () => void;
+  isStartingCardCheckout: boolean;
+  isCancellingCardCheckout: boolean;
+  isCancellingSaveCard: boolean;
+  reopenCardCheckout: () => void;
+  cancelCardCheckout: () => void;
+  checkoutFailure?: GoldPlanCheckoutFailure;
+  clearCheckoutFailure: () => void;
+  activationDetails?: IGoldPlanActivationDetails;
+  startSaveCard: () => void;
+  isStartingSaveCard: boolean;
+  reopenSaveCard: () => void;
+  cancelSaveCard: () => void;
 }

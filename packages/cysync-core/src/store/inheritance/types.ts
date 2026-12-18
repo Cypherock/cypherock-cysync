@@ -1,4 +1,7 @@
-import { IInheritancePlan } from '@cypherock/db-interfaces';
+import {
+  IInheritancePlan,
+  IInheritancePlanBilling,
+} from '@cypherock/db-interfaces';
 
 import { ReminderPeriod } from '~/services/inheritance/login/schema';
 
@@ -26,7 +29,8 @@ export interface IInheritancePlanDetails {
   walletId: string;
   name: string;
   activationDate: number;
-  expiryDate: number;
+  expiryDate?: number;
+  billing?: IInheritancePlanBilling;
   owner: {
     name: string;
     email: string;

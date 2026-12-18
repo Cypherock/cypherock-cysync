@@ -25,9 +25,12 @@ import {
   SetupCoverContainer,
   SetupCoverText,
   StyledExpiringPlanIcon,
+  PayNowChip,
 } from './DashbboardWallet.styled';
 import {
   calculateHoverText,
+  DashboardWalletBillingState,
+  getBillingDisplay,
   getBackgroundImage,
   getExpiringText,
   getPathColor,
@@ -64,12 +67,21 @@ export interface DashboardWalletProps extends WidthProps {
         gold: string;
         hours: string;
         setupCover: string;
+        renews?: string;
+        expires?: string;
+        failed?: string;
+        days?: string;
+        daysLeft?: string;
+        payNow?: string;
       };
     };
   };
   startDate: number;
   expiryDate: number;
   onClick?: () => void;
+  billingState?: DashboardWalletBillingState;
+  billingDaysLeft?: number;
+  onPayNow?: () => void;
 }
 
 export const DashboardWallet: FC<DashboardWalletProps> = ({
@@ -83,6 +95,9 @@ export const DashboardWallet: FC<DashboardWalletProps> = ({
   startDate,
   expiryDate,
   onClick,
+  billingState,
+  billingDaysLeft,
+  onPayNow,
   ...restProps
 }) => {
   const [isHover, setIsHover] = useState(false);
@@ -97,6 +112,12 @@ export const DashboardWallet: FC<DashboardWalletProps> = ({
   );
   const disableAnimation = name === hoverText;
   const [hoverProgress, setHoverProgress] = useState({ value: 0, rotation: 0 });
+  const billingDisplay = getBillingDisplay({
+    billingState,
+    billingDaysLeft,
+    lang,
+    theme,
+  });
 
   useEffect(() => {
     updateProgressAndHover({
@@ -154,14 +175,16 @@ export const DashboardWallet: FC<DashboardWalletProps> = ({
                 value={isHover ? hoverProgress.value : progress.value}
                 strokeWidth={6}
                 styles={buildStyles({
-                  pathColor: getPathColor(
-                    isHover,
-                    isExpiring,
-                    isExpired,
-                    isPaymentPending,
-                    theme,
-                    type,
-                  ),
+                  pathColor:
+                    billingDisplay?.color ??
+                    getPathColor(
+                      isHover,
+                      isExpiring,
+                      isExpired,
+                      isPaymentPending,
+                      theme,
+                      type,
+                    ),
                   trailColor: theme.palette.background.timer.main,
                   rotation: isHover
                     ? hoverProgress.rotation
@@ -195,12 +218,13 @@ export const DashboardWallet: FC<DashboardWalletProps> = ({
                     $isExpired={isExpired}
                     $isPaymentPending={isPaymentPending}
                   >
-                    {getTimerHeadText(
-                      isHover,
-                      isExpired,
-                      isPaymentPending,
-                      lang,
-                    )}
+                    {billingDisplay?.head ??
+                      getTimerHeadText(
+                        isHover,
+                        isExpired,
+                        isPaymentPending,
+                        lang,
+                      )}
                   </TimerHead>
                 </TransitionText>
               </TransitionTextWrapper>
@@ -221,15 +245,32 @@ export const DashboardWallet: FC<DashboardWalletProps> = ({
                     $isExpiring={isExpiring}
                     $isExpired={isExpired}
                     $isPaymentPending={isPaymentPending}
+                    $color={isHover ? undefined : billingDisplay?.textColor}
                   >
-                    {format(new Date(expiryDate), 'dd MMM yyyy')}
+                    {billingDisplay?.subtitle ??
+                      format(new Date(expiryDate), 'dd MMM yyyy')}
                   </TimerSubtitle>
                 </TransitionTextSubtitle>
               </TransitionTextWrapper>
             </TimerText>
           </TimerContainer>
-          {isExpiring && !isExpired && <StyledExpiringPlanIcon />}
-          {isExpired && <StyledExpiredPlanIcon />}
+          {(billingDisplay
+            ? billingDisplay.icon === 'expiring'
+            : isExpiring && !isExpired) && <StyledExpiringPlanIcon />}
+          {(billingDisplay ? billingDisplay.icon === 'alert' : isExpired) && (
+            <StyledExpiredPlanIcon />
+          )}
+          {isPaymentPending && onPayNow && lang.dashboard.wallet.payNow && (
+            <PayNowChip
+              type="button"
+              onClick={e => {
+                e.stopPropagation();
+                onPayNow();
+              }}
+            >
+              {lang.dashboard.wallet.payNow}
+            </PayNowChip>
+          )}
           {isPaymentPending && (
             <StyledExpiredClockIcon fill={theme.palette.info.main} />
           )}
@@ -263,4 +304,7 @@ export const DashboardWallet: FC<DashboardWalletProps> = ({
 
 DashboardWallet.defaultProps = {
   onClick: undefined,
+  billingState: undefined,
+  billingDaysLeft: undefined,
+  onPayNow: undefined,
 };

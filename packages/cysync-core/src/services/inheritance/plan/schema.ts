@@ -1,10 +1,13 @@
 import { z } from 'zod';
 
+import { billingSchema } from '../billing/schema';
+
 export const createResultSchema = z.object({});
 export const applyCouponResultSchema = z.object({});
 export const checkCouponResultSchema = z.object({
   duration: z.string(),
   planType: z.string(),
+  expiryDate: z.string().optional(),
 });
 export const activateResultSchema = z.object({});
 export const getPlanResultSchema = z.object({
@@ -67,6 +70,7 @@ export const getPlanResultSchema = z.object({
       }),
     )
     .optional(),
+  billing: billingSchema.nullish(),
   createdAt: z.string(),
   updatedAt: z.string(),
   __v: z.number(),

@@ -93,7 +93,10 @@ export const InheritanceEditReminderTimeDialogProvider: FC<
     walletId,
     authType: 'SEED',
   });
-  const { fetchAndUpdatePlan } = useUpdatePlanDetails({ authTokenConfig });
+  const { fetchAndUpdatePlan } = useUpdatePlanDetails({
+    authTokenConfig,
+    walletId,
+  });
 
   const onClose = () => {
     fetchAndUpdatePlan();

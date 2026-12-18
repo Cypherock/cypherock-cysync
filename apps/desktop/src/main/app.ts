@@ -2,14 +2,7 @@ import { release } from 'node:os';
 import path from 'node:path';
 
 import { sleep } from '@cypherock/cysync-utils';
-import {
-  app,
-  BrowserWindow,
-  ipcMain,
-  session,
-  shell,
-  nativeTheme,
-} from 'electron';
+import { app, BrowserWindow, ipcMain, session, nativeTheme } from 'electron';
 
 import { removeListeners, setupIPCHandlers, setupListeners } from './ipc';
 import { getSendWCConnectionString } from './ipc/walletConnect';
@@ -22,6 +15,7 @@ import {
   installDeveloperExtensions,
   logger,
   migrateDbBetweenChannels,
+  openExternalUrl,
   setupProcessEventHandlers,
   setWCUri,
   windowUrls,
@@ -152,7 +146,9 @@ export default function createApp() {
     });
 
     mainWindow.webContents.setWindowOpenHandler(details => {
-      shell.openExternal(details.url);
+      if (!openExternalUrl(details.url)) {
+        logger.warn('Blocked opening an external link');
+      }
       return { action: 'deny' };
     });
 
