@@ -23,7 +23,8 @@ export interface ICardanoFeeParams {
   coinsPerUtxoByte: string;
 }
 
-/* CBOR tag for sets (Conway); inputs are encoded as a tagged set */
+/* CBOR tag for sets (Conway); inputs are encoded as a tagged set:
+ * https://github.com/IntersectMBO/cardano-ledger/blob/9ef91412eec246062fa811513bc7e3f5d472c0fb/eras/conway/impl/cddl/data/conway.cddl#L130 */
 const SET_TAG = 258;
 
 /* one vkey witness: 82 5820 <32 byte vkey> 5840 <64 byte signature> */
@@ -35,7 +36,8 @@ const getWitnessSetSize = (witnessCount: number) =>
 /* full tx = 84 <body> <witness set> f5 f6 */
 const TX_ENVELOPE_OVERHEAD = 1 + 2;
 
-/* Babbage+: min lovelace = (160 + |serialized output|) * coinsPerUtxoByte */
+/* Babbage+: min lovelace = (160 + |serialized output|) * coinsPerUtxoByte,
+ * https://cips.cardano.org/cip/CIP-0055 */
 const UTXO_ENTRY_OVERHEAD = 160;
 
 /* fee placeholder with the widest encoding a real fee can have (5 bytes) */
@@ -57,7 +59,8 @@ const encodeOutput = (output: ICardanoTxOutput): CborValue =>
 
 /**
  * Transaction body: { 0: inputs, 1: outputs, 2: fee, 3: ttl }
- * The X1 firmware requires at least these 4 entries.
+ * The X1 firmware accepts these keys only, see cardano_txn_parser.h.
+ * transaction_body: https://github.com/IntersectMBO/cardano-ledger/blob/9ef91412eec246062fa811513bc7e3f5d472c0fb/eras/conway/impl/cddl/data/conway.cddl#L107-L128
  */
 export const encodeTransactionBody = (params: {
   inputs: ICardanoTxInput[];
@@ -87,7 +90,10 @@ export const encodeTransactionBody = (params: {
     ]),
   );
 
-/** Transaction id = blake2b-256(body); this is what the device signs */
+/**
+ * Transaction id = blake2b-256(body); this is what the device signs.
+ * https://github.com/IntersectMBO/cardano-ledger/blob/9ef91412eec246062fa811513bc7e3f5d472c0fb/eras/conway/impl/cddl/data/conway.cddl#L134
+ */
 export const getTransactionHash = (body: Uint8Array) =>
   blake2b(body, { dkLen: 32 });
 
@@ -96,7 +102,11 @@ export interface ICardanoWitness {
   signatureHex: string;
 }
 
-/** [body, { 0: [[vkey, signature], ...] }, true, null] */
+/**
+ * [body, { 0: [[vkey, signature], ...] }, true, null]
+ * transaction_witness_set and vkeywitness:
+ * https://github.com/IntersectMBO/cardano-ledger/blob/9ef91412eec246062fa811513bc7e3f5d472c0fb/eras/conway/impl/cddl/data/conway.cddl#L760
+ */
 export const encodeSignedTransaction = (params: {
   body: Uint8Array;
   witnesses: ICardanoWitness[];
@@ -140,7 +150,10 @@ export const verifySignature = (params: {
   }
 };
 
-/** fee = minFeeA * size + minFeeB, for a tx signed by `signerCount` keys */
+/**
+ * fee = minFeeA * size + minFeeB, for a tx signed by `signerCount` keys.
+ * minFeeA and minFeeB: https://cips.cardano.org/cip/CIP-0009
+ */
 export const estimateFee = (
   feeParams: ICardanoFeeParams,
   inputs: ICardanoTxInput[],

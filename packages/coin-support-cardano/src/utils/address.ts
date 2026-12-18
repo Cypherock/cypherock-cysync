@@ -11,7 +11,12 @@ const KEY_HASH_LENGTH = 28;
 const BASE_ADDRESS_LENGTH = 1 + 2 * KEY_HASH_LENGTH; // 57
 const ENTERPRISE_ADDRESS_LENGTH = 1 + KEY_HASH_LENGTH; // 29
 
-/* Shelley address header: high nibble = type, low nibble = network id */
+/*
+ * Shelley address header: high nibble = type, low nibble = network id.
+ * Header types: https://cips.cardano.org/cip/CIP-0019
+ * Bech32 prefixes (addr, addr_test, stake, stake_test):
+ * https://cips.cardano.org/cip/CIP-0005
+ */
 const ADDRESS_TYPE_BASE_KEY_KEY = 0x0;
 const ADDRESS_TYPE_REWARD_KEY = 0xe;
 

@@ -3,7 +3,11 @@ import { CardanoNetwork } from '@cypherock/coins';
 import { deriveBaseAddress } from './address';
 import { CardanoChain, deriveChildXpub, ICardanoXpub } from './bip32';
 
-/** unused addresses in a row after which a chain is not searched further */
+/**
+ * unused addresses in a row after which a chain is not searched further, the
+ * BIP-44 gap limit that CIP-1852 wallets follow:
+ * https://github.com/bitcoin/bips/blob/master/bip-0044.mediawiki#address-gap-limit
+ */
 export const ADDRESS_GAP_LIMIT = 20;
 
 export interface ICardanoAccountAddress {

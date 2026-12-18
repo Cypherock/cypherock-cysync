@@ -13,6 +13,10 @@ import {
  * Both schemes use the same paths but different root keys (CIP-3): Icarus is
  * what Yoroi, Eternl, Lace and Daedalus use, Ledger what Ledger devices use.
  * The device is asked once per scheme, in this order.
+ *
+ * Paths: https://cips.cardano.org/cip/CIP-1852
+ * Icarus: https://github.com/cardano-foundation/CIPs/blob/master/CIP-0003/Icarus.md
+ * Ledger: https://github.com/cardano-foundation/CIPs/blob/master/CIP-0003/Ledger_BitBox02.md
  */
 export const derivationPathSchemes: Record<
   CardanoDerivationSchemeName,

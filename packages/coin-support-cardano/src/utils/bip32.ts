@@ -48,6 +48,11 @@ const concat = (...parts: Uint8Array[]) => {
 /**
  * BIP32-Ed25519 public child derivation (CIP-3, V2), for non-hardened
  * indexes only. Every account key below the account level is non-hardened.
+ *
+ * Z = HMAC-SHA512(c, 0x02 | A | i), A_i = A + 8 * Z[0..28] * G,
+ * c_i = HMAC-SHA512(c, 0x03 | A | i)[32..64], from the public child key
+ * derivation of https://input-output-hk.github.io/adrestia/static/Ed25519_BIP.pdf
+ * Checked against cardano-serialization-lib in tests/02.bip32.ts.
  */
 export const deriveChildXpub = (
   parent: ICardanoXpub,
