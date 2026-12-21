@@ -1,5 +1,26 @@
 # @cypherock/cysync-ui
 
+## 0.2.6
+
+### Patch Changes
+
+- [#893](https://github.com/Cypherock/cypherock-cysync/pull/893) [`4bf843a4`](https://github.com/Cypherock/cypherock-cysync/commit/4bf843a4550eb756971e796eba0ecd1109060bb6) Thanks [@Keyur279](https://github.com/Keyur279)! - Adds Private Send with a device-verified recipient and deposit address, and updates the ERC20 token list
+
+- Updated dependencies [[`4bf843a4`](https://github.com/Cypherock/cypherock-cysync/commit/4bf843a4550eb756971e796eba0ecd1109060bb6)]:
+  - @cypherock/db-interfaces@0.2.2
+
+## 0.2.5
+
+### Patch Changes
+
+- [#891](https://github.com/Cypherock/cypherock-cysync/pull/891) [`e2b74d76`](https://github.com/Cypherock/cypherock-cysync/commit/e2b74d7698bae519322e3b53c1b0fc5e857253f9) Thanks [@muzaffarbhat07](https://github.com/muzaffarbhat07)! - Adds new canton instruments/tokens
+
+## 0.2.5-pre.0
+
+### Patch Changes
+
+- [#891](https://github.com/Cypherock/cypherock-cysync/pull/891) [`e2b74d76`](https://github.com/Cypherock/cypherock-cysync/commit/e2b74d7698bae519322e3b53c1b0fc5e857253f9) Thanks [@muzaffarbhat07](https://github.com/muzaffarbhat07)! - Adds new canton instruments/tokens
+
 ## 0.2.4
 
 ### Patch Changes

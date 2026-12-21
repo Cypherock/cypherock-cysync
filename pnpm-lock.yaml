@@ -2279,8 +2279,8 @@ importers:
         specifier: ^0.1.0
         version: 0.1.0
       '@cypherock/sdk-app-exchange':
-        specifier: ^1.1.1
-        version: 1.1.1
+        specifier: ^1.2.0
+        version: 1.2.0
       '@cypherock/sdk-app-manager':
         specifier: ^0.0.37
         version: 0.0.37
@@ -6564,12 +6564,12 @@ packages:
       - debug
     dev: false
 
-  /@cypherock/sdk-app-exchange@1.1.1:
-    resolution: {integrity: sha512-iyMiVLB31KIwSDA/tuD6GTMr5jd9hQQBLTbNDrQORlTo7xcp8ONydsuJBrq5AAIf+qJKirXXNwDUBzaR+uaMrA==}
+  /@cypherock/sdk-app-exchange@1.2.0:
+    resolution: {integrity: sha512-fOAybg+2fzqb0XEU3T9T4sT0YJ045lkREEpLcUMu6UrsANvLlyJAcMlBA4sBMpErv3zTeS+O0oeeSafXXoUJIA==}
     dependencies:
-      '@cypherock/sdk-core': 0.1.1
+      '@cypherock/sdk-core': 0.1.2
       '@cypherock/sdk-interfaces': 0.0.16
-      '@cypherock/sdk-utils': 0.0.20
+      '@cypherock/sdk-utils': 0.0.21
       long: 5.3.2
       protobufjs: 7.5.3
     transitivePeerDependencies:
@@ -20541,6 +20541,7 @@ packages:
   /image-size@0.5.5:
     resolution: {integrity: sha512-6TDAlDPZxUFCv+fuOkIoXT/V/f3Qbq8e37p+YOiYrUv3v9cc3/6x78VdfPgFVaB9dZYeLUfKgHRebpkm/oP2VQ==}
     engines: {node: '>=0.10.0'}
+    deprecated: Please migrate to image-size@2.x
     hasBin: true
     requiresBuild: true
     dev: true

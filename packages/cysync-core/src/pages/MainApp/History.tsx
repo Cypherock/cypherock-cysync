@@ -96,6 +96,7 @@ export const History: FC = () => {
         valueHeader={strings.history.tableHeader.value}
         isExpanded={expandedRowIds[row.id]}
         setIsExpanded={value => onRowExpand(row, value)}
+        iconFill={row.iconFill}
       />
     );
   };

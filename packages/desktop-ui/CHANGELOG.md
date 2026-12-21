@@ -1,5 +1,31 @@
 # @cypherock/cysync-desktop-ui
 
+## 0.2.21
+
+### Patch Changes
+
+- Updated dependencies [[`4bf843a4`](https://github.com/Cypherock/cypherock-cysync/commit/4bf843a4550eb756971e796eba0ecd1109060bb6)]:
+  - @cypherock/cysync-core@0.15.0
+  - @cypherock/cysync-ui@0.2.6
+  - @cypherock/cysync-interfaces@0.1.2
+  - @cypherock/cysync-utils@0.1.2
+
+## 0.2.20
+
+### Patch Changes
+
+- Updated dependencies [[`e2b74d76`](https://github.com/Cypherock/cypherock-cysync/commit/e2b74d7698bae519322e3b53c1b0fc5e857253f9)]:
+  - @cypherock/cysync-core@0.14.2
+  - @cypherock/cysync-ui@0.2.5
+
+## 0.2.20-pre.0
+
+### Patch Changes
+
+- Updated dependencies [[`e2b74d76`](https://github.com/Cypherock/cypherock-cysync/commit/e2b74d7698bae519322e3b53c1b0fc5e857253f9)]:
+  - @cypherock/cysync-core@0.14.2-pre.0
+  - @cypherock/cysync-ui@0.2.5-pre.0
+
 ## 0.2.19
 
 ### Patch Changes

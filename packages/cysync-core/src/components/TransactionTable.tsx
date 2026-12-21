@@ -111,6 +111,7 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
             isExpanded={expandedRowIds[row.id]}
             setIsExpanded={value => onRowExpand(row, value)}
             variant={variant}
+            iconFill={row.iconFill}
           />
         );
       })}

@@ -29,7 +29,12 @@ import lodash from 'lodash';
 import React, { useCallback, useEffect, useState } from 'react';
 
 import { openHistoryDialog } from '~/actions';
-import { CoinIcon } from '~/components';
+import {
+  CoinIcon,
+  PrivateSendShieldIcon,
+  getPrivateSendBadge,
+  isPrivateSendTransaction,
+} from '~/components';
 import { useCurrency } from '~/context';
 import {
   useAccounts,
@@ -95,6 +100,7 @@ export interface TransactionRowData {
   choice?: string;
   operation?: string;
   providerUrl?: string;
+  iconFill?: string;
 }
 
 export const transactionComparatorMap: Record<
@@ -372,6 +378,14 @@ export const mapTransactionForDisplay = (params: {
     transaction.accountId,
   );
 
+  const privateSendBadge =
+    isPrivateSendTransaction(transaction) && transaction.privateSendData
+      ? getPrivateSendBadge(
+          transaction.privateSendData.status,
+          params.lang.strings,
+        )
+      : undefined;
+
   return {
     ...getDisplayValues(
       transaction,
@@ -379,6 +393,10 @@ export const mapTransactionForDisplay = (params: {
       params.isDiscreetMode,
       params.currency,
     ),
+    ...(privateSendBadge && {
+      icon: PrivateSendShieldIcon,
+      iconFill: privateSendBadge.color,
+    }),
     id: transaction.__id ?? '',
     xpubOrAddress: account?.xpubOrAddress ?? '',
     walletAndAccount: getWalletAndAccount(wallet, account),

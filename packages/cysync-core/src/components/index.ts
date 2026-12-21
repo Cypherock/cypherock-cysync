@@ -22,3 +22,5 @@ export * from './DeleteAccount';
 export * from './EnableApprovalPrompt';
 export * from './EnableMergeDelegationPrompt';
 export * from './HistoryFilter';
+export * from './PrivateSendHistory';
+export * from './PrivateSendTimeline';

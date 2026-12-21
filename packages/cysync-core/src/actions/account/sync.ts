@@ -5,6 +5,7 @@ import {
 import { coinFamiliesMap } from '@cypherock/coins';
 import { HttpStatusCode } from 'axios';
 import {
+  AccountTypeMap,
   IAccount,
   SwapStatus,
   TransactionStatusMap,
@@ -13,6 +14,11 @@ import {
 import { ActionCreator, createAsyncThunk } from '@reduxjs/toolkit';
 import { Observer } from 'rxjs';
 
+import {
+  buildPrivateSendUpdate,
+  getPrivateSendStatus,
+  PRIVATE_SEND_FINAL_STATUSES,
+} from '~/services/privateSendService';
 import { getExchangeStatus } from '~/services/swapService';
 import {
   AccountSyncStateMap,
@@ -97,6 +103,82 @@ const updateSwapReceiveTransactions = async () => {
   }
 };
 
+const updatePrivateSendTransactions = async () => {
+  const db = getDB();
+  const privateSendTransactions = await db.transaction.getAll({
+    isPrivateSend: true,
+  });
+
+  for (const txn of privateSendTransactions) {
+    const { privateSendData } = txn;
+    if (!privateSendData) continue;
+    if (PRIVATE_SEND_FINAL_STATUSES.includes(privateSendData.status)) continue;
+
+    let update: Partial<typeof privateSendData> | undefined;
+
+    try {
+      const { data } = await getPrivateSendStatus({
+        houdiniId: privateSendData.houdiniId,
+      });
+
+      if (data.success) {
+        update = buildPrivateSendUpdate(data.data, privateSendData);
+      }
+    } catch (error: any) {
+      // Houdini drops orders 48 hours after creation
+      if (error?.response?.data?.code === 'ORDER_NOT_FOUND') {
+        update = { status: 'unknown' };
+      }
+    }
+
+    if (!update) continue;
+
+    await db.transaction.update(
+      { __id: txn.__id },
+      {
+        privateSendData: {
+          ...privateSendData,
+          ...update,
+          updatedAt: Date.now(),
+        },
+      },
+    );
+  }
+};
+
+// Canton token accounts don't fetch transactions themselves, the transactions
+// (and pending transactions) of all instruments are fetched and stored by the
+// parent Canton account's sync. So syncing a token account alone would not
+// update its transactions, its parent account is synced along with it.
+const withCantonParentAccounts = (
+  accounts: IAccount[],
+  allAccounts: IAccount[],
+): IAccount[] => {
+  const result = [...accounts];
+  const accountIds = new Set(accounts.map(a => a.__id));
+
+  for (const account of accounts) {
+    if (
+      account.familyId !== coinFamiliesMap.canton ||
+      account.type !== AccountTypeMap.subAccount ||
+      !account.parentAccountId ||
+      accountIds.has(account.parentAccountId)
+    ) {
+      continue;
+    }
+
+    const parentAccount = allAccounts.find(
+      a => a.__id === account.parentAccountId,
+    );
+    if (parentAccount) {
+      result.push(parentAccount);
+      accountIds.add(parentAccount.__id);
+    }
+  }
+
+  return result;
+};
+
 export const syncAccounts = createAsyncThunk<
   void,
   { accounts: IAccount[]; isSyncAll?: boolean; currency: string },
@@ -108,7 +190,10 @@ export const syncAccounts = createAsyncThunk<
     { dispatch, getState },
   ) =>
     new Promise<void>(resolve => {
-      const unhiddenAccounts = allAccounts.filter(a => !a.isHidden);
+      const unhiddenAccounts = withCantonParentAccounts(
+        allAccounts,
+        getState().account.accounts,
+      ).filter(a => !a.isHidden);
 
       if (!getState().network.active) {
         unhiddenAccounts.forEach(account => {
@@ -177,6 +262,7 @@ export const syncAccounts = createAsyncThunk<
 
           dispatch(setAccountSyncState(AccountSyncStateMap.synced));
           updateSwapReceiveTransactions();
+          updatePrivateSendTransactions();
           resolve();
         },
       };
