@@ -25,7 +25,9 @@ import {
   InheritancePlanLoginDialogProps,
 } from '~/dialogs/Inheritance';
 import { InheritanceEditExecutorMessageDialogProps } from '~/dialogs/Inheritance/EditExecutorMessage/context';
+import { InheritanceBillingDialogProps } from '~/dialogs/Inheritance/Billing/context';
 import { InheritanceEditReminderTimeDialogProps } from '~/dialogs/Inheritance/EditReminderTime/context';
+import { InheritanceGoldPlanPurchaseDialogProps } from '~/dialogs/Inheritance/GoldPlanPurchase/context';
 import { ReceiveDialogProps } from '~/dialogs/Receive';
 import { SendDialogProps } from '~/dialogs/Send/';
 import { ISwapDialogProps } from '~/dialogs/SwapDialog';
@@ -132,8 +134,9 @@ export const openInheritancePlanLoginDialog = (
 export const openInheritanceSilverPlanPurchaseDialog = () =>
   openDialog({ name: 'inheritanceSilverPlanPurchase', data: undefined });
 
-export const openInheritanceGoldPlanPurchaseDialog = () =>
-  openDialog({ name: 'inheritanceGoldPlanPurchase', data: undefined });
+export const openInheritanceGoldPlanPurchaseDialog = (
+  props?: InheritanceGoldPlanPurchaseDialogProps,
+) => openDialog({ name: 'inheritanceGoldPlanPurchase', data: props });
 
 export const openInheritanceEditExecutorMessageDialog = (
   props?: InheritanceEditExecutorMessageDialogProps,
@@ -142,6 +145,10 @@ export const openInheritanceEditExecutorMessageDialog = (
 export const openInheritanceEditReminderTimeDialog = (
   props: InheritanceEditReminderTimeDialogProps,
 ) => openDialog({ name: 'inheritanceEditReminderTime', data: props });
+
+export const openInheritanceBillingDialog = (
+  props: InheritanceBillingDialogProps,
+) => openDialog({ name: 'inheritanceBilling', data: props });
 
 export const openInheritanceEditUserDetailsDialog = (
   props?: InheritanceEditUserDetailsDialogProps,

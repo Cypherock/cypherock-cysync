@@ -8,6 +8,8 @@ import {
   closeDialog,
 } from '~/store';
 
+import { isCoverAutoRenewEnabled } from '../../hooks/planBilling';
+
 import {
   DeviceEncryption,
   EncryptionLoader,
@@ -34,6 +36,12 @@ import {
   Summary,
   FetchRequestId,
   ValidateSignature,
+  CardCheckout,
+  CheckoutWaiting,
+  PaymentSuccess,
+  AutoRenewOffer,
+  SaveCardWaiting,
+  AutoRenewOn,
 } from '../Dialogs';
 
 export const tabIndicies = {
@@ -112,10 +120,20 @@ export const tabIndicies = {
     tabNumber: 9,
     dialogs: {
       checkout: 0,
+      waiting: 1,
+    },
+  },
+  success: {
+    tabNumber: 10,
+    dialogs: {
+      success: 0,
+      offer: 1,
+      saveCardWaiting: 2,
+      autoRenewOn: 3,
     },
   },
 };
-export const useGoldPlanDialogHanlders = () => {
+export const useGoldPlanDialogHanlders = (startAtCheckout = false) => {
   const dispatch = useAppDispatch();
   const lang = useAppSelector(selectLanguage);
 
@@ -203,11 +221,23 @@ export const useGoldPlanDialogHanlders = () => {
       },
       {
         name: lang.strings.inheritanceGoldPlanPurchase.checkout.heading,
-        dialogs: [<Checkout key="Checkout" />],
+        dialogs: isCoverAutoRenewEnabled()
+          ? [
+              <CardCheckout key="Card Checkout" />,
+              <CheckoutWaiting key="Checkout Waiting" />,
+            ]
+          : [<Checkout key="Checkout" />],
       },
       {
         name: '',
-        dialogs: [<Greeting key="Greeting" />],
+        dialogs: isCoverAutoRenewEnabled()
+          ? [
+              <PaymentSuccess key="Payment Success" />,
+              <AutoRenewOffer key="Auto Renew Offer" />,
+              <SaveCardWaiting key="Save Card Waiting" />,
+              <AutoRenewOn key="Auto Renew On" />,
+            ]
+          : [<Greeting key="Greeting" />],
         dontShowOnMilestone: true,
       },
     ],
@@ -225,6 +255,7 @@ export const useGoldPlanDialogHanlders = () => {
     deviceRequiredDialogsMap,
     tabs,
     dialogName: 'inheritanceGoldPlanPurchase',
+    defaultTab: startAtCheckout ? tabIndicies.checkout.tabNumber : undefined,
   });
 
   const onClose = () => {

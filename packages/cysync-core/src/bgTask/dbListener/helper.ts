@@ -24,6 +24,10 @@ import {
   store,
   updateCantonAuthTokens,
 } from '~/store';
+import {
+  getMockInheritancePlans,
+  isInheritanceBillingMocked,
+} from '~/services/inheritance/billing';
 import { getDB, keyValueStore } from '~/utils';
 import logger from '~/utils/logger';
 
@@ -191,7 +195,14 @@ const syncInheritancePlanDb = createFuncWithErrorHandler(
     const plans = (await db.inheritancePlan.getAll()).filter(
       p => !!(p.expireAt && p.purchasedAt),
     );
-    store.dispatch(setInheritancePlans(plans));
+    // Development only: mock plans exist in memory, never in the database.
+    store.dispatch(
+      setInheritancePlans(
+        isInheritanceBillingMocked()
+          ? [...plans, ...getMockInheritancePlans(Date.now())]
+          : plans,
+      ),
+    );
 
     if (plans.length > 0) {
       analyticsService.trackEvent(ANALYTICS_EVENTS.SYNC_INHERITANCE_ENABLED, {

@@ -1,7 +1,10 @@
 import {
+  AlertBox,
+  Button,
   DashboardWallet,
   Divider,
   Flex,
+  parseLangTemplate,
   Typography,
 } from '@cypherock/cysync-ui';
 import { IInheritancePlan } from '@cypherock/db-interfaces';
@@ -13,7 +16,9 @@ import {
   openInheritanceSyncPlansDialog,
 } from '~/actions';
 import { routes } from '~/constants';
+import { isCoverAutoRenewEnabled } from '~/dialogs/Inheritance/hooks/planBilling';
 import { useNavigateTo } from '~/hooks';
+import { getPlanCardBilling, InheritancePlanCardStateMap } from '~/services';
 import {
   selectInheritancePlans,
   selectLanguage,
@@ -47,6 +52,21 @@ export const InheritancePlanList: FC = () => {
 
   const hasNomineePlans = nomineePlans.length > 0;
 
+  const isAutoRenewEnabled = useMemo(() => isCoverAutoRenewEnabled(), []);
+
+  const getCardBilling = (plan: IInheritancePlan) =>
+    isAutoRenewEnabled && !plan.isNominee
+      ? getPlanCardBilling(plan, Date.now())
+      : undefined;
+
+  const billingAlerts = ownerPlans
+    .map(plan => ({ plan, cardBilling: getCardBilling(plan) }))
+    .filter(
+      ({ cardBilling }) =>
+        cardBilling?.state === InheritancePlanCardStateMap.paymentFailed ||
+        cardBilling?.state === InheritancePlanCardStateMap.lapsed,
+    );
+
   const toPlanDetails = (plan: IInheritancePlan) => {
     navigateTo(
       `${routes.inheritance.planDetails.path}?walletId=${plan.walletId}`,
@@ -71,6 +91,7 @@ export const InheritancePlanList: FC = () => {
     );
 
     const isPaymentPending = !(plan.purchasedAt && plan.expireAt);
+    const cardBilling = getCardBilling(plan);
 
     return (
       <DashboardWallet
@@ -84,6 +105,8 @@ export const InheritancePlanList: FC = () => {
         lang={lang.strings}
         startDate={plan.purchasedAt ?? plan.meta?.created ?? currentDate}
         expiryDate={plan.expireAt ?? currentDate}
+        billingState={cardBilling?.state}
+        billingDaysLeft={cardBilling?.daysLeft}
         onClick={() =>
           plan.isNominee ? toEstateRecovery(plan) : toPlanDetails(plan)
         }
@@ -97,6 +120,37 @@ export const InheritancePlanList: FC = () => {
       actionButtonText={lang.strings.inheritance.buttons.syncFromEmail}
     >
       <Flex direction="column" $flex={1} gap={32}>
+        {billingAlerts.map(({ plan, cardBilling }) => {
+          const strings = lang.strings.inheritanceBilling.banner;
+          const isFailed =
+            cardBilling?.state === InheritancePlanCardStateMap.paymentFailed;
+
+          return (
+            <Flex key={plan.walletId} align="center" gap={16} width="100%">
+              <AlertBox
+                variant="warning"
+                alert={parseLangTemplate(
+                  isFailed ? strings.failedTitle : strings.lapsedTitle,
+                  { walletName: plan.walletName },
+                )}
+                subAlert={
+                  isFailed
+                    ? parseLangTemplate(strings.failedSubtext, {
+                        days: cardBilling.daysLeft ?? 0,
+                      })
+                    : strings.lapsedSubtext
+                }
+              />
+              <Button
+                variant="secondary"
+                style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
+                onClick={() => toPlanDetails(plan)}
+              >
+                {isFailed ? strings.updateCard : strings.viewPlan}
+              </Button>
+            </Flex>
+          );
+        })}
         <Flex direction="column" gap={24}>
           <Flex direction="column" gap={8}>
             <Typography variant="h6">

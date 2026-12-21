@@ -13,5 +13,6 @@ export const InheritancePlan: ITableDetails<
     isNominee: { type: 'boolean' },
     purchasedAt: { type: 'number', isOptional: true },
     expireAt: { type: 'number', isOptional: true },
+    billing: { type: 'object', isOptional: true },
   },
 };

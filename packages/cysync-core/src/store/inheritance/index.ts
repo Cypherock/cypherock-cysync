@@ -65,6 +65,17 @@ export const inheritanceSlice = createSlice({
         payload.payload.planDetails;
       return state;
     },
+    // Forgets the session of one wallet, so its plan has to be unlocked with
+    // a fresh owner login.
+    resetInheritancePlanAccess: (
+      state,
+      action: PayloadAction<{ walletId: string }>,
+    ) => {
+      delete state.seedAuthTokens[action.payload.walletId];
+      delete state.walletAuthTokens[action.payload.walletId];
+      delete state.inheritancePlanDetails[action.payload.walletId];
+      return state;
+    },
     clearInheritancePlanDetails: state => {
       state.inheritancePlanDetails = {};
       return state;
@@ -78,6 +89,7 @@ export const {
   setInheritancePlans,
   updateInheritancePlanDetails,
   clearInheritancePlanDetails,
+  resetInheritancePlanAccess,
 } = inheritanceSlice.actions;
 
 export const selectInheritanceWalletAuthTokens = (state: RootState) =>

@@ -4,6 +4,7 @@ export * from './getEnv';
 export * from './http';
 export * from './isSubset';
 export * from './logger';
+export * from './redact';
 export * from './promiseQueue';
 export * from './resourceLock';
 export * from './sleep';
