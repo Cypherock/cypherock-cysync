@@ -3571,8 +3571,7 @@
         "subtext": "Try again and if the problem persists, contact -=PRODUCT_NAME=- support for assistance"
       },
       "networkUpgraded": {
-        "heading": "Zcash network upgraded, update your -=DEVICE_NAME=-",
-        "subtext": "Update your -=DEVICE_NAME=- firmware to keep sending Zcash"
+        "heading": "Zcash network upgraded"
       }
     }
   }

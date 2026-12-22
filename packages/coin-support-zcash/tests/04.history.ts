@@ -132,4 +132,10 @@ describe('04. History', () => {
     expect(synced[0].outputs[0].address).toEqual(U1);
     expect(synced[1].outputs[0].address).toEqual(SHIELDED_ADDRESS);
   });
+
+  test('account without an id', () => {
+    expect(() => mapBlockbookTxnToDb({ ...account, __id: undefined })).toThrow(
+      'Account id is not defined',
+    );
+  });
 });

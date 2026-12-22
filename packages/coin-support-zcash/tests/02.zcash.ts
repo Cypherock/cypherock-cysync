@@ -2,25 +2,38 @@ import { readFileSync } from 'fs';
 import path from 'path';
 
 import { describe, expect, test } from '@jest/globals';
-
-import { bytesToHex, hexToBytes } from '@noble/hashes/utils';
-
+import { sha256 } from '@noble/hashes/sha2';
 import {
+  bytesToHex,
+  concatBytes,
+  hexToBytes,
+  utf8ToBytes,
+} from '@noble/hashes/utils';
+import { base58check, bech32m } from '@scure/base';
+
+import v6Signatures from './__fixtures__/v6Signatures.json';
+import v6Unsigned from './__fixtures__/v6Unsigned.json';
+import vectors from './__fixtures__/zip244Vectors.json';
+
+import { ZcashSupport } from '../src';
+import { validateAddress } from '../src/operations/validateAddress';
+import {
+  blake,
+  compressPublicKey,
   createScriptSig,
+  decodeUnifiedAddress,
   getAddressType,
   getRecipientKind,
   getSighash,
   getTxid,
   getZip317Fee,
+  IZcashTx,
+  ORCHARD_TYPECODE,
   parseTransaction,
   publicKeyToAddress,
   serializeTransaction,
   transparentAddressToScript,
 } from '../src/utils';
-
-import vectors from './__fixtures__/zip244Vectors.json';
-import v6Signatures from './__fixtures__/v6Signatures.json';
-import v6Unsigned from './__fixtures__/v6Unsigned.json';
 
 const v6Signed = readFileSync(
   path.join(__dirname, '__fixtures__/v6Signed.hex'),
@@ -152,6 +165,129 @@ describe('02. Zcash primitives', () => {
       expect(fee(1, 1, 2)).toEqual(v6Unsigned.fee);
       expect(fee(1, 0, 2)).toEqual(3000);
       expect(fee(2, 1, 2)).toEqual(4000);
+    });
+  });
+
+  describe('rejects malformed data', () => {
+    const b58 = base58check(sha256);
+    const xor = (a: Uint8Array, b: Uint8Array) =>
+      // eslint-disable-next-line no-bitwise
+      a.map((v, i) => v ^ b[i]);
+    const tag = (name: string, i: number) =>
+      concatBytes(utf8ToBytes(name), new Uint8Array([i, 0, 0]));
+    // Forward ZIP 316 F4Jumble; shortcut: one G block, so messages up to 128 bytes only
+    const f4jumble = (message: Uint8Array) => {
+      const left = Math.min(64, Math.floor(message.length / 2));
+      const right = message.length - left;
+      const H = (i: number, u: Uint8Array) =>
+        blake(tag('UA_F4Jumble_H', i), u, left);
+      const G = (i: number, u: Uint8Array) =>
+        blake(tag('UA_F4Jumble_G', i), u, 64).slice(0, right);
+      const x = xor(message.slice(left), G(0, message.slice(0, left)));
+      const y = xor(message.slice(0, left), H(0, x));
+      const d = xor(x, G(1, y));
+      return concatBytes(xor(y, H(1, d)), d);
+    };
+    const encodeUnified = (raw: Uint8Array, prefix = 'u') =>
+      bech32m.encode(prefix, bech32m.toWords(f4jumble(raw)), false);
+    const PADDING = concatBytes(utf8ToBytes('u'), new Uint8Array(15));
+    const receiver = (typecode: number, length: number) =>
+      concatBytes(new Uint8Array([typecode, length]), new Uint8Array(length));
+
+    test('transparent address with a wrong length or prefix', () => {
+      expect(() =>
+        transparentAddressToScript(b58.encode(new Uint8Array(21))),
+      ).toThrow('Invalid transparent address');
+      // testnet t-address prefix 1d25
+      expect(() =>
+        transparentAddressToScript(
+          b58.encode(concatBytes(hexToBytes('1d25'), new Uint8Array(20))),
+        ),
+      ).toThrow('Not a Zcash mainnet transparent address');
+    });
+
+    test('public key that is not 33 or 65 bytes', () => {
+      expect(() => compressPublicKey(new Uint8Array(64))).toThrow(
+        'Invalid public key',
+      );
+      // 65 bytes without the 04 prefix
+      expect(() => compressPublicKey(new Uint8Array(65))).toThrow(
+        'Invalid public key',
+      );
+    });
+
+    test('unified address', () => {
+      const orchard = receiver(ORCHARD_TYPECODE, 43);
+      // the test encoder is right: an ordered address decodes
+      expect(
+        decodeUnifiedAddress(encodeUnified(concatBytes(orchard, PADDING))).get(
+          ORCHARD_TYPECODE,
+        ),
+      ).toHaveLength(43);
+
+      expect(() =>
+        decodeUnifiedAddress(
+          encodeUnified(concatBytes(orchard, PADDING), 'utest'),
+        ),
+      ).toThrow('Not a mainnet unified address');
+      expect(() =>
+        decodeUnifiedAddress(encodeUnified(new Uint8Array(17))),
+      ).toThrow('Unified address too short');
+      expect(() =>
+        decodeUnifiedAddress(
+          encodeUnified(concatBytes(orchard, new Uint8Array(16))),
+        ),
+      ).toThrow('Invalid unified address padding');
+      // Orchard (3) before Sapling (2)
+      expect(() =>
+        decodeUnifiedAddress(
+          encodeUnified(concatBytes(orchard, receiver(2, 43), PADDING)),
+        ),
+      ).toThrow('Unified address receivers out of order');
+    });
+
+    test('transaction that is not a transparent v5/v6', () => {
+      const empty: IZcashTx = {
+        version: 5,
+        branchId: 0x77190ad9,
+        lockTime: 0,
+        expiryHeight: 0,
+        inputs: [],
+        outputs: [],
+      };
+      const raw = serializeTransaction(empty);
+      expect(parseTransaction(raw).version).toEqual(5);
+
+      expect(() => parseTransaction(new Uint8Array(raw.length))).toThrow(
+        'Not a v5/v6 Zcash transaction',
+      );
+      // first byte after the outputs: Sapling spend count
+      const sapling = raw.slice();
+      sapling[22] = 1;
+      expect(() => parseTransaction(sapling)).toThrow(
+        'Transaction has Sapling/Orchard parts',
+      );
+      expect(() =>
+        parseTransaction(concatBytes(raw, new Uint8Array([0]))),
+      ).toThrow('Trailing bytes after transaction');
+    });
+
+    test('signature too long for a scriptSig push', () => {
+      expect(() =>
+        createScriptSig(
+          new Uint8Array(0x4c),
+          hexToBytes(v6Signatures[0].pubkey),
+        ),
+      ).toThrow('Push too long');
+    });
+
+    test('unknown coin id and signMessage', () => {
+      expect(() => validateAddress({ address: T1_0_0, coinId: 'btc' })).toThrow(
+        'Cannot find coin details for coin: btc',
+      );
+      expect(() => new ZcashSupport().signMessage()).toThrow(
+        'Method not implemented',
+      );
     });
   });
 });

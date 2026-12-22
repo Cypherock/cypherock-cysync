@@ -24,6 +24,7 @@ import {
   IZcashReceiveParams,
 } from './operations/types';
 import { getAppletId } from './utils';
+import { IZshieldRunner, setZshieldRunner } from './utils/zshield';
 
 export * from './operations/types';
 export {
@@ -34,10 +35,16 @@ export {
   MAX_MEMO_BYTES,
 } from './utils';
 export type { ZcashRecipientKind } from './utils';
+export type { IZshieldRunner } from './utils/zshield';
 export * from './errors';
 export { updateLogger } from './utils/logger';
 
 export class ZcashSupport implements CoinSupport {
+  // Builds u1 sends: desktop passes one that runs in its web worker
+  public static setShieldedBuilder(zshieldRunner: IZshieldRunner): void {
+    setZshieldRunner(zshieldRunner);
+  }
+
   public createAccounts(params: ICreateZcashAccountParams) {
     return operations.createAccounts(params);
   }

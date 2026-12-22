@@ -2704,6 +2704,9 @@ importers:
       '@cypherock/coin-support-utils':
         specifier: workspace:^
         version: link:../coin-support-utils
+      '@cypherock/coin-support-zcash':
+        specifier: workspace:^
+        version: link:../coin-support-zcash
       '@cypherock/cysync-core-services':
         specifier: workspace:^
         version: link:../core-services
@@ -30389,7 +30392,7 @@ packages:
     resolution: {integrity: sha512-m46AKbrzKVzOzs/DZgVnG5H55N1sv1M8qZU3A8RIKbs3mrACDNeIOeilDymVb2HdmP8uwshOCF4uJ8uM9rCqJw==}
 
   file:packages/coin-support-zcash/vendor/cypherock-sdk-app-zcash-0.0.1.tgz:
-    resolution: {integrity: sha512-QH7U+NboRqd0sRtgL25BVf8sbEZjO2iDlYMi0ZG3phW12c+C69HJOHiJMxIx8o1EQ6yRQAh8TPszWSCRZnPpLA==, tarball: file:packages/coin-support-zcash/vendor/cypherock-sdk-app-zcash-0.0.1.tgz}
+    resolution: {integrity: sha512-8FALrlw2RcjKVdIAEjJ1qI7RasPlKR40b5selJec88G+iy63BShaeEsUmeHjFr9IMOOW5fWtFJE0cfduQfF7hQ==, tarball: file:packages/coin-support-zcash/vendor/cypherock-sdk-app-zcash-0.0.1.tgz}
     name: '@cypherock/sdk-app-zcash'
     version: 0.0.1
     dependencies:

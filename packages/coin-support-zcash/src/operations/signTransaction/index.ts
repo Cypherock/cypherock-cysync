@@ -21,7 +21,7 @@ import {
 } from './types';
 
 import { ZcashError, ZcashErrorType } from '../../errors';
-import { buildShieldedTransaction, IBuildShieldedResult } from '../../services';
+import { getBranchIdGrant } from '../../services';
 import {
   compressPublicKey,
   createApp,
@@ -36,6 +36,10 @@ import {
   serializeTransaction,
   transparentAddressToScript,
 } from '../../utils';
+import {
+  buildShieldedTransaction,
+  IBuildShieldedResult,
+} from '../../utils/zshield';
 import { IPreparedZcashTransaction } from '../transaction';
 
 const pathIndexes = (derivationPath: string) => {
@@ -69,7 +73,7 @@ const createUnsignedTransaction = (
 });
 
 /**
- * The server builds the Ironwood bundle and its proof. Check that its
+ * zshield (WASM) builds the Ironwood bundle and its proof. Check that its
  * transaction is ours plus exactly that bundle before the X1 sees it.
  */
 const assertBuiltTransaction = (
@@ -79,7 +83,7 @@ const assertBuiltTransaction = (
   shieldedValue: number,
 ) => {
   const fail = (reason: string) =>
-    new Error(`Server: shielded transaction mismatch (${reason})`);
+    new Error(`zshield: shielded transaction mismatch (${reason})`);
 
   assert(
     built.version === 6 &&
@@ -240,8 +244,8 @@ const signTransactionFromDevice: SignTransactionFromDevice<
   const sdkTxn = mapToSdkTxn(transaction, tx);
 
   if (tx.version === 6) {
-    // The server adds the Ironwood bundle (ZIP 229 v6); we re-check its ZIP 244 txid and sighashes
-    // Server error or a result that fails our checks: same dialog, cause kept
+    // zshield adds the Ironwood bundle (ZIP 229 v6); we re-check its ZIP 244 txid and sighashes
+    // zshield error or a result that fails our checks: same dialog, cause kept
     const { built, shieldedOutput, note } = await buildShielded(
       transaction,
       tx,
@@ -272,6 +276,26 @@ const signTransactionFromDevice: SignTransactionFromDevice<
     walletId: hexToUint8Array(account.walletId),
     derivationPath: mapDerivationPath(account.derivationPath),
     txn: sdkTxn,
+    // X1 signs only for a branch id the server signed with this session's nonce
+    getBranchIdSignature: async nonce => {
+      try {
+        const signature = await getBranchIdGrant({
+          nonce: bytesToHex(nonce),
+          // the id the transaction (and the v6 Ironwood bundle) was built with
+          consensusBranchId: transaction.staticData.consensusBranchId,
+        });
+        return hexToUint8Array(signature);
+      } catch (error: any) {
+        // the network moved to a new branch after this send was prepared
+        if (error?.response?.status === 409) {
+          throw new ZcashError(
+            ZcashErrorType.NETWORK_UPGRADED,
+            'Zcash network upgraded, prepare the send again',
+          );
+        }
+        throw error;
+      }
+    },
     onEvent: event => {
       const deviceEvent = signZcashToDeviceEventMap[event];
       if (deviceEvent !== undefined) {

@@ -2515,6 +2515,6 @@ interface LangZcash {
   receiveNote: string;
   errors: {
     buildFailed: { heading: string; subtext: string };
-    networkUpgraded: { heading: string; subtext: string };
+    networkUpgraded: { heading: string };
   };
 }

@@ -28,7 +28,4 @@ export const MAX_MEMO_BYTES = 512;
 // Upper bound on the server's marginal fee: 10x the ZIP 317 default (5000).
 export const MAX_MARGINAL_FEE = 50000;
 
-// X1 Zcash app signs only for this consensus branch (NU7).
-export const SUPPORTED_BRANCH_ID = '77190ad9';
-
 export const EXPIRY_DELTA = 40;

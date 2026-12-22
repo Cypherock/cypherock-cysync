@@ -417,9 +417,12 @@ export const SendDialogProvider: FC<SendDialogContextProviderProps> = ({
       action: 'retry',
       step: 'send_flow',
     });
+    // The send was prepared for the old Zcash branch id: start it again
+    const isZcashUpgrade = error?.code === ZcashErrorType.NETWORK_UPGRADED;
     resetStates();
     cleanUpPrivateSend();
     if (discardPrivateSendOrder()) resetInputStates();
+    if (isZcashUpgrade) resetInputStates();
     goTo(1, 0);
 
     // A prepared transaction with an expiry can't be reused, prepare it again
@@ -433,21 +436,20 @@ export const SendDialogProvider: FC<SendDialogContextProviderProps> = ({
   const mapZcashError = (e?: any) => {
     if (!e?.isZcashError) return e;
     const isUpgrade = e.code === ZcashErrorType.NETWORK_UPGRADED;
-    const text = isUpgrade
-      ? lang.strings.zcash.errors.networkUpgraded
-      : lang.strings.zcash.errors.buildFailed;
+    const { networkUpgraded, buildFailed } = lang.strings.zcash.errors;
     return {
       isCustomError: true,
       message: e.message,
       code: e.code,
       custom: {
-        heading: text.heading,
-        subtext: text.subtext,
+        heading: isUpgrade ? networkUpgraded.heading : buildFailed.heading,
+        subtext: isUpgrade ? undefined : buildFailed.subtext,
         details: {
           iconName: ErrorIconNameMap.default,
+          // Network upgraded: Retry alone, it starts the send again (onRetry)
           action: {
             name: isUpgrade
-              ? ErrorActionMap.updateFirmware
+              ? ErrorActionMap.retry
               : ErrorActionMap.retryWithReport,
           },
         },
@@ -893,7 +895,12 @@ export const SendDialogProvider: FC<SendDialogContextProviderProps> = ({
     const txn = transactionRef.current as IPreparedZcashTransaction;
     if (!txn) return;
 
-    txn.userInputs.memo = memo || undefined;
+    const value = memo || undefined;
+    if (txn.userInputs.outputs.length > 0) {
+      txn.userInputs.outputs[0].memo = value;
+    } else {
+      txn.userInputs.outputs = [{ address: '', amount: '', memo: value }];
+    }
     await prepare(txn);
   };
 

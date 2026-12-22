@@ -50,6 +50,7 @@
   "dependencies": {
     "@cypherock/coin-support-interfaces": "workspace:^",
     "@cypherock/coin-support-utils": "workspace:^",
+    "@cypherock/coin-support-zcash": "workspace:^",
     "@cypherock/cysync-core-services": "workspace:^",
     "@cypherock/cysync-utils": "workspace:^",
     "@cypherock/db-interfaces": "workspace:^",

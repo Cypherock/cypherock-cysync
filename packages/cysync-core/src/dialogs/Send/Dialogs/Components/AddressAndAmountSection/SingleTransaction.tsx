@@ -356,7 +356,8 @@ export const SingleTransaction: React.FC<SingleTransactionProps> = ({
 
   // Memo exists only on shielded (u1) outputs
   const getZcashMemoInput = () => {
-    if (zcashRecipientKind !== 'shielded') return null;
+    // Private send does not support memos
+    if (isPrivateSend || zcashRecipientKind !== 'shielded') return null;
     const memoText = lang.strings.zcash.memo;
     return (
       <ZcashMemoInput
@@ -367,7 +368,7 @@ export const SingleTransaction: React.FC<SingleTransactionProps> = ({
         maxBytes={MAX_MEMO_BYTES}
         initialValue={
           (transaction as IPreparedZcashTransaction | undefined)?.userInputs
-            .memo
+            .outputs[0]?.memo
         }
         error={getMemoError()}
         isDisabled={disableInputs}

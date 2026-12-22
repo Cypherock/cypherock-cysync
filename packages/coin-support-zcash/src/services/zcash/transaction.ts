@@ -2,11 +2,7 @@ import { assert } from '@cypherock/cysync-utils';
 import axios from 'axios';
 
 import { baseURL } from './common';
-import {
-  IBuildShieldedParams,
-  IBuildShieldedResult,
-  IZcashFees,
-} from './types';
+import { IZcashFees } from './types';
 
 import { MAX_MARGINAL_FEE } from '../../utils/fee';
 
@@ -20,17 +16,6 @@ export const getFees = async (): Promise<IZcashFees> => {
       Number.isInteger(response.data.graceActions) &&
       response.data.graceActions > 0,
     new Error('Server: Invalid fees result from server'),
-  );
-
-  return response.data;
-};
-
-export const buildShieldedTransaction = async (
-  params: IBuildShieldedParams,
-): Promise<IBuildShieldedResult> => {
-  const response = await axios.post(
-    `${baseURL}/transaction/build-shielded`,
-    params,
   );
 
   return response.data;

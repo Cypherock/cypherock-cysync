@@ -13,6 +13,7 @@ import {
   isShieldedAddress,
   MAX_MEMO_BYTES,
 } from '../../utils';
+import { warmUpShieldedBuilder } from '../../utils/zshield';
 import {
   IPreparedZcashTransaction,
   IPreparedZcashTransactionOutput,
@@ -169,7 +170,7 @@ const getShieldedInput = (txn: IPreparedZcashTransaction) => {
   const { outputs } = txn.userInputs;
   const isShielded =
     outputs.length === 1 && isShieldedAddress(outputs[0].address);
-  const memo = isShielded ? txn.userInputs.memo : undefined;
+  const memo = isShielded ? outputs[0].memo : undefined;
   return {
     isShielded,
     memo,
@@ -219,6 +220,8 @@ export const prepareTransaction = async (
 
   const { isShielded, memo, isMemoTooLong, ironwoodActions } =
     getShieldedInput(txn);
+  // u1 recipient: build the proving key now, while the user finishes the form
+  if (isShielded) warmUpShieldedBuilder();
   // ZIP 317 https://zips.z.cash/zip-0317
   const feeFor: FeeFor = (inputCount, outputCount) =>
     getZip317Fee({

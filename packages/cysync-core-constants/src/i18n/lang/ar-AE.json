@@ -3579,8 +3579,7 @@
         "subtext": "حاول مرة أخرى وإذا استمرت المشكلة، تواصل مع دعم -=PRODUCT_NAME=-"
       },
       "networkUpgraded": {
-        "heading": "تمت ترقية شبكة Zcash، قم بتحديث -=DEVICE_NAME=-",
-        "subtext": "حدّث البرنامج الثابت لـ -=DEVICE_NAME=- لمواصلة إرسال Zcash"
+        "heading": "تمت ترقية شبكة Zcash"
       }
     }
   }

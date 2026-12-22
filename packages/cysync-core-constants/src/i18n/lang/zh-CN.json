@@ -3549,8 +3549,7 @@
         "subtext": "请重试，如果问题仍然存在，请联系 -=PRODUCT_NAME=- 支持"
       },
       "networkUpgraded": {
-        "heading": "Zcash 网络已升级，请更新您的 -=DEVICE_NAME=-",
-        "subtext": "请更新您的 -=DEVICE_NAME=- 固件以继续发送 Zcash"
+        "heading": "Zcash 网络已升级"
       }
     }
   }

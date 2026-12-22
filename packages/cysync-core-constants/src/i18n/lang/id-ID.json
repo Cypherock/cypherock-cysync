@@ -3575,8 +3575,7 @@
         "subtext": "Coba lagi dan jika masalah berlanjut, hubungi dukungan -=PRODUCT_NAME=-"
       },
       "networkUpgraded": {
-        "heading": "Jaringan Zcash diperbarui, perbarui -=DEVICE_NAME=- Anda",
-        "subtext": "Perbarui firmware -=DEVICE_NAME=- Anda untuk terus mengirim Zcash"
+        "heading": "Jaringan Zcash diperbarui"
       }
     }
   }

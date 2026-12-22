@@ -28,6 +28,13 @@ export interface IPreparedZcashShieldedOutput {
   memo?: string;
 }
 
+// On the output, like Stellar, so private send sees and clears it
+export interface IPreparedZcashTransactionUserOutput
+  extends IPreparedTransactionOutput {
+  // only used when the recipient is a u1 address
+  memo?: string;
+}
+
 export interface IPreparedZcashTransaction extends IPreparedTransaction {
   validation: {
     outputs: boolean[];
@@ -40,10 +47,8 @@ export interface IPreparedZcashTransaction extends IPreparedTransaction {
     isMemoTooLong: boolean;
   };
   userInputs: {
-    outputs: IPreparedTransactionOutput[];
+    outputs: IPreparedZcashTransactionUserOutput[];
     isSendAll: boolean;
-    // only used when the recipient is a u1 address
-    memo?: string;
   };
   staticData: {
     utxos: IUtxo[];
