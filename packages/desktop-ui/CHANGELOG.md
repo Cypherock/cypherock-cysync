@@ -1,5 +1,58 @@
 # @cypherock/cysync-desktop-ui
 
+## 0.2.21
+
+### Patch Changes
+
+- Updated dependencies [[`4bf843a4`](https://github.com/Cypherock/cypherock-cysync/commit/4bf843a4550eb756971e796eba0ecd1109060bb6)]:
+  - @cypherock/cysync-core@0.15.0
+  - @cypherock/cysync-ui@0.2.6
+  - @cypherock/cysync-interfaces@0.1.2
+  - @cypherock/cysync-utils@0.1.2
+
+## 0.2.20
+
+### Patch Changes
+
+- Updated dependencies [[`e2b74d76`](https://github.com/Cypherock/cypherock-cysync/commit/e2b74d7698bae519322e3b53c1b0fc5e857253f9)]:
+  - @cypherock/cysync-core@0.14.2
+  - @cypherock/cysync-ui@0.2.5
+
+## 0.2.20-pre.0
+
+### Patch Changes
+
+- Updated dependencies [[`e2b74d76`](https://github.com/Cypherock/cypherock-cysync/commit/e2b74d7698bae519322e3b53c1b0fc5e857253f9)]:
+  - @cypherock/cysync-core@0.14.2-pre.0
+  - @cypherock/cysync-ui@0.2.5-pre.0
+
+## 0.2.19
+
+### Patch Changes
+
+- Updated dependencies [[`e8fedeff`](https://github.com/Cypherock/cypherock-cysync/commit/e8fedeff59b0be747ba4f2969884d92605b3970e)]:
+  - @cypherock/cysync-core@0.14.1
+
+## 0.2.18
+
+### Patch Changes
+
+- [#888](https://github.com/Cypherock/cypherock-cysync/pull/888) [`88c2b75f`](https://github.com/Cypherock/cypherock-cysync/commit/88c2b75f7e41dc93b0ca76192e959116c2608825) Thanks [@Keyur279](https://github.com/Keyur279)! - Adds native staking via Everstake for Ethereum, Polygon (ex-MATIC) and Solana : earn dashboard, stake, unstake and claim flows
+
+- Updated dependencies [[`88c2b75f`](https://github.com/Cypherock/cypherock-cysync/commit/88c2b75f7e41dc93b0ca76192e959116c2608825)]:
+  - @cypherock/cysync-core@0.14.0
+  - @cypherock/cysync-ui@0.2.4
+
+## 0.2.18-pre.0
+
+### Patch Changes
+
+- [#888](https://github.com/Cypherock/cypherock-cysync/pull/888) [`88c2b75f`](https://github.com/Cypherock/cypherock-cysync/commit/88c2b75f7e41dc93b0ca76192e959116c2608825) Thanks [@Keyur279](https://github.com/Keyur279)! - Adds native staking via Everstake for Ethereum, Polygon (ex-MATIC) and Solana : earn dashboard, stake, unstake and claim flows
+
+- Updated dependencies [[`88c2b75f`](https://github.com/Cypherock/cypherock-cysync/commit/88c2b75f7e41dc93b0ca76192e959116c2608825)]:
+  - @cypherock/cysync-core@0.14.0-pre.0
+  - @cypherock/cysync-ui@0.2.4-pre.0
+
 ## 0.2.17
 
 ### Patch Changes

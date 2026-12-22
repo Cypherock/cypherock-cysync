@@ -43,13 +43,6 @@ export class EvmSupport implements CoinSupport {
     setCoinSupportEthersLib(ethers);
   }
 
-  /**
-   * @deprecated sdk-app-evm no longer takes an eip-712 library: type hashes
-   * come from the injected ethers. Kept so existing callers still build.
-   */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars, @typescript-eslint/no-empty-function
-  public static setEip712Library(_eip712: any): void {}
-
   public static setWeb3Library(web3: any): void {
     setCoinSupportWeb3Lib(web3);
   }
