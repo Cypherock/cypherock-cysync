@@ -23,6 +23,7 @@ export const useLabelSuffix = () => {
     stellar: getDefaultSuffix,
     sia: getDefaultSuffix,
     canton: getDefaultSuffix,
+    zcash: () => lang.strings.zcash.feeSuffix,
   };
   const getFeeLabelSuffix = (selectedAccount?: IAccount) => {
     if (!selectedAccount) return '';

@@ -3550,5 +3550,29 @@
         "refunded": "Refunded"
       }
     }
+  },
+  "zcash": {
+    "transparentAddress": "Transparent address",
+    "shieldedAddress": "Shielded address",
+    "unsupportedUnifiedAddress": "This unified address has no supported shielded receiver. Ask the recipient for another address.",
+    "unsupportedAddressType": "This address type is not supported. Use a mainnet transparent (t1) or unified (u1) address.",
+    "memo": {
+      "label": "Memo (Optional)",
+      "placeholder": "Add a memo for the recipient",
+      "helper": "The memo is not shown on the -=DEVICE_NAME=-.",
+      "counter": "${count}/${max} bytes",
+      "error": "Memo is too long. Shorten it to 512 bytes or less."
+    },
+    "feeSuffix": " (fixed)",
+    "receiveNote": "This is a transparent (t1) address. Shielded funds cannot be received here.",
+    "errors": {
+      "buildFailed": {
+        "heading": "Could not build the shielded transaction",
+        "subtext": "Try again and if the problem persists, contact -=PRODUCT_NAME=- support for assistance"
+      },
+      "networkUpgraded": {
+        "heading": "Zcash network upgraded"
+      }
+    }
   }
 }

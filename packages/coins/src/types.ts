@@ -16,6 +16,7 @@ export const coinFamiliesMap = {
   stellar: 'stellar',
   sia: 'sia',
   canton: 'canton',
+  zcash: 'zcash',
 } as const;
 
 export type CoinFamily = (typeof coinFamiliesMap)[keyof typeof coinFamiliesMap];

@@ -10,6 +10,7 @@ import { stellarCoinList, StellarId } from './stellar';
 import { tronCoinList, ITronTrc20Token } from './tron';
 import { ICoinInfo } from './types';
 import { xrpCoinList, XrpId } from './xrp';
+import { zcashCoinList, ZcashId } from './zcash';
 
 export const coinList: Record<
   | BtcId
@@ -21,7 +22,8 @@ export const coinList: Record<
   | IcpId
   | StellarId
   | SiaId
-  | CantonId,
+  | CantonId
+  | ZcashId,
   ICoinInfo
 > = {
   ...btcCoinList,
@@ -35,6 +37,7 @@ export const coinList: Record<
   ...stellarCoinList,
   ...siaCoinList,
   ...cantonCoinList,
+  ...zcashCoinList,
 };
 
 export type CoinTypes =
@@ -47,7 +50,8 @@ export type CoinTypes =
   | IcpId
   | StellarId
   | SiaId
-  | CantonId;
+  | CantonId
+  | ZcashId;
 export type TokenTypes =
   | IEvmErc20Token
   | ITronTrc20Token
