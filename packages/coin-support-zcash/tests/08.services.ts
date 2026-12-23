@@ -139,7 +139,11 @@ describe('08. Zcash services', () => {
   });
 
   describe('getBranchIdGrant', () => {
-    const params = { nonce: 'ab'.repeat(32), consensusBranchId: '77190ad9' };
+    const params = {
+      nonce: 'ab'.repeat(32),
+      consensusBranchId: '77190ad9',
+      serverKeyIndex: 3,
+    };
 
     test('posts nonce and branch id, returns the signature', async () => {
       reply({ signature: 'cd'.repeat(64) });

@@ -389,11 +389,12 @@ describe('06. Sign Transaction', () => {
 
   describe('branch id grant', () => {
     const NONCE = new Uint8Array(32).fill(0xab);
+    const KEY_INDEX = 3;
     const GRANT = 'cd'.repeat(64);
     // Device flow: the SDK asks for the grant with the nonce, then signs
     const signWithGrant = () =>
       mockSignTxn.mockImplementation(async (params: any) => {
-        const grant = await params.getBranchIdSignature(NONCE);
+        const grant = await params.getBranchIdSignature(NONCE, KEY_INDEX);
         return { grant, signatures: [v6Signatures[0].signature] };
       });
     const transparentTxn = () =>
@@ -411,6 +412,7 @@ describe('06. Sign Transaction', () => {
       expect(mockBranchIdGrant).toHaveBeenCalledWith({
         nonce: 'ab'.repeat(32),
         consensusBranchId: 'c2d6d0b4',
+        serverKeyIndex: KEY_INDEX,
       });
       const { grant } = await (mockSignTxn.mock.results[0]
         .value as Promise<any>);

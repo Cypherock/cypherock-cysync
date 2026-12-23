@@ -30392,7 +30392,7 @@ packages:
     resolution: {integrity: sha512-m46AKbrzKVzOzs/DZgVnG5H55N1sv1M8qZU3A8RIKbs3mrACDNeIOeilDymVb2HdmP8uwshOCF4uJ8uM9rCqJw==}
 
   file:packages/coin-support-zcash/vendor/cypherock-sdk-app-zcash-0.0.1.tgz:
-    resolution: {integrity: sha512-8FALrlw2RcjKVdIAEjJ1qI7RasPlKR40b5selJec88G+iy63BShaeEsUmeHjFr9IMOOW5fWtFJE0cfduQfF7hQ==, tarball: file:packages/coin-support-zcash/vendor/cypherock-sdk-app-zcash-0.0.1.tgz}
+    resolution: {integrity: sha512-yfKfmX/nsaTYRwCvEG4weVoZ4/vi2x4VdRIUs0KDNJN6T0uIArZPBP2xJONvMcbBggHzisXf/Dk8Is2Hf1Ot0Q==, tarball: file:packages/coin-support-zcash/vendor/cypherock-sdk-app-zcash-0.0.1.tgz}
     name: '@cypherock/sdk-app-zcash'
     version: 0.0.1
     dependencies:

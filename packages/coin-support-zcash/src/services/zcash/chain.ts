@@ -22,6 +22,7 @@ export const getChainInfo = async (): Promise<IZcashChainInfo> => {
 export const getBranchIdGrant = async (params: {
   nonce: string; // 64 hex, from the device
   consensusBranchId: string; // 8 hex, the id the transaction was built with
+  serverKeyIndex: number; // from the device: the key it verifies the grant with
 }): Promise<string> => {
   const response = await axios.post(`${baseURL}/chain/branch-id-grant`, params);
 

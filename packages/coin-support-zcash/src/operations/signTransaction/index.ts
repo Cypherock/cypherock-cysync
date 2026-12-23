@@ -277,12 +277,13 @@ const signTransactionFromDevice: SignTransactionFromDevice<
     derivationPath: mapDerivationPath(account.derivationPath),
     txn: sdkTxn,
     // X1 signs only for a branch id the server signed with this session's nonce
-    getBranchIdSignature: async nonce => {
+    getBranchIdSignature: async (nonce, keyIndex) => {
       try {
         const signature = await getBranchIdGrant({
           nonce: bytesToHex(nonce),
           // the id the transaction (and the v6 Ironwood bundle) was built with
           consensusBranchId: transaction.staticData.consensusBranchId,
+          serverKeyIndex: keyIndex,
         });
         return hexToUint8Array(signature);
       } catch (error: any) {
