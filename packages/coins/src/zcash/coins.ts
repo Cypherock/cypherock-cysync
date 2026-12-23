@@ -9,7 +9,6 @@ export default [
     coinIndex: '80000085',
     feesUnit: 'ZEC',
     apiCoinType: 'zec',
-    // shortcut: placeholder until the UI team provides the brand color.
     color: '#F4B728',
     family: 'zcash',
     network: 'mainnet',
