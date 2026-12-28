@@ -219,14 +219,39 @@ const getExtraInfo = (transaction: ITransaction) => {
   };
 };
 
+const currencyDecimalsCache: Record<string, number> = {};
+
+const getCurrencyDecimals = (currency: string): number => {
+  const code = currency?.toUpperCase?.() ?? currency;
+  if (currencyDecimalsCache[code] !== undefined) {
+    return currencyDecimalsCache[code];
+  }
+
+  let decimals = 2;
+  try {
+    const formatter = new Intl.NumberFormat(undefined, {
+      style: 'currency',
+      currency: code,
+    });
+    decimals = formatter.resolvedOptions().maximumFractionDigits ?? 2;
+  } catch {
+    decimals = 2;
+  }
+
+  currencyDecimalsCache[code] = decimals;
+  return decimals;
+};
+
 const getDisplayValues = (
   transaction: ITransaction,
   priceInfos: IPriceInfo[],
   isDiscreetMode: boolean,
   currency: string,
 ) => {
+  const currencyDecimals = getCurrencyDecimals(currency);
   let displayValue = formatDisplayPrice('0.00', currency);
-  let value = '0.00';
+  let valueWithoutUnit = new BigNumber(0).toFixed(currencyDecimals);
+  let numericValue = 0;
   let displayFeeValue = formatDisplayPrice('0.00', currency);
   const coinPrice = priceInfos.find(
     p =>
@@ -262,14 +287,17 @@ const getDisplayValues = (
       toUnitAbbr: getDefaultUnit(transaction.parentAssetId, transaction.assetId)
         .abbr,
     });
-    const formattedValue = formatDisplayPrice(
-      new BigNumber(amountInDefaultUnit.amount).multipliedBy(
-        assetPrice.latestPrice,
-      ),
-      currency,
+    const rawValue = new BigNumber(amountInDefaultUnit.amount).multipliedBy(
+      assetPrice.latestPrice,
     );
-    value = formattedValue;
-    displayValue = formattedValue;
+    const isValidValue = !rawValue.isNaN();
+
+    // Keep numeric/unitless values separate from Intl-formatted currency strings so sorting and CSV export stay numeric
+    numericValue = isValidValue ? rawValue.toNumber() : 0;
+    valueWithoutUnit = isValidValue
+      ? rawValue.toFixed(currencyDecimals)
+      : new BigNumber(0).toFixed(currencyDecimals);
+    displayValue = formatDisplayPrice(rawValue, currency);
   }
 
   const { amount, unit } = getParsedAmount({
@@ -321,7 +349,7 @@ const getDisplayValues = (
     icon: transactionIconMap[transaction.type],
     status: transaction.status,
     statusText: lodash.capitalize(transaction.status),
-    displayValueWithoutUnit: value,
+    displayValueWithoutUnit: valueWithoutUnit,
     displayValue: isDiscreetMode ? '****' : displayValue,
     displayValueUnit: currency.toUpperCase(),
     displayFeeValue: isDiscreetMode ? '****' : displayFeeValue,
@@ -329,7 +357,7 @@ const getDisplayValues = (
     amount: parseFloat(amount),
     displayFeeWithoutUnit: fee,
     displayFeeUnit: feeUnit.abbr,
-    value: parseFloat(value),
+    value: numericValue,
     time: formatDate(timestamp, 'h:mm a'),
     date: formatDate(timestamp, 'd/M/yy'),
     dateTime: formatDate(timestamp, 'eeee, MMMM d yyyy h:mm a'),
