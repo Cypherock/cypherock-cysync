@@ -1,4 +1,4 @@
 [submodule "submodules/sdk"]
 	path = submodules/sdk
-	url = https://github.com/pegvin/cypherock-sdk
+	url = https://github.com/Cypherock/sdk
 	branch = feat/cardano-base
