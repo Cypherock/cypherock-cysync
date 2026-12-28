@@ -1,6 +1,6 @@
 // set to 'testnet' for development, the X1 firmware and the sdk app must be
 // built for the same network
-const network = 'mainnet' as 'mainnet' | 'testnet';
+const network = 'testnet' as 'mainnet' | 'testnet';
 const isTestnet = network === 'testnet';
 
 const abbr = isTestnet ? 'tADA' : 'ADA';
