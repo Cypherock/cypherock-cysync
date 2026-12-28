@@ -13,5 +13,3 @@ if (!(window as any).cysyncEnv) {
   (window as any).cysyncEnv = {};
 }
 (window as any).cysyncEnv.VENDOR = 'default';
-
-export {};
