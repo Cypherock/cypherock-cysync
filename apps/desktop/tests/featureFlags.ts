@@ -25,10 +25,10 @@ describe('resolveFeatureFlags', () => {
   };
   const packaged = { IS_PRODUCTION: 'true', VENDOR: 'default' as const };
 
-  test('turns cover auto-renewal on for a dev-channel build', () => {
+  test('turns cover auto-renewal on for its test channel build', () => {
     const flags = resolveFeatureFlags(committed, {
       ...packaged,
-      CHANNEL: 'dev',
+      CHANNEL: 'inheritance-auto-renewal',
     });
 
     expect(flags.COVER_AUTO_RENEW).toBe(true);
@@ -37,7 +37,7 @@ describe('resolveFeatureFlags', () => {
   });
 
   test('leaves cover auto-renewal off on every other channel', () => {
-    for (const CHANNEL of ['latest', 'pre', 'beta', 'beta2test', 'rc']) {
+    for (const CHANNEL of ['latest', 'dev', 'pre', 'beta', 'beta2test', 'rc']) {
       const flags = resolveFeatureFlags(committed, { ...packaged, CHANNEL });
 
       expect(flags.COVER_AUTO_RENEW).toBe(false);
@@ -47,7 +47,11 @@ describe('resolveFeatureFlags', () => {
   test('keeps everything cover-related off for the odix vendor', () => {
     const flags = resolveFeatureFlags(
       { ...committed, COVER_BILLING_MOCK: true, COVER_DEV_SESSION: true },
-      { IS_PRODUCTION: 'false', VENDOR: 'odix', CHANNEL: 'dev' },
+      {
+        IS_PRODUCTION: 'false',
+        VENDOR: 'odix',
+        CHANNEL: 'inheritance-auto-renewal',
+      },
     );
 
     expect(flags.COVER).toBe(false);
@@ -59,7 +63,7 @@ describe('resolveFeatureFlags', () => {
   test('switches the development aids off in any packaged build', () => {
     const flags = resolveFeatureFlags(
       { ...committed, COVER_BILLING_MOCK: true, COVER_DEV_SESSION: true },
-      { ...packaged, CHANNEL: 'dev' },
+      { ...packaged, CHANNEL: 'inheritance-auto-renewal' },
     );
 
     expect(flags.COVER_BILLING_MOCK).toBe(false);
