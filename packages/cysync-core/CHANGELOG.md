@@ -1,5 +1,129 @@
 # @cypherock/cysync-core
 
+## 0.15.0
+
+### Minor Changes
+
+- [#893](https://github.com/Cypherock/cypherock-cysync/pull/893) [`4bf843a4`](https://github.com/Cypherock/cypherock-cysync/commit/4bf843a4550eb756971e796eba0ecd1109060bb6) Thanks [@Keyur279](https://github.com/Keyur279)! - Adds Private Send with a device-verified recipient and deposit address, and updates the ERC20 token list
+
+### Patch Changes
+
+- Updated dependencies [[`4bf843a4`](https://github.com/Cypherock/cypherock-cysync/commit/4bf843a4550eb756971e796eba0ecd1109060bb6)]:
+  - @cypherock/cysync-core-constants@0.7.5
+  - @cypherock/coin-support-evm@0.1.13
+  - @cypherock/cysync-core-services@0.3.11
+  - @cypherock/db-interfaces@0.2.2
+  - @cypherock/coins@0.7.2
+  - @cypherock/cysync-ui@0.2.6
+  - @cypherock/coin-support@0.2.18
+  - @cypherock/cysync-core-workers@0.1.19
+  - @cypherock/app-support-buy-sell-2@0.0.8
+  - @cypherock/coin-support-btc@0.0.36
+  - @cypherock/coin-support-canton@1.2.3
+  - @cypherock/coin-support-icp@1.0.18
+  - @cypherock/coin-support-interfaces@0.1.5
+  - @cypherock/coin-support-near@0.0.34
+  - @cypherock/coin-support-sia@2.0.9
+  - @cypherock/coin-support-solana@0.3.2
+  - @cypherock/coin-support-starknet@1.0.21
+  - @cypherock/coin-support-stellar@1.0.15
+  - @cypherock/coin-support-tron@0.1.13
+  - @cypherock/coin-support-utils@0.2.3
+  - @cypherock/coin-support-xrp@1.1.22
+  - @cypherock/cysync-interfaces@0.1.2
+  - @cypherock/app-support-inheritance@1.0.14
+  - @cypherock/cysync-utils@0.1.2
+
+## 0.14.2
+
+### Patch Changes
+
+- [#891](https://github.com/Cypherock/cypherock-cysync/pull/891) [`e2b74d76`](https://github.com/Cypherock/cypherock-cysync/commit/e2b74d7698bae519322e3b53c1b0fc5e857253f9) Thanks [@muzaffarbhat07](https://github.com/muzaffarbhat07)! - Adds new canton instruments/tokens
+
+- Updated dependencies [[`e2b74d76`](https://github.com/Cypherock/cypherock-cysync/commit/e2b74d7698bae519322e3b53c1b0fc5e857253f9)]:
+  - @cypherock/cysync-core-constants@0.7.4
+  - @cypherock/coins@0.7.1
+  - @cypherock/cysync-ui@0.2.5
+  - @cypherock/app-support-buy-sell-2@0.0.7
+  - @cypherock/coin-support@0.2.17
+  - @cypherock/coin-support-btc@0.0.35
+  - @cypherock/coin-support-canton@1.2.2
+  - @cypherock/coin-support-evm@0.1.12
+  - @cypherock/coin-support-icp@1.0.17
+  - @cypherock/coin-support-near@0.0.33
+  - @cypherock/coin-support-sia@2.0.8
+  - @cypherock/coin-support-solana@0.3.1
+  - @cypherock/coin-support-starknet@1.0.20
+  - @cypherock/coin-support-stellar@1.0.14
+  - @cypherock/coin-support-tron@0.1.12
+  - @cypherock/coin-support-utils@0.2.2
+  - @cypherock/coin-support-xrp@1.1.21
+  - @cypherock/cysync-core-services@0.3.10
+  - @cypherock/cysync-core-workers@0.1.18
+
+## 0.14.2-pre.0
+
+### Patch Changes
+
+- [#891](https://github.com/Cypherock/cypherock-cysync/pull/891) [`e2b74d76`](https://github.com/Cypherock/cypherock-cysync/commit/e2b74d7698bae519322e3b53c1b0fc5e857253f9) Thanks [@muzaffarbhat07](https://github.com/muzaffarbhat07)! - Adds new canton instruments/tokens
+
+- Updated dependencies [[`e2b74d76`](https://github.com/Cypherock/cypherock-cysync/commit/e2b74d7698bae519322e3b53c1b0fc5e857253f9)]:
+  - @cypherock/cysync-core-constants@0.7.4-pre.0
+  - @cypherock/coins@0.7.1-pre.0
+  - @cypherock/cysync-ui@0.2.5-pre.0
+  - @cypherock/app-support-buy-sell-2@0.0.7-pre.0
+  - @cypherock/coin-support@0.2.17-pre.0
+  - @cypherock/coin-support-btc@0.0.35-pre.0
+  - @cypherock/coin-support-canton@1.2.2-pre.0
+  - @cypherock/coin-support-evm@0.1.12-pre.0
+  - @cypherock/coin-support-icp@1.0.17-pre.0
+  - @cypherock/coin-support-near@0.0.33-pre.0
+  - @cypherock/coin-support-sia@2.0.8-pre.0
+  - @cypherock/coin-support-solana@0.3.1-pre.0
+  - @cypherock/coin-support-starknet@1.0.20-pre.0
+  - @cypherock/coin-support-stellar@1.0.14-pre.0
+  - @cypherock/coin-support-tron@0.1.12-pre.0
+  - @cypherock/coin-support-utils@0.2.2-pre.0
+  - @cypherock/coin-support-xrp@1.1.21-pre.0
+  - @cypherock/cysync-core-services@0.3.10-pre.0
+  - @cypherock/cysync-core-workers@0.1.18-pre.0
+
+## 0.14.1
+
+### Patch Changes
+
+- [#888](https://github.com/Cypherock/cypherock-cysync/pull/888) [`e8fedeff`](https://github.com/Cypherock/cypherock-cysync/commit/e8fedeff59b0be747ba4f2969884d92605b3970e) Thanks [@Keyur279](https://github.com/Keyur279)! - Shows account type on the Earn dashboard and refines the Everstake staking consent wording
+
+## 0.14.0
+
+### Minor Changes
+
+- [#888](https://github.com/Cypherock/cypherock-cysync/pull/888) [`88c2b75f`](https://github.com/Cypherock/cypherock-cysync/commit/88c2b75f7e41dc93b0ca76192e959116c2608825) Thanks [@Keyur279](https://github.com/Keyur279)! - Adds native staking via Everstake for Ethereum, Polygon (ex-MATIC) and Solana : earn dashboard, stake, unstake and claim flows
+
+### Patch Changes
+
+- Updated dependencies [[`88c2b75f`](https://github.com/Cypherock/cypherock-cysync/commit/88c2b75f7e41dc93b0ca76192e959116c2608825)]:
+  - @cypherock/coin-support-solana@0.3.0
+  - @cypherock/cysync-ui@0.2.4
+  - @cypherock/coin-support@0.2.16
+  - @cypherock/cysync-core-services@0.3.9
+  - @cypherock/cysync-core-workers@0.1.17
+
+## 0.14.0-pre.0
+
+### Minor Changes
+
+- [#888](https://github.com/Cypherock/cypherock-cysync/pull/888) [`88c2b75f`](https://github.com/Cypherock/cypherock-cysync/commit/88c2b75f7e41dc93b0ca76192e959116c2608825) Thanks [@Keyur279](https://github.com/Keyur279)! - Adds native staking via Everstake for Ethereum, Polygon (ex-MATIC) and Solana : earn dashboard, stake, unstake and claim flows
+
+### Patch Changes
+
+- Updated dependencies [[`88c2b75f`](https://github.com/Cypherock/cypherock-cysync/commit/88c2b75f7e41dc93b0ca76192e959116c2608825)]:
+  - @cypherock/coin-support-solana@0.3.0-pre.0
+  - @cypherock/cysync-ui@0.2.4-pre.0
+  - @cypherock/coin-support@0.2.16-pre.0
+  - @cypherock/cysync-core-services@0.3.9-pre.0
+  - @cypherock/cysync-core-workers@0.1.17-pre.0
+
 ## 0.13.4
 
 ### Patch Changes

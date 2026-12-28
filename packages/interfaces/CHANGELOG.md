@@ -1,5 +1,12 @@
 # @cypherock/cysync-interfaces
 
+## 0.1.2
+
+### Patch Changes
+
+- Updated dependencies [[`4bf843a4`](https://github.com/Cypherock/cypherock-cysync/commit/4bf843a4550eb756971e796eba0ecd1109060bb6)]:
+  - @cypherock/db-interfaces@0.2.2
+
 ## 0.1.1
 
 ### Patch Changes

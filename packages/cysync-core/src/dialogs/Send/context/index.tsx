@@ -79,9 +79,15 @@ import {
   useMemoReturn,
   useStateWithRef,
   useTabsAndDialogs,
+  useValidTillTimer,
   useWalletDropdown,
 } from '~/hooks';
 import { analyticsService, ANALYTICS_EVENTS } from '~/services/analytics';
+import {
+  IPrivateSendEstimate,
+  IPrivateSendOrder,
+  toHttpsUrl,
+} from '~/services/privateSendService';
 import {
   closeDialog,
   selectCurrentCurrencyPriceInfos,
@@ -89,7 +95,7 @@ import {
   useAppDispatch,
   useAppSelector,
 } from '~/store';
-import { getDB, getKeyDB } from '~/utils';
+import { createCustomError, getDB, getKeyDB } from '~/utils';
 import logger from '~/utils/logger';
 
 import {
@@ -99,6 +105,15 @@ import {
   SelectionDialog,
   DeviceAction,
 } from '../Dialogs';
+import {
+  PrivateSendInfoMode,
+  PrivateSendError,
+  PrivateSendStep,
+  usePrivateSend,
+} from '../hooks';
+
+// Index of the recipient (amount, address) tab in `tabs`
+const RECIPIENT_TAB_INDEX = 1;
 
 export interface SendDialogContextInterface {
   source: SendFlowSource;
@@ -161,6 +176,25 @@ export interface SendDialogContextInterface {
   isPreparingTxn: boolean;
   validTill?: string;
   providerName?: string;
+  isPrivateSendAvailable: boolean;
+  isPrivateSend: boolean;
+  setIsPrivateSend: (value: boolean) => void;
+  privateSendInfoMode: PrivateSendInfoMode | undefined;
+  setPrivateSendInfoMode: (value: PrivateSendInfoMode | undefined) => void;
+  isPrivateSendSupported: boolean;
+  privateEstimate: IPrivateSendEstimate | undefined;
+  privateEstimateError: PrivateSendError | undefined;
+  privateErrorMin: { value: number; isUsd: boolean } | undefined;
+  privateLimits: { min: number; max: number } | undefined;
+  privateErrorMax: number | undefined;
+  isEstimatingPrivateSend: boolean;
+  canContinuePrivateSend: boolean;
+  privateOrder: IPrivateSendOrder | undefined;
+  privateFinalRecipient: string | undefined;
+  privateStep: PrivateSendStep;
+  privateDefaultUnit: string;
+  startPrivateSendVerification: () => Promise<void>;
+  timer?: { minutes: string; seconds: string };
 }
 
 export const SendDialogContext: Context<SendDialogContextInterface> =
@@ -246,6 +280,8 @@ export const SendDialogProvider: FC<SendDialogContextProviderProps> = ({
   >({});
   const { connection } = useDevice();
   const flowSubscription = useRef<Subscription | undefined>();
+  // Releases the device lock of the running sign flow
+  const releaseFlowLock = useRef<(() => void) | undefined>();
   const { rejectCallRequest, approveCallRequest, callRequestData } =
     useWalletConnect();
 
@@ -363,6 +399,7 @@ export const SendDialogProvider: FC<SendDialogContextProviderProps> = ({
 
   const onClose = async (skipRejection?: boolean) => {
     cleanUp();
+    cleanUpPrivateSend();
     if (!skipRejection && isWalletConnectRequest) rejectCallRequest();
     if (injectedOnClose) injectedOnClose();
     dispatch(closeDialog('sendDialog'));
@@ -374,7 +411,15 @@ export const SendDialogProvider: FC<SendDialogContextProviderProps> = ({
       step: 'send_flow',
     });
     resetStates();
+    cleanUpPrivateSend();
+    if (discardPrivateSendOrder()) resetInputStates();
     goTo(1, 0);
+
+    // A prepared transaction with an expiry can't be reused, prepare it again
+    // with the same inputs to get a new one
+    if (cantonValidTill && transactionRef.current) {
+      prepare(transactionRef.current);
+    }
   };
 
   const onError = (e?: any) => {
@@ -383,6 +428,7 @@ export const SendDialogProvider: FC<SendDialogContextProviderProps> = ({
       step: 'send_flow_error',
     });
     cleanUp();
+    cleanUpPrivateSend();
     setError(e);
     if (injectedOnError) injectedOnError(e);
   };
@@ -408,6 +454,32 @@ export const SendDialogProvider: FC<SendDialogContextProviderProps> = ({
         transaction: txn,
         keyDB: getKeyDB(),
       });
+
+      if (storedTxn && isPrivateSend && privateOrder && privateFinalRecipient) {
+        try {
+          const now = Date.now();
+          await getDB().transaction.update(
+            { __id: storedTxn.__id },
+            {
+              isPrivateSend: true,
+              privateSendData: {
+                houdiniId: privateOrder.id,
+                providerUrl: toHttpsUrl(privateOrder.providerUrl),
+                status: 'waiting',
+                finalRecipient: privateFinalRecipient,
+                depositAddress: privateOrder.exchangeAddress,
+                sentAmount: privateOrder.amount,
+                expectedAmountOut: privateOrder.expectedAmountOut,
+                createdAt: now,
+                updatedAt: now,
+              },
+            },
+          );
+        } catch (e) {
+          logger.error('Failed to save private send details');
+          logger.error(e);
+        }
+      }
 
       if (storedTxn) {
         if (isWalletConnectRequest) {
@@ -600,6 +672,8 @@ export const SendDialogProvider: FC<SendDialogContextProviderProps> = ({
     try {
       resetStates();
       cleanUp();
+      // A public send must never inherit a private send's open exchange flow
+      if (!isPrivateSend) await cleanUpPrivateSend();
 
       const taskId = lodash.uniqueId('task-');
 
@@ -608,6 +682,7 @@ export const SendDialogProvider: FC<SendDialogContextProviderProps> = ({
       const onEnd = () => {
         deviceLock.release(connection.device, taskId);
       };
+      releaseFlowLock.current = onEnd;
 
       const deviceConnection = connection.connection;
       flowSubscription.current = getCurrentCoinSupport()
@@ -972,6 +1047,90 @@ export const SendDialogProvider: FC<SendDialogContextProviderProps> = ({
     dialogName: 'sendDialog',
   });
 
+  // Private send is only offered in the regular send flow (not swap, wallet
+  // connect or prefilled/dapp transactions)
+  const isPrivateSendAvailable =
+    source === SendFlowSource.DEFAULT && !isWalletConnectRequest && !txnData;
+
+  const {
+    isPrivateSend,
+    setIsPrivateSend,
+    privateSendInfoMode,
+    setPrivateSendInfoMode,
+    isPrivateSendSupported,
+    privateEstimate,
+    privateEstimateError,
+    privateErrorMin,
+    privateLimits,
+    privateErrorMax,
+    isEstimatingPrivateSend,
+    canContinuePrivateSend,
+    privateOrder,
+    privateFinalRecipient,
+    privateStep,
+    privateDefaultUnit,
+    startPrivateSendVerification,
+    cleanUpPrivateSend,
+    discardPrivateSendOrder,
+    verifyPrivateSendSupport,
+  } = usePrivateSend({
+    selectedAccount,
+    transaction,
+    transactionRef,
+    prepare,
+    startSigning: startFlow,
+    applyDepositTag: fillExtraInput,
+    onError,
+    enabled: isPrivateSendAvailable,
+  });
+
+  // Some Canton instruments (eg. aSOL) must be broadcast within a short time of
+  // being prepared, for which the server returns `validTill` with the prepared
+  // transaction. Not needed once the transaction is signed.
+  const cantonValidTill =
+    selectedAccount?.familyId === coinFamiliesMap.canton
+      ? (transaction as IPreparedCantonTransaction | undefined)?.computedData
+          ?.preparedTransaction?.validTill
+      : undefined;
+
+  const onCantonTransactionExpired = () => {
+    // Already failed, signed (being broadcast or done), or a new one is being
+    // prepared which will come with a new validTill
+    if (error || signedTransaction || isPreparingTxn) return;
+
+    // Still entering the details, quietly prepare a new one with the same
+    // inputs, the user can carry on without noticing
+    if (currentTab === RECIPIENT_TAB_INDEX && transactionRef.current) {
+      logger.info('Canton transaction expired, preparing a new one');
+      prepare(transactionRef.current);
+      return;
+    }
+
+    logger.info('Canton transaction expired');
+    // Stops listening to the device and aborts the sign flow on it
+    cleanUp();
+    releaseFlowLock.current?.();
+    releaseFlowLock.current = undefined;
+    onError(
+      createCustomError(
+        lang.strings.send.timeoutError.title,
+        lang.strings.send.timeoutError.description,
+      ),
+    );
+  };
+
+  // Swap: the exchange's expiry, handled by the swap flow. Canton: expiry of
+  // the prepared transaction, handled here.
+  let timerValidTill = signedTransaction ? undefined : cantonValidTill;
+  if (source === SendFlowSource.SWAP) timerValidTill = validTill;
+  const { minutes: timerMinutes, seconds: timerSeconds } = useValidTillTimer(
+    timerValidTill,
+    source === SendFlowSource.SWAP ? undefined : onCantonTransactionExpired,
+  );
+  const timer = timerValidTill
+    ? { minutes: timerMinutes, seconds: timerSeconds }
+    : undefined;
+
   const getOutputError = useCallback(
     (index: number) => {
       if (transaction?.validation.outputs[index] === false) {
@@ -1240,8 +1399,18 @@ export const SendDialogProvider: FC<SendDialogContextProviderProps> = ({
         return onClose(true);
       }
     }
+    verifyPrivateSendSupport().catch(supportError => {
+      logger.warn('Private send: support check failed');
+      logger.warn(supportError);
+    });
     return onNext();
-  }, [onNext, selectedAccount, txnData, isWalletConnectRequest]);
+  }, [
+    onNext,
+    selectedAccount,
+    txnData,
+    isWalletConnectRequest,
+    verifyPrivateSendSupport,
+  ]);
 
   const ctx = useMemoReturn({
     source,
@@ -1297,6 +1466,25 @@ export const SendDialogProvider: FC<SendDialogContextProviderProps> = ({
     isPreparingTxn,
     validTill,
     providerName,
+    isPrivateSendAvailable,
+    isPrivateSend,
+    setIsPrivateSend,
+    privateSendInfoMode,
+    setPrivateSendInfoMode,
+    isPrivateSendSupported,
+    privateEstimate,
+    privateEstimateError,
+    privateErrorMin,
+    privateLimits,
+    privateErrorMax,
+    isEstimatingPrivateSend,
+    canContinuePrivateSend,
+    privateOrder,
+    privateFinalRecipient,
+    privateStep,
+    privateDefaultUnit,
+    startPrivateSendVerification,
+    timer,
   });
 
   return (
