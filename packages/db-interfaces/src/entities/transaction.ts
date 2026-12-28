@@ -35,6 +35,35 @@ export enum SwapStatus {
   Expired = 'expired',
 }
 
+export type PrivateSendOrderStatus =
+  | 'waiting'
+  | 'confirming'
+  | 'exchanging'
+  | 'anonymizing'
+  | 'finished'
+  | 'expired'
+  | 'failed'
+  | 'refunded'
+  | 'deleted'
+  | 'unknown';
+
+export interface IPrivateSendData {
+  houdiniId: string;
+  providerUrl?: string;
+  status: PrivateSendOrderStatus;
+  finalRecipient: string;
+  depositAddress: string;
+  sentAmount: string;
+  expectedAmountOut: string;
+  amountOut?: string;
+  payoutTxnHash?: string;
+  payoutUrl?: string;
+  refundTxnHash?: string;
+  actionRequired?: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+
 export type TransactionType =
   (typeof TransactionTypeMap)[keyof typeof TransactionTypeMap];
 
@@ -97,6 +126,8 @@ export interface ITransaction extends IEntity {
   remarks?: string[];
   isSwap?: boolean;
   swapData?: ISwapData;
+  isPrivateSend?: boolean;
+  privateSendData?: IPrivateSendData;
 }
 
 export interface IDetailedTransaction extends ITransaction {

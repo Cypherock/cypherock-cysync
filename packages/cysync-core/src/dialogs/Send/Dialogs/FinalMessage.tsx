@@ -24,6 +24,7 @@ import { openHistoryDialog } from '~/actions';
 import { analyticsService, ANALYTICS_EVENTS } from '~/services/analytics';
 import { selectLanguage, useAppDispatch, useAppSelector } from '~/store';
 import { truncateMiddle } from '~/utils';
+import { PrivateSendFinalMessage } from './PrivateSendFinalMessage';
 
 import { useSendDialog } from '../context';
 
@@ -51,11 +52,14 @@ const SuccessOnlyDialog: React.FC<SuccessOnlyDialogProps> = ({
 );
 
 export const FinalMessage: React.FC = () => {
-  const { storedTransaction, transactionLink, onClose } = useSendDialog();
+  const { storedTransaction, transactionLink, onClose, isPrivateSend } =
+    useSendDialog();
   const lang = useAppSelector(selectLanguage);
   const dispatch = useAppDispatch();
 
   const displayText = lang.strings.send.finalMessage;
+
+  if (isPrivateSend && storedTransaction) return <PrivateSendFinalMessage />;
 
   if (!storedTransaction) {
     return (

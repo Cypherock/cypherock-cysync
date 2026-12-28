@@ -7,6 +7,7 @@ const defaultConstants = {
   termsOfUseLink: 'https://www.cypherock.com/terms',
   tutorialLink:
     'https://youtube.com/playlist?list=PL0db5IfQ4iyo7GxBtFVBxxvanAngjdjLn&feature=shared',
+  privateSendLearnMoreLink: 'https://houdini.com/product/private-send',
   inheritance: {
     learnMore: 'https://www.cypherock.com/cypherock-cover',
     termsOfServiceLink: 'https://www.cypherock.com/cover-terms',
@@ -33,6 +34,7 @@ export const constants = (() => {
       termsOfUseLink: 'https://www.cypherock.com/terms',
       tutorialLink:
         'https://youtube.com/playlist?list=PL0db5IfQ4iyo7GxBtFVBxxvanAngjdjLn&feature=shared',
+      privateSendLearnMoreLink: 'https://houdini.com/product/private-send',
       inheritance: {
         learnMore: 'https://www.cypherock.com/cypherock-cover',
         termsOfServiceLink: 'https://www.cypherock.com/cover-terms',
