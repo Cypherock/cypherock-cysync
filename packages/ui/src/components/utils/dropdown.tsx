@@ -49,7 +49,7 @@ export const handleKeyDown =
     isMultiSelect: boolean,
     focusedIndex: number | null,
     handleCheckedChange: (id: string) => void,
-    filteredItems: any,
+    filteredItems: DropDownItemProps[],
     listRef: MutableRefObject<HTMLDivElement | null>,
   ) =>
   (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -61,6 +61,8 @@ export const handleKeyDown =
         event.stopPropagation();
         if (!isOpen) {
           toggleDropdown();
+        } else if (visibleItemsCount === 0) {
+          setFocusedIndex(null);
         } else {
           setFocusedIndex(prevIndex =>
             prevIndex === null
@@ -69,7 +71,11 @@ export const handleKeyDown =
           );
           listRef.current?.focus();
 
-          if (focusedIndex !== null && focusedIndex < visibleItemsCount - 1) {
+          if (
+            focusedIndex !== null &&
+            focusedIndex >= 0 &&
+            focusedIndex < visibleItemsCount - 1
+          ) {
             const nextItem = listRef.current?.children[
               focusedIndex + 1
             ] as HTMLElement | null;
@@ -94,7 +100,9 @@ export const handleKeyDown =
         event.stopPropagation();
         if (!isOpen) {
           toggleDropdown();
-          setFocusedIndex(visibleItemsCount - 1);
+          setFocusedIndex(visibleItemsCount > 0 ? visibleItemsCount - 1 : null);
+        } else if (visibleItemsCount === 0) {
+          setFocusedIndex(null);
         } else {
           setFocusedIndex(prevIndex =>
             prevIndex === null
@@ -122,7 +130,10 @@ export const handleKeyDown =
         if (!isOpen) {
           toggleDropdown();
         } else if (focusedIndex !== null) {
-          handleCheckedChange(filteredItems[focusedIndex].id ?? '');
+          // Guard against empty/out-of-bounds filtered lists and disabled options
+          const focusedItem = filteredItems[focusedIndex];
+          if (!focusedItem || focusedItem.disabled) break;
+          handleCheckedChange(focusedItem.id ?? '');
         }
         break;
       case 'Tab':

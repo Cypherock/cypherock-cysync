@@ -2,6 +2,7 @@ import lodash from 'lodash';
 import React, {
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -78,6 +79,7 @@ export const Dropdown: React.FC<
   const [items, setItems] = useState<DropDownItemProps[]>(dropdownItemsList);
 
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
+  const listboxId = `dropdown-list-${useId()}`;
 
   const selectedItemIdsSet = useMemo(
     () =>
@@ -114,17 +116,23 @@ export const Dropdown: React.FC<
 
   const handleCheckedChange = useCallback(
     (id: string) => {
+      const targetItem = items.find(item => item.id === id);
+      if (targetItem?.disabled) return;
+
       if (!props.isMultiSelect) {
         toggleDropdown();
         onChange([id]);
         return;
       }
-      if (selectedItemIdsSet.has(id)) selectedItemIdsSet.delete(id);
-      else selectedItemIdsSet.add(id);
 
-      onChange(Array.from(selectedItemIdsSet));
+      // Clone the memoized Set so uncontrolled/rejected updates cannot mutate cached props state
+      const nextSelectedIds = new Set(selectedItemIdsSet);
+      if (nextSelectedIds.has(id)) nextSelectedIds.delete(id);
+      else nextSelectedIds.add(id);
+
+      onChange(Array.from(nextSelectedIds));
     },
-    [props.isMultiSelect, selectedItemIdsSet, onChange, toggleDropdown],
+    [items, props.isMultiSelect, selectedItemIdsSet, onChange, toggleDropdown],
   );
 
   const selectedItems: DropDownItemProps[] = useMemo(
@@ -150,10 +158,19 @@ export const Dropdown: React.FC<
     (value: string) => {
       if (!isOpen) toggleDropdown();
       setSearch(value);
-      setFocusedIndex(0);
+      const nextMatches = searchInItems(items, value);
+      setFocusedIndex(nextMatches.length > 0 ? 0 : null);
     },
-    [isOpen, toggleDropdown],
+    [isOpen, items, toggleDropdown],
   );
+
+  useEffect(() => {
+    if (filteredItems.length === 0) {
+      setFocusedIndex(null);
+    } else if (focusedIndex !== null && focusedIndex >= filteredItems.length) {
+      setFocusedIndex(filteredItems.length - 1);
+    }
+  }, [filteredItems.length, focusedIndex]);
 
   const sortItems = useCallback(
     (_items: DropDownItemProps[]) => {
@@ -276,7 +293,8 @@ export const Dropdown: React.FC<
       return (
         <DropdownListItem
           style={style}
-          key={itemId}
+          key={itemId || `${listboxId}-item-${index}`}
+          id={`${listboxId}-item-${index}`}
           role="option"
           aria-selected={isItemSelected}
           onMouseEnter={() => setFocusedIndex(index)}
@@ -304,15 +322,18 @@ export const Dropdown: React.FC<
       props.isMultiSelect,
       noLeftImageInList,
       handleCheckedChange,
+      listboxId,
     ],
   );
 
   useEffect(() => {
-    setTimeout(() => {
+    const timerId = window.setTimeout(() => {
       if (autoFocus) {
         containerRef.current?.focus();
       }
     });
+
+    return () => window.clearTimeout(timerId);
   }, [autoFocus]);
 
   return (
@@ -322,6 +343,7 @@ export const Dropdown: React.FC<
       disabled={disabled}
       onClick={handleDropDownContainerClick}
       onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
       onKeyDown={handleKeyDown(
         isOpen,
         toggleDropdown,
@@ -376,10 +398,13 @@ export const Dropdown: React.FC<
           placeholder={isOpen ? searchText : placeholderText}
           disabled={disabled}
           aria-expanded={isOpen}
-          aria-owns={isOpen ? 'dropdown-list' : undefined}
+          aria-owns={isOpen ? listboxId : undefined}
+          aria-controls={isOpen ? listboxId : undefined}
           aria-haspopup="listbox"
           aria-activedescendant={
-            focusedIndex !== null ? `dropdown-item-${focusedIndex}` : undefined
+            isOpen && focusedIndex !== null && filteredItems[focusedIndex]
+              ? `${listboxId}-item-${focusedIndex}`
+              : undefined
           }
           leftImage={leftImage}
           utilProps={{ $minHeight: '53px' }}
@@ -401,6 +426,8 @@ export const Dropdown: React.FC<
         (noVirtualization ? (
           <DropDownListContainer
             ref={listRef}
+            id={listboxId}
+            role="listbox"
             $cursor={disabled ? 'not-allowed' : 'default'}
             $showAbove={showAbove}
           >
@@ -409,6 +436,8 @@ export const Dropdown: React.FC<
         ) : (
           <DropDownListContainer
             ref={listRef}
+            id={listboxId}
+            role="listbox"
             height={baseHeight * Math.min(filteredItems.length, 4) + 32}
             $maxHeight={244}
             $cursor={disabled ? 'not-allowed' : 'default'}
