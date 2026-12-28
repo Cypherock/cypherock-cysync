@@ -17,7 +17,7 @@
   },
   "scripts": {
     "dev": "rimraf node_modules/.vite && vite",
-    "build": "tsc && vite build",
+    "build": "tsc && cross-env NODE_OPTIONS=--max-old-space-size=8192 vite build",
     "make": "cross-env electron-builder",
     "preview": "vite preview",
     "e2e": "rimraf .e2e-data && playwright test e2e/automated --project=chromium",
