@@ -1,10 +1,10 @@
 import {
   formatDisplayAmount,
+  formatDisplayPrice,
   getAsset,
   getDefaultUnit,
   getParsedAmount,
 } from '@cypherock/coin-support-utils';
-import { formatDisplayPrice } from '@cypherock/coin-support-utils/src/unit';
 import { BigNumber } from '@cypherock/cysync-utils';
 import { AccountTypeMap } from '@cypherock/db-interfaces';
 import { createSelector } from '@reduxjs/toolkit';
@@ -78,7 +78,8 @@ export const useSubAccounts = ({ accountId }: UseSubAccountsProps) => {
 
           return {
             id: r.__id ?? '',
-            amount: new BigNumber(r.balance).toNumber(),
+            // Sort by decimal-adjusted token amount rather than raw base units (e.g., 6-decimal vs 18-decimal tokens)
+            amount: new BigNumber(amount).toNumber(),
             value: new BigNumber(value).toNumber(),
             assetAbbr: asset.abbr,
             assetName: asset.name,
@@ -96,7 +97,7 @@ export const useSubAccounts = ({ accountId }: UseSubAccountsProps) => {
               : formatDisplayPrice(value, currentCurrency),
           };
         }),
-    [accountId, accounts, priceInfos, currentCurrency],
+    [accountId, accounts, priceInfos, isDiscreetMode, currentCurrency],
   );
 
   return {

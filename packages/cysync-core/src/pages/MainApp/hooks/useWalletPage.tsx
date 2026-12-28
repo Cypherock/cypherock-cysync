@@ -139,8 +139,8 @@ const mapTokenAccounts = (
     amount: a.balance,
   });
 
-  let displayValue = '$0.00';
-  let value = '0.00';
+  let displayValue = formatDisplayPrice('0.00', currency);
+  let numericValue = 0;
   const coinPrice = priceInfos.find(p => p.assetId === a.assetId);
 
   if (coinPrice) {
@@ -151,14 +151,12 @@ const mapTokenAccounts = (
       assetId: a.assetId,
       toUnitAbbr: getDefaultUnit(a.parentAssetId, a.assetId).abbr,
     });
-    const formattedValue = formatDisplayPrice(
-      new BigNumber(balanceInDefaultUnit.amount).multipliedBy(
-        coinPrice.latestPrice,
-      ),
-      currency,
+    const rawValue = new BigNumber(balanceInDefaultUnit.amount).multipliedBy(
+      coinPrice.latestPrice,
     );
-    value = formattedValue;
-    displayValue = `${formattedValue}`;
+    // Keep raw numeric value for sorting because formatDisplayPrice returns a currency-prefixed string
+    numericValue = rawValue.isNaN() ? 0 : rawValue.toNumber();
+    displayValue = formatDisplayPrice(rawValue, currency);
   }
   const formattedAmount = formatDisplayAmount(amount, 24);
   const displayAmount = `${isDiscreetMode ? '****' : formattedAmount.fixed} ${
@@ -194,7 +192,7 @@ const mapTokenAccounts = (
     amountTooltip,
     displayValue: isDiscreetMode ? '****' : displayValue,
     amount: parseFloat(amount),
-    value: parseFloat(value),
+    value: numericValue,
     statusImage:
       tokenSyncState === AccountSyncStateMap.synced
         ? undefined
@@ -303,8 +301,8 @@ export const useWalletPage = () => {
         amount: a.balance,
       });
 
-      let displayValue = '$0.00';
-      let value = '0.00';
+      let displayValue = formatDisplayPrice('0.00', currentCurrency);
+      let numericValue = 0;
       const coinPrice = priceInfos.find(p => p.assetId === a.assetId);
 
       if (coinPrice) {
@@ -315,14 +313,11 @@ export const useWalletPage = () => {
           assetId: a.assetId,
           toUnitAbbr: getDefaultUnit(a.parentAssetId, a.assetId).abbr,
         });
-        const formattedValue = formatDisplayPrice(
-          new BigNumber(balanceInDefaultUnit.amount).multipliedBy(
-            coinPrice.latestPrice,
-          ),
-          currentCurrency,
-        );
-        value = formattedValue;
-        displayValue = `${formattedValue}`;
+        const rawValue = new BigNumber(
+          balanceInDefaultUnit.amount,
+        ).multipliedBy(coinPrice.latestPrice);
+        numericValue = rawValue.isNaN() ? 0 : rawValue.toNumber();
+        displayValue = formatDisplayPrice(rawValue, currentCurrency);
       }
 
       const tokenAccounts = allAccounts
@@ -362,14 +357,14 @@ export const useWalletPage = () => {
         amountTooltip,
         displayValue: isDiscreetMode ? '****' : displayValue,
         amount: parseFloat(amount),
-        value: parseFloat(value),
+        value: numericValue,
         account: a,
         tokens: tokenAccounts,
       };
     });
 
     setAccountList(mappedAccounts);
-  }, [accounts, priceInfos, accountSyncMap, isDiscreetMode]);
+  }, [accounts, priceInfos, accountSyncMap, isDiscreetMode, currentCurrency]);
 
   useEffect(() => {
     setDisplayedData(getDisplayDataList(accountList));
