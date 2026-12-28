@@ -1,5 +1,6 @@
 import { getCoinSupport } from '@cypherock/coin-support';
 import { IPreparedBtcTransaction } from '@cypherock/coin-support-btc';
+import { IPreparedCardanoTransaction } from '@cypherock/coin-support-cardano';
 import { IPreparedEvmTransaction } from '@cypherock/coin-support-evm';
 import {
   CoinSupport,
@@ -219,6 +220,34 @@ const showTransactionSummary = async (params: {
     totalToDeduct = totalToDeduct.plus(txn.computedData.fees);
   }
 
+  if (coin.family === coinFamiliesMap.cardano) {
+    const txn = transaction as IPreparedCardanoTransaction;
+    const unitAbbr =
+      account.unit ?? getZeroUnit(account.parentAssetId, account.assetId).abbr;
+    const fee = getParsedAmount({
+      coinId: coin.id,
+      amount: txn.computedData.fee,
+      unitAbbr,
+    });
+    console.log(
+      `Transaction fees: ${colors.cyan(`${fee.amount} ${fee.unit.abbr}`)}`,
+    );
+    totalToDeduct = totalToDeduct.plus(txn.computedData.fee);
+
+    if (new BigNumber(txn.computedData.changeAmount).isGreaterThan(0)) {
+      const change = getParsedAmount({
+        coinId: coin.id,
+        amount: txn.computedData.changeAmount,
+        unitAbbr,
+      });
+      console.log(
+        `Change (back to ${colors.grey(account.xpubOrAddress)}): ${colors.cyan(
+          `${change.amount} ${change.unit.abbr}`,
+        )}`,
+      );
+    }
+  }
+
   const { amount, unit } = getParsedAmount({
     coinId: coin.id,
     amount: totalToDeduct.toString(),
@@ -230,9 +259,35 @@ const showTransactionSummary = async (params: {
 
 const showValidationErrors = (params: {
   account: IAccount;
+  coin: ICoinInfo;
   transaction: IPreparedTransaction;
 }) => {
-  const { account, transaction } = params;
+  const { account, coin, transaction } = params;
+
+  if (coin.family === coinFamiliesMap.cardano) {
+    const txn = transaction as IPreparedCardanoTransaction;
+
+    if (txn.validation.amountBelowMinimum.some(Boolean)) {
+      const { amount, unit } = getParsedAmount({
+        coinId: coin.id,
+        amount: txn.computedData.minOutputAmount,
+        unitAbbr:
+          account.unit ??
+          getZeroUnit(account.parentAssetId, account.assetId).abbr,
+      });
+      console.log(
+        colors.red(
+          `Amount is below the minimum of ${amount} ${unit.abbr} a Cardano output must carry`,
+        ),
+      );
+      return false;
+    }
+
+    if (txn.validation.zeroAmountNotAllowed) {
+      console.log(colors.red('Amount must be greater than zero'));
+      return false;
+    }
+  }
 
   if (!transaction.validation.hasEnoughBalance) {
     console.log(
@@ -277,6 +332,7 @@ const verifyTransactionInput = async (params: {
 
   const isValidated = showValidationErrors({
     account,
+    coin,
     transaction,
   });
 

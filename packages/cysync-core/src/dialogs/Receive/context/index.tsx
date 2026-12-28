@@ -40,6 +40,7 @@ import {
   FinalMessage,
   VerifyAccountId,
   VerifyPrincipalId,
+  VerifyStakeAddress,
 } from '../Dialogs';
 
 export enum ReceiveFlowSource {
@@ -192,6 +193,7 @@ export const ReceiveDialogProvider: FC<ReceiveDialogContextProviderProps> = ({
           <VerifyAddress />,
           <VerifyAccountId />,
           <VerifyPrincipalId />,
+          <VerifyStakeAddress />,
         ],
       },
       {
@@ -248,8 +250,12 @@ export const ReceiveDialogProvider: FC<ReceiveDialogContextProviderProps> = ({
 
   const onDeviceActionNext = () => {
     const isIcpAccount = selectedAccount?.familyId === coinFamiliesMap.icp;
+    const isCardanoAccount =
+      selectedAccount?.familyId === coinFamiliesMap.cardano;
     if (isIcpAccount) {
       goTo(2, 1);
+    } else if (isCardanoAccount) {
+      goTo(2, 3);
     } else {
       onNext();
     }

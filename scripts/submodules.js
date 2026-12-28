@@ -25,6 +25,10 @@ const ROOT = path.join(__dirname, '..');
 
 async function copyDir(src, dest) {
   if (src.endsWith('node_modules')) return;
+  // Packages linked with `link:` resolve back to the submodule itself, copying
+  // would delete the source files
+  if (fs.existsSync(dest) && fs.realpathSync(src) === fs.realpathSync(dest))
+    return;
   await fsPromise.mkdir(dest, { recursive: true });
   let entries = await fsPromise.readdir(src, { withFileTypes: true });
 

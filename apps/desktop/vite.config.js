@@ -81,9 +81,18 @@ export default defineConfig(({ command }) => {
       ]),
       renderer(),
     ],
+    // sdk-app-cardano is linked from submodules/sdk. It's CommonJS like the
+    // other sdk apps, but outside node_modules vite neither pre-bundles nor
+    // converts it unless told to.
+    optimizeDeps: {
+      include: ['@cypherock/sdk-app-cardano'],
+    },
     build: {
       outDir: 'dist',
       emptyOutDir: false,
+      commonjsOptions: {
+        include: [/node_modules/, /submodules\/sdk\//],
+      },
       rollupOptions: {
         input: path.join(__dirname, mainWindowHtml),
       },

@@ -1,5 +1,6 @@
+import { isSingleAddressMode } from '@cypherock/coin-support-cardano';
 import { updateAccount } from '@cypherock/coin-support-utils';
-import { coinList } from '@cypherock/coins';
+import { coinFamiliesMap, coinList } from '@cypherock/coins';
 import { DropDownItemProps } from '@cypherock/cysync-ui';
 import { IAccount, IWallet } from '@cypherock/db-interfaces';
 import React, {
@@ -54,6 +55,9 @@ export interface EditAccountDialogContextInterface {
   accountName: string;
   handleAccountNameChange: React.Dispatch<React.SetStateAction<string>>;
   onApply: () => void;
+  /** set only for accounts that have the setting (cardano) */
+  isSingleAddress: boolean | undefined;
+  setIsSingleAddress: React.Dispatch<React.SetStateAction<boolean | undefined>>;
   unitDropdownList: DropDownItemProps[];
   setSelectedUnit: React.Dispatch<React.SetStateAction<string | undefined>>;
   selectedUnit: string | undefined;
@@ -144,6 +148,14 @@ export const EditAccountDialogProvider: FC<
     selectedAccount?.unit,
   );
 
+  const getSingleAddressSetting = (account?: IAccount) =>
+    account?.familyId === coinFamiliesMap.cardano
+      ? isSingleAddressMode(account.extraData)
+      : undefined;
+  const [isSingleAddress, setIsSingleAddress] = useState<boolean | undefined>(
+    getSingleAddressSetting(selectedAccount),
+  );
+
   const handleAccountNameChange: typeof setAccountName = useCallback(name => {
     if (name.length > 40) return;
     setAccountName(name);
@@ -152,6 +164,7 @@ export const EditAccountDialogProvider: FC<
   useEffect(() => {
     handleAccountNameChange(selectedAccount?.name ?? '');
     setSelectedUnit(selectedAccount?.unit);
+    setIsSingleAddress(getSingleAddressSetting(selectedAccount));
   }, [selectedAccount]);
 
   const onClose = () => {
@@ -162,9 +175,14 @@ export const EditAccountDialogProvider: FC<
     const id = selectedAccount?.__id;
     if (!id) return;
     const db = getDB();
+    // extraData is replaced as a whole, so merge into the stored one
+    const latest = await db.account.getOne({ __id: id });
     updateAccount(db, id, {
       name: accountName.trim(),
       unit: selectedUnit,
+      ...(isSingleAddress !== undefined && latest
+        ? { extraData: { ...latest.extraData, isSingleAddress } }
+        : {}),
     });
     dispatch(
       openSnackBar({
@@ -197,6 +215,8 @@ export const EditAccountDialogProvider: FC<
       accountName,
       handleAccountNameChange,
       onApply,
+      isSingleAddress,
+      setIsSingleAddress,
       unitDropdownList,
       selectedUnit,
       setSelectedUnit,
@@ -221,6 +241,8 @@ export const EditAccountDialogProvider: FC<
       accountName,
       handleAccountNameChange,
       onApply,
+      isSingleAddress,
+      setIsSingleAddress,
       unitDropdownList,
       selectedUnit,
       setSelectedUnit,

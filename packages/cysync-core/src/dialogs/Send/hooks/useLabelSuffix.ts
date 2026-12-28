@@ -23,6 +23,7 @@ export const useLabelSuffix = () => {
     stellar: getDefaultSuffix,
     sia: getDefaultSuffix,
     canton: getDefaultSuffix,
+    cardano: getDefaultSuffix,
   };
   const getFeeLabelSuffix = (selectedAccount?: IAccount) => {
     if (!selectedAccount) return '';

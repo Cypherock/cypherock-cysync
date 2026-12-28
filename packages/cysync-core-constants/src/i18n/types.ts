@@ -283,17 +283,20 @@ interface LangReceive {
       accountIdPrefix: string;
       principalIdPrefix: string;
       partyIdPrefix: string;
+      stakeAddressPrefix: string;
       suffix: string;
     };
     addressLabel: string;
     accountIdLabel: string;
     principalIdLabel: string;
     partyIdLabel: string;
+    stakeAddressLabel: string;
     actions: {
       verify: string;
       verifyAccountId: string;
       verifyPrincipalId: string;
       verifyPartyId: string;
+      verifyStakeAddress: string;
     };
     messageBox: {
       warning: string;
@@ -507,6 +510,7 @@ interface LangSend {
       notOverDustThreshold: string;
       amountBelowReserveBalance: string;
       balanceBelowReserveBalance: string;
+      amountBelowMinUtxo: string;
     };
     fees: { title: string; label: string };
     warning: string;
@@ -1190,6 +1194,10 @@ interface LangDialogs {
       };
       info: string;
       advanced: string;
+      singleAddressMode: {
+        title: string;
+        subtitle: string;
+      };
     };
   };
   inheritanceSyncPlans: {

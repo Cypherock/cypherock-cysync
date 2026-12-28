@@ -36,12 +36,23 @@ export interface IGenerateDerivationPathsPerSchemeParams
   derivationPathSchemes: Record<string, IDerivationScheme | undefined>;
   limit: number;
   existingAccounts: IAccount[];
+  /**
+   * Set when the schemes derive different keys from the same paths (e.g. the
+   * Icarus and Ledger root keys of Cardano). A path is then only taken by an
+   * account of the same scheme.
+   */
+  deriveSchemesSeparately?: boolean;
 }
 
 export const generateDerivationPathsPerScheme = async (
   params: IGenerateDerivationPathsPerSchemeParams,
 ) => {
-  const { derivationPathSchemes, limit, existingAccounts } = params;
+  const {
+    derivationPathSchemes,
+    limit,
+    existingAccounts,
+    deriveSchemesSeparately,
+  } = params;
 
   const existingDerivationPaths = existingAccounts.map(e => e.derivationPath);
 
@@ -62,10 +73,16 @@ export const generateDerivationPathsPerScheme = async (
     const derivationPathSchemeDetails = derivationPathSchemes[schemeName];
     if (!derivationPathSchemeDetails) continue;
 
+    const takenPaths = deriveSchemesSeparately
+      ? existingAccounts
+          .filter(e => e.derivationScheme === schemeName)
+          .map(e => e.derivationPath)
+      : // This is done because there can be overlapping derivation paths
+        // between different schemes
+        [...existingDerivationPaths, ...derivedPaths];
+
     const paths = derivationPathSchemeDetails.generator(
-      // This is done because there can be overlapping derivation paths
-      // between different schemes
-      [...existingDerivationPaths, ...derivedPaths],
+      takenPaths,
       pathLimitPerDerivationScheme,
     );
     derivedPathsPerScheme[schemeName] = paths;

@@ -336,6 +336,7 @@ export const DeployAccountDialogProvider: FC<
     stellar: () => '0',
     sia: () => '0',
     canton: () => '0',
+    cardano: () => '0',
   };
 
   const getComputedFee = (coinFamily: CoinFamily, txn?: IPreparedTransaction) =>

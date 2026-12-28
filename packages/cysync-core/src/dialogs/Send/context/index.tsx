@@ -7,6 +7,7 @@ import {
   IPreparedCantonTransaction,
   IPreparedCantonTransactionOutput,
 } from '@cypherock/coin-support-canton';
+import { IPreparedCardanoTransaction } from '@cypherock/coin-support-cardano';
 import { IPreparedEvmTransaction } from '@cypherock/coin-support-evm';
 import { IPreparedIcpTransaction } from '@cypherock/coin-support-icp';
 import {
@@ -980,6 +981,12 @@ export const SendDialogProvider: FC<SendDialogContextProviderProps> = ({
     return computedData.fees || '0';
   };
 
+  const getCardanoFeeAmount = (txn: IPreparedTransaction | undefined) => {
+    if (!txn) return '0';
+    const { computedData } = txn as IPreparedCardanoTransaction;
+    return computedData.fee || '0';
+  };
+
   const getCantonFeeAmount = (txn: IPreparedTransaction | undefined) => {
     if (!txn) return '0';
     const { computedData } = txn as IPreparedCantonTransaction;
@@ -1001,6 +1008,7 @@ export const SendDialogProvider: FC<SendDialogContextProviderProps> = ({
     stellar: getStellarFeeAmount,
     sia: getSiaFeeAmount,
     canton: getCantonFeeAmount,
+    cardano: getCardanoFeeAmount,
   };
 
   const getComputedFee = (coinFamily: CoinFamily, txn?: IPreparedTransaction) =>
@@ -1309,6 +1317,31 @@ export const SendDialogProvider: FC<SendDialogContextProviderProps> = ({
     [transaction, lang, selectedAccount],
   );
 
+  const getCardanoAmountError = useCallback(
+    (index: number) => {
+      if (selectedAccount?.familyId !== coinFamiliesMap.cardano) return '';
+
+      const cardanoTransaction = transaction as IPreparedCardanoTransaction;
+      if (!cardanoTransaction.validation.amountBelowMinimum?.[index]) return '';
+
+      const { amount: _amount, unit } = getParsedAmount({
+        coinId: selectedAccount.parentAssetId,
+        assetId: selectedAccount.assetId,
+        unitAbbr:
+          selectedAccount.unit ??
+          getDefaultUnit(selectedAccount.parentAssetId, selectedAccount.assetId)
+            .abbr,
+        amount: cardanoTransaction.computedData.minOutputAmount,
+      });
+
+      return parseLangTemplate(
+        lang.strings.send.recipient.amount.amountBelowMinUtxo,
+        { amount: _amount, unit: unit.abbr },
+      );
+    },
+    [transaction, lang, selectedAccount],
+  );
+
   const getAmountError = useCallback(
     (index: number) => {
       if (transaction?.validation.zeroAmountNotAllowed) {
@@ -1344,6 +1377,11 @@ export const SendDialogProvider: FC<SendDialogContextProviderProps> = ({
         return siaAmountError;
       }
 
+      const cardanoAmountError = getCardanoAmountError(index);
+      if (cardanoAmountError !== '') {
+        return cardanoAmountError;
+      }
+
       return '';
     },
     [
@@ -1353,6 +1391,7 @@ export const SendDialogProvider: FC<SendDialogContextProviderProps> = ({
       getSolanaAmountError,
       getStellarAmountError,
       getSiaAmountError,
+      getCardanoAmountError,
     ],
   );
 
