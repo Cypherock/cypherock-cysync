@@ -55,7 +55,7 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
       toggleDropdown();
       if (onChange) onChange(id);
     },
-    [onChange, toggleDropdown],
+    [disabled, onChange, toggleDropdown],
   );
 
   const rowRenderer = useCallback(
@@ -92,9 +92,7 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
     [items, focusedIndex, selectedItem, noLeftImageInList, handleCheckedChange],
   );
 
-  if (!isOpen) return null;
-  if (items.length === 0) return null;
-
+  // Keep useMemo above conditional early returns to preserve React hook call order
   const baseHeight = useMemo(
     () =>
       items.some(item => item.showRightTextOnBottom && item.rightText)
@@ -103,9 +101,13 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
     [items],
   );
 
+  if (!isOpen) return null;
+  if (items.length === 0) return null;
+
   return (
     <DropDownListContainer
       ref={listRef}
+      role="listbox"
       height={baseHeight * Math.min(items.length, maxVisibleItemCount) + 32}
       $cursor={disabled ? 'not-allowed' : 'default'}
       tabIndex={disabled ? undefined : tabIndex ?? 0}

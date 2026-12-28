@@ -44,6 +44,11 @@ export interface InputProps {
   inputLabelProps?: InputLabelProps;
   tooltip?: string;
   maxLength?: number;
+  'aria-expanded'?: boolean;
+  'aria-owns'?: string;
+  'aria-controls'?: string;
+  'aria-haspopup'?: React.AriaAttributes['aria-haspopup'];
+  'aria-activedescendant'?: string;
 }
 
 const InputStyle = styled.input<{
@@ -143,6 +148,11 @@ export const Input: FC<InputProps & { ref?: ForwardedRef<HTMLInputElement> }> =
         inputLabelProps,
         tooltip = undefined,
         maxLength = undefined,
+        'aria-expanded': ariaExpanded = undefined,
+        'aria-owns': ariaOwns = undefined,
+        'aria-controls': ariaControls = undefined,
+        'aria-haspopup': ariaHasPopup = undefined,
+        'aria-activedescendant': ariaActiveDescendant = undefined,
       }: InputProps,
       ref: ForwardedRef<HTMLInputElement>,
     ) => (
@@ -209,6 +219,11 @@ export const Input: FC<InputProps & { ref?: ForwardedRef<HTMLInputElement> }> =
             $textColor={$textColor}
             $error={$error}
             maxLength={maxLength}
+            aria-expanded={ariaExpanded}
+            aria-owns={ariaOwns}
+            aria-controls={ariaControls}
+            aria-haspopup={ariaHasPopup}
+            aria-activedescendant={ariaActiveDescendant}
           />
           {postfixIcon && (
             <PostfixIconStyle>
@@ -262,6 +277,11 @@ Input.defaultProps = {
   inputLabelProps: undefined,
   tooltip: undefined,
   maxLength: undefined,
+  'aria-expanded': undefined,
+  'aria-owns': undefined,
+  'aria-controls': undefined,
+  'aria-haspopup': undefined,
+  'aria-activedescendant': undefined,
 };
 
 Input.displayName = 'Input';

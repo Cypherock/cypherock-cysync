@@ -1,4 +1,4 @@
-import React, { ReactNode, useEffect } from 'react';
+import React, { ReactNode, useEffect, useRef } from 'react';
 import { DefaultTheme, styled } from 'styled-components';
 
 import { LangDisplay, RadioButton, Typography, Tooltip } from '../../atoms';
@@ -100,6 +100,8 @@ export const ListItemDropdown: React.FC<ListItemDropdownProps> = ({
   id,
   displayNode,
 }) => {
+  const itemRef = useRef<HTMLDivElement | null>(null);
+
   const handleBoxClick = () => {
     if (!checkType || checkType === 'radio') {
       onChange();
@@ -108,13 +110,13 @@ export const ListItemDropdown: React.FC<ListItemDropdownProps> = ({
 
   useEffect(() => {
     if (focused) {
-      const divElement = document.getElementById(`${id}`);
-      divElement?.focus();
+      itemRef.current?.focus();
     }
-  }, [focused, text]);
+  }, [focused]);
 
   return (
     <Items
+      ref={itemRef}
       onClick={handleBoxClick}
       checked={checked}
       $isFocused={focused}

@@ -91,20 +91,24 @@ export const BreadcrumbDropdown: FC<BreadcrumbDropdownProps> = ({
 
     if (isOpen) {
       if (event.key === 'Enter') {
-        if (dropdown) {
-          const focusedItem = dropdown[focusedIndex];
+        // Guard against focusedIndex === -1 (initial state) or out-of-bounds index
+        const focusedItem = dropdown?.[focusedIndex];
+        if (focusedItem) {
+          event.preventDefault();
           setSelectedItem(focusedItem.id);
           setIsOpen(false);
         }
       }
       if (event.key === 'ArrowDown') {
         event.preventDefault();
+        if (!dropdown || dropdown.length === 0) return;
         setFocusedIndex(prevIndex =>
-          Math.min(prevIndex + 1, dropdown!.length - 1),
+          Math.min(prevIndex + 1, dropdown.length - 1),
         );
       }
       if (event.key === 'ArrowUp') {
         event.preventDefault();
+        if (!dropdown || dropdown.length === 0) return;
         setFocusedIndex(prevIndex => Math.max(prevIndex - 1, 0));
       }
     }
@@ -129,13 +133,12 @@ export const BreadcrumbDropdown: FC<BreadcrumbDropdownProps> = ({
   }, []);
 
   useEffect(() => {
-    if (isOpen && focusedIndex >= 0) {
-      const element = document.getElementById(
-        `item-${dropdown![focusedIndex].id}`,
-      );
-      element?.focus();
+    if (!dropdown || dropdown.length === 0) {
+      setFocusedIndex(-1);
+    } else if (focusedIndex >= dropdown.length) {
+      setFocusedIndex(dropdown.length - 1);
     }
-  }, [focusedIndex, isOpen, dropdown]);
+  }, [dropdown, focusedIndex]);
 
   useEffect(() => {
     window.addEventListener('keydown', handleKeyDown);
@@ -174,8 +177,8 @@ export const BreadcrumbDropdown: FC<BreadcrumbDropdownProps> = ({
         </DisplayNodeContainer>
         <DropdownArrow style={{ flexShrink: 0 }} />
       </Flex>
-      {isOpen && dropdown?.length && (
-        <ListItemWrapper ref={dropdownRef}>
+      {isOpen && dropdown && dropdown.length > 0 && (
+        <ListItemWrapper ref={dropdownRef} onClick={e => e.stopPropagation()}>
           {dropdown.map((item, index) => (
             <ListItemDropdown
               key={item.id}
