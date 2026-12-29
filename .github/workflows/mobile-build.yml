@@ -1,0 +1,150 @@
+# Starts EAS builds of the mobile app (apps/mobile) and, for production
+# builds, submits them to the stores when they finish: App Store Connect for
+# iOS, and the Play Store track set in apps/mobile/eas.json for Android. The
+# compilation and submission happen on EAS servers, so one Linux runner covers
+# both platforms; this job only archives and uploads the project.
+#
+# Run it from the Actions tab with the branch to build selected. GitHub lists
+# a manually started workflow only once this file is on the default branch.
+#
+# Required repository secrets:
+#   EXPO_TOKEN                      Expo access token for the `cypherock`
+#                                   account (expo.dev → Account settings →
+#                                   Access tokens).
+#   PLAY_SERVICE_ACCOUNT_JSON       Contents of the Play Console
+#                                   service-account key for com.cypherock.cysync.
+#   PLAY_SERVICE_ACCOUNT_JSON_ODIX  Same, for com.odix.odixpay.
+#
+# One-time iOS setup (no GitHub secret needed): store an App Store Connect API
+# key on EAS for each vendor with `eas credentials -p ios`, run from
+# apps/mobile with VENDOR set. `ascAppId` is already in eas.json.
+
+name: Mobile Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Build profile
+        type: choice
+        options:
+          - production
+          - preview
+          - development
+        default: production
+      vendor:
+        description: Vendor
+        type: choice
+        options:
+          - default
+          - odix
+        default: default
+      platform:
+        description: Platform
+        type: choice
+        options:
+          - all
+          - android
+          - ios
+        default: all
+      submit:
+        description: Submit to the stores when the build finishes (production only)
+        type: boolean
+        default: true
+      wait:
+        description: Wait for the EAS build to finish (job fails if the build fails)
+        type: boolean
+        default: true
+
+concurrency:
+  group: mobile-build-${{ inputs.vendor }}-${{ inputs.profile }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: EAS ${{ inputs.profile }} build (${{ inputs.vendor }}, ${{ inputs.platform }})
+    runs-on: ubuntu-22.04
+    # Waiting on an EAS production build normally takes 30-60 min per platform.
+    timeout-minutes: 150
+    defaults:
+      run:
+        working-directory: apps/mobile
+    env:
+      # app.config.ts picks the EAS project and bundle identifiers from these,
+      # and eas-cli evaluates it on the runner before the build profile's own
+      # env applies.
+      VENDOR: ${{ inputs.vendor }}
+      APP_ENV: ${{ inputs.profile == 'development' && 'development' || 'production' }}
+      EAS_PROFILE: ${{ inputs.vendor == 'default' && inputs.profile || format('{0}:{1}', inputs.profile, inputs.vendor) }}
+      SUBMIT: ${{ inputs.submit && inputs.profile == 'production' }}
+    steps:
+      # The sdk submodule is not part of the pnpm workspace, so the mobile
+      # build does not need it.
+      - uses: actions/checkout@v4
+
+      # credentials/ is gitignored, so eas-cli reads the key for submission
+      # but never uploads it with the build archive.
+      - name: Write Play Store service-account key
+        if: env.SUBMIT == 'true' && inputs.platform != 'ios'
+        env:
+          PLAY_KEY: ${{ inputs.vendor == 'odix' && secrets.PLAY_SERVICE_ACCOUNT_JSON_ODIX || secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$PLAY_KEY" ]; then
+            echo "::error::The Play service-account secret for vendor '$VENDOR' is not set. Play Store submission needs it."
+            exit 1
+          fi
+          mkdir -p credentials
+          printf '%s' "$PLAY_KEY" > credentials/play-service-account.json
+
+      # Expo and Metro need Node 22. The monorepo packages build with Node 18
+      # on the EAS builders (scripts/eas-pre-install.sh); nothing is built here.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+
+      # Pinned so a new eas-cli release can't change behavior on release day.
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: 25.3.0
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      # node_modules only has to exist so eas-cli can resolve the app config;
+      # EAS runs the full install on its builders.
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      # --auto-submit queues an eas submit for each build as soon as it
+      # finishes on EAS, so submission happens even with --no-wait. It uses
+      # the submit profile with the same name as the build profile.
+      - name: Start EAS build
+        run: |
+          set -o pipefail
+          args="--platform ${{ inputs.platform }} --profile $EAS_PROFILE --non-interactive --json"
+          if [ "$SUBMIT" = "true" ]; then
+            args="$args --auto-submit"
+          fi
+          if [ "${{ inputs.wait }}" != "true" ]; then
+            args="$args --no-wait"
+          fi
+          eas build $args | tee build-output.json
+
+      - name: Build summary
+        if: always()
+        run: |
+          [ -s build-output.json ] || exit 0
+          {
+            echo "## Mobile $EAS_PROFILE builds (v$(node -p "require('./package.json').version"))"
+            echo
+            jq -r '.[] | "- **\(.platform)** build \(.appBuildVersion // "?"): \(.id) — \(.status)"' build-output.json
+            echo
+            if [ "$SUBMIT" = "true" ]; then
+              echo "Store submission is queued on EAS for each build."
+            else
+              echo "Not submitted to the stores."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

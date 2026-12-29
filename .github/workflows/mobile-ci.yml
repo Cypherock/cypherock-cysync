@@ -1,0 +1,98 @@
+# Bundles the JS the mobile app ships on both platforms, so a Metro resolution
+# or transform error fails here in minutes instead of 30 minutes into an EAS
+# build. The monorepo packages are built first, the same way
+# scripts/eas-pre-install.sh builds them on EAS: the app imports their dist.
+
+name: Mobile CI
+
+on:
+  pull_request:
+    paths:
+      - 'apps/mobile/**'
+      - 'packages/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/mobile-ci.yml'
+  push:
+    branches:
+      - feat/mobile-app
+    paths:
+      - 'apps/mobile/**'
+      - 'packages/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/mobile-ci.yml'
+
+concurrency:
+  group: mobile-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+
+jobs:
+  bundle:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4.1.0
+        with:
+          run_install: false
+
+      # The monorepo packages build with Node 18.
+      - name: Setup Node 18
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+
+      - name: Setup pnpm store path
+        run: pnpm config set store-dir ~/.pnpm-store
+
+      - uses: actions/cache@v4
+        name: Setup pnpm cache
+        with:
+          path: ~/.pnpm-store
+          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-store-
+
+      # --ignore-scripts skips native addon builds for desktop-only packages.
+      - name: pnpm install
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Setup turbo cache
+        env:
+          TURBO_TEAM: ${{ secrets.TURBO_TEAM }}
+          TURBO_API: ${{ secrets.TURBO_API }}
+        run: node scripts/setupTurboCache.js
+
+      # Only the packages the mobile app links, and what they depend on.
+      - name: Build packages
+        run: pnpm turbo build --filter='@cypherock/cysync-core-services...' --filter='@cypherock/coin-support...' --filter='@cypherock/cysync-core-workers...'
+
+      # Expo and Metro need Node 22.
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+
+      - name: Install mobile dependencies
+        working-directory: apps/mobile
+        run: npm ci --ignore-scripts
+
+      # One platform at a time with a 4 GB heap: the bundle carries the full
+      # token list. Minifying adds nothing to the check and costs time.
+      - name: Bundle check (expo export)
+        working-directory: apps/mobile
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: |
+          for platform in android ios; do
+            npx expo export -p "$platform" --no-minify --output-dir "$RUNNER_TEMP/expo-export-$platform"
+          done

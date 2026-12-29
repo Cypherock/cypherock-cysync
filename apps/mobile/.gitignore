@@ -43,3 +43,6 @@ ios
 # EAS Build
 eas.json
 eas-build-artifacts/
+
+# Store submission keys written by CI
+credentials/
