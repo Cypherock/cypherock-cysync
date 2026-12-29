@@ -27,7 +27,6 @@ export const zcashCoinList: Record<string, IZcashCoinInfo> = coinList.reduce<
       name: coin.name,
       abbr: coin.abbr,
       isTest: coin.isTest,
-      isUnderDevelopment: coin.isUnderDevelopment,
       coinGeckoId: coin.coinGeckoId,
       coinIndex: coin.coinIndex,
       feesUnit: coin.feesUnit,

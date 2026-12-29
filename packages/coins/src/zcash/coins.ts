@@ -4,7 +4,6 @@ export default [
     abbr: 'ZEC',
     name: 'Zcash',
     isTest: false,
-    isUnderDevelopment: true,
     coinGeckoId: 'zcash',
     coinIndex: '80000085',
     feesUnit: 'ZEC',
