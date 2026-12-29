@@ -2065,8 +2065,8 @@ importers:
         specifier: workspace:^
         version: link:../db-interfaces
       '@cypherock/sdk-app-zcash':
-        specifier: file:vendor/cypherock-sdk-app-zcash-0.0.1.tgz
-        version: file:packages/coin-support-zcash/vendor/cypherock-sdk-app-zcash-0.0.1.tgz
+        specifier: ^1.0.0
+        version: 1.0.0
       '@cypherock/sdk-interfaces':
         specifier: ^0.0.16
         version: 0.0.16
@@ -6804,6 +6804,18 @@ packages:
       - bufferutil
       - debug
       - utf-8-validate
+    dev: false
+
+  /@cypherock/sdk-app-zcash@1.0.0:
+    resolution: {integrity: sha512-W85gwVZ1QLQrfto+FwSoCKnqsa41KhdWLCDhsGp5Rge7UHo+Q6TXjaTUNRZ4/tpC5m6PqyDTWmbzfs/Mf0Hm1g==}
+    dependencies:
+      '@cypherock/sdk-core': 0.1.2
+      '@cypherock/sdk-interfaces': 0.0.16
+      '@cypherock/sdk-utils': 0.0.21
+      long: 5.3.2
+      protobufjs: 7.5.3
+    transitivePeerDependencies:
+      - debug
     dev: false
 
   /@cypherock/sdk-core@0.1.1:
@@ -30390,20 +30402,6 @@ packages:
 
   /zod@3.21.4:
     resolution: {integrity: sha512-m46AKbrzKVzOzs/DZgVnG5H55N1sv1M8qZU3A8RIKbs3mrACDNeIOeilDymVb2HdmP8uwshOCF4uJ8uM9rCqJw==}
-
-  file:packages/coin-support-zcash/vendor/cypherock-sdk-app-zcash-0.0.1.tgz:
-    resolution: {integrity: sha512-yfKfmX/nsaTYRwCvEG4weVoZ4/vi2x4VdRIUs0KDNJN6T0uIArZPBP2xJONvMcbBggHzisXf/Dk8Is2Hf1Ot0Q==, tarball: file:packages/coin-support-zcash/vendor/cypherock-sdk-app-zcash-0.0.1.tgz}
-    name: '@cypherock/sdk-app-zcash'
-    version: 0.0.1
-    dependencies:
-      '@cypherock/sdk-core': 0.1.2
-      '@cypherock/sdk-interfaces': 0.0.16
-      '@cypherock/sdk-utils': 0.0.21
-      long: 5.3.2
-      protobufjs: 7.5.3
-    transitivePeerDependencies:
-      - debug
-    dev: false
 
   github.com/electron/node-gyp/06b29aafb7708acef8b3669835c8a7857ebc92d2:
     resolution: {tarball: https://codeload.github.com/electron/node-gyp/tar.gz/06b29aafb7708acef8b3669835c8a7857ebc92d2}
