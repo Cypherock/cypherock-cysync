@@ -5,7 +5,7 @@ const {
   getDefaultUnit,
   getParsedAmount,
 } = require('@cypherock/coin-support-utils');
-const { coinList } = require('@cypherock/coins');
+const { coinFamiliesMap, coinList } = require('@cypherock/coins');
 const {
   IAccountAllocation,
   ICoinAllocationWithPercentage,
@@ -196,6 +196,7 @@ export const useAssetAllocations = ({
         result = await getCoinAllocations({
           db,
           walletId: data.walletId,
+          coinFamilies: Object.keys(coinFamiliesMap),
           currency: data.currentCurrency,
         });
       }
