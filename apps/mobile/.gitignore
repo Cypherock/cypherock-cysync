@@ -37,8 +37,9 @@ yarn-error.*
 
 app-example
 
-android 
-ios
+/android
+modules/*/android/build/
+/ios
 
 # EAS Build
 eas.json
