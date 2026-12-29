@@ -3,6 +3,7 @@ const {
   getDefaultUnit,
   getParsedAmount,
 } = require('@cypherock/coin-support-utils');
+import { GRAPH_MAX_DATA_POINTS } from './constants';
 import { getBalanceHistory } from './getBalanceHistory';
 import { BigNumber } from '@cypherock/cysync-utils';
 import { IAccount } from '@cypherock/db-interfaces';
@@ -89,9 +90,8 @@ const calculatePortfolioGraphSummary = (
 
     if (parentAssetId && !showGraphInUSD) {
       latestValue = new BigNumber(
-        computedData.balanceHistory[
-          computedData.balanceHistory.length - 1
-        ].balance,
+        computedData.balanceHistory[computedData.balanceHistory.length - 1]
+          .balance,
       );
       oldestValue = new BigNumber(computedData.balanceHistory[0].balance);
     }
@@ -229,6 +229,7 @@ export const calculatePortfolioGraphData = memoizeFunctionWithObjectArg(
         assetId: params.assetId,
         parentAssetId: params.parentAssetId,
         accountId: params.accountId,
+        maxDataPoints: GRAPH_MAX_DATA_POINTS,
       });
 
       if (params.selectedRange === 'month') {

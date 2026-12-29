@@ -9,7 +9,6 @@ import logger from '@/utils/logger';
 import { runPreflightChecks } from '@/utils/preflight';
 
 setCoreDependencies();
-setGlobalDependencies();
 
 export default function Layout() {
   const [onBoaridngCompleted, setOnBoardingCompleted] = useState(false);
@@ -20,6 +19,13 @@ export default function Layout() {
     const onBoardingStatus = await keyValueStore.isOnboardingCompleted.get();
     setOnBoardingCompleted(onBoardingStatus);
   }
+
+  // After the first frame: the chain libraries are heavy to initialise and
+  // nothing on the first screens needs them.
+  useEffect(() => {
+    const timer = setTimeout(setGlobalDependencies, 0);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     async function prepare() {

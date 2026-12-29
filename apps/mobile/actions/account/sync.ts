@@ -14,7 +14,7 @@ import {
   setSyncError,
   updateAccountSyncMap,
 } from '@/store';
-import { getDB } from '@/utils';
+import { ensureDependencies, getDB } from '@/utils';
 import { keyDb } from '@/db/keyValueStore';
 
 export const syncAccounts = createAsyncThunk<
@@ -24,6 +24,8 @@ export const syncAccounts = createAsyncThunk<
 >(
   'accounts/sync',
   async ({ accounts: allAccounts, isSyncAll }, { dispatch, getState }) => {
+    await ensureDependencies();
+
     return new Promise<void>(resolve => {
       const unhiddenAccounts = allAccounts.filter(a => !a.isHidden);
 

@@ -4,6 +4,8 @@ import {
   IGetAccountHistoryResult,
 } from '@cypherock/coin-support-interfaces';
 import { BigNumber, PromiseQueue } from '@cypherock/cysync-utils';
+// BigNumber is kept only for the final totalValue accumulation (precision);
+// all interpolation arithmetic uses plain JS numbers.
 import {
   IDatabase,
   IAccount,
@@ -35,6 +37,31 @@ const getClosestTimestamps = (
 
   if (hi < 0 || lo >= sortedHistory.length) return undefined;
   return [sortedHistory[hi].timestamp, sortedHistory[lo].timestamp];
+};
+
+/**
+ * coin-support prices every timestamp its stored price history does not
+ * cover at '0', so a held asset whose history is short or missing looks
+ * worthless at the start of the range and the change reads as it arriving
+ * from nothing ("+38.57%" on a flat portfolio, "100%" on one asset). Treat
+ * such a point as a gap instead: carry the nearest later known price back
+ * over it, so only real price and balance moves show as change.
+ *
+ * `points` must be sorted by timestamp; it is updated in place.
+ */
+export const carryPriceBackward = (
+  points: { balance: number; value: number }[],
+) => {
+  let unitPrice: number | undefined;
+  for (let i = points.length - 1; i >= 0; i--) {
+    const point = points[i];
+    if (!(point.balance > 0)) continue;
+    if (point.value > 0) {
+      unitPrice = point.value / point.balance;
+    } else if (unitPrice !== undefined) {
+      point.value = point.balance * unitPrice;
+    }
+  }
 };
 
 const getAccounts = (params: {
@@ -75,6 +102,7 @@ export const getBalanceHistory = async (params: {
   transactions: ITransaction[];
   priceHistories: IPriceHistory[];
   priceInfos: IPriceInfo[];
+  maxDataPoints?: number;
 }): Promise<{ balanceHistory: IBalanceHistory[]; totalValue: string }> => {
   const {
     db,
@@ -88,6 +116,7 @@ export const getBalanceHistory = async (params: {
     transactions,
     priceHistories,
     priceInfos,
+    maxDataPoints,
   } = params;
 
   const balanceHistoryList: IGetAccountHistoryResult[] = [];
@@ -150,6 +179,7 @@ export const getBalanceHistory = async (params: {
       priceHistories: priceHistoryByKey.get(key) ?? [],
       transactions: txByAccount.get(account.__id ?? '') ?? [],
       priceInfos: priceInfoByKey.get(key) ?? [],
+      maxDataPoints,
     });
   });
 
@@ -174,21 +204,21 @@ export const getBalanceHistory = async (params: {
   if (balanceHistoryList.length === 0)
     return { balanceHistory: [], totalValue: '0' };
 
-  const parsedHistories = balanceHistoryList.map(b => ({
-    currentValue: b.currentValue,
-    sortedHistory: b.history,
-    historyMap: new Map(
-      b.history.map(h => [
-        h.timestamp,
-        {
-          timestamp: h.timestamp,
-          bnTimestamp: new BigNumber(h.timestamp),
-          bnBalance: new BigNumber(h.balance),
-          bnValue: new BigNumber(h.value),
-        },
-      ]),
-    ),
-  }));
+  // Convert history strings to numbers once, upfront, so the hot loop uses
+  // plain arithmetic instead of BigNumber object allocation per point.
+  const parsedHistories = balanceHistoryList.map(b => {
+    const points = b.history.map(h => ({
+      timestamp: h.timestamp,
+      balance: Number(h.balance),
+      value: Number(h.value),
+    }));
+    carryPriceBackward(points);
+    return {
+      currentValue: b.currentValue,
+      sortedHistory: b.history,
+      historyMap: new Map(points.map(p => [p.timestamp, p])),
+    };
+  });
 
   const timestampList = parsedHistories[0].sortedHistory.map(b => b.timestamp);
 
@@ -196,8 +226,8 @@ export const getBalanceHistory = async (params: {
 
   for (let i = 0; i < timestampList.length; i++) {
     const target = timestampList[i];
-    let allCoinValue = new BigNumber(0);
-    let allCoinBalance = new BigNumber(0);
+    let allCoinValue = 0;
+    let allCoinBalance = 0;
     let addedAllCoins = true;
 
     for (let j = 0; j < parsedHistories.length; j++) {
@@ -216,32 +246,22 @@ export const getBalanceHistory = async (params: {
         break;
       }
 
-      const timeRange = h2.bnTimestamp.minus(h1.bnTimestamp);
-      const valueSlope = timeRange.isZero()
-        ? new BigNumber(0)
-        : h2.bnValue.minus(h1.bnValue).dividedBy(timeRange);
-      const balanceSlope = timeRange.isZero()
-        ? new BigNumber(0)
-        : h2.bnBalance.minus(h1.bnBalance).dividedBy(timeRange);
-      const bnTarget = new BigNumber(target);
+      const timeRange = h2.timestamp - h1.timestamp;
+      const offset = target - h1.timestamp;
+      const valueSlope =
+        timeRange === 0 ? 0 : (h2.value - h1.value) / timeRange;
+      const balanceSlope =
+        timeRange === 0 ? 0 : (h2.balance - h1.balance) / timeRange;
 
-      allCoinValue = allCoinValue.plus(
-        h1.bnValue.plus(
-          valueSlope.multipliedBy(bnTarget.minus(h1.bnTimestamp)),
-        ),
-      );
-      allCoinBalance = allCoinBalance.plus(
-        h1.bnBalance.plus(
-          balanceSlope.multipliedBy(bnTarget.minus(h1.bnTimestamp)),
-        ),
-      );
+      allCoinValue += h1.value + valueSlope * offset;
+      allCoinBalance += h1.balance + balanceSlope * offset;
     }
 
     if (addedAllCoins) {
       allCoinHistoryData.push({
         timestamp: target,
-        balance: allCoinBalance.toString(),
-        value: allCoinValue.toString(),
+        balance: String(allCoinBalance),
+        value: String(allCoinValue),
       });
     }
   }

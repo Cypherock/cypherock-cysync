@@ -2,7 +2,7 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import { Observer, Subscription } from 'rxjs';
 const { getCoinSupport } = require('@cypherock/coin-support');
 import { IReceiveEvent } from '@cypherock/coin-support-interfaces';
-import { getDB } from '@/utils';
+import { ensureDependencies, getDB } from '@/utils';
 import { IAccount } from '@cypherock/db-interfaces';
 import logger from '@/utils/logger';
 
@@ -17,12 +17,16 @@ export const useDeriveAddress = ({
   const [isLoading, setIsLoading] = useState(false);
 
   const flowSubscription = useRef<Subscription | undefined>();
+  // Bumped on every clean-up, so a derivation that was still waiting for the
+  // chain libraries does not start for an account the user has left.
+  const requestId = useRef(0);
 
   const onError = (err: any) => {
     throw err;
   };
 
   const cleanUp = () => {
+    requestId.current += 1;
     if (flowSubscription.current) {
       flowSubscription.current.unsubscribe();
       flowSubscription.current = undefined;
@@ -49,6 +53,9 @@ export const useDeriveAddress = ({
     try {
       if (!selectedAccount) return;
       setIsLoading(true);
+      const currentRequest = requestId.current;
+      await ensureDependencies();
+      if (currentRequest !== requestId.current) return;
       const coinSupport = getCoinSupport(selectedAccount.familyId);
       const subscription = coinSupport
         .receive({

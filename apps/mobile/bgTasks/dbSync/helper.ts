@@ -1,5 +1,6 @@
 import { syncAccounts } from '@/actions';
 import { keyValueStore } from '@/db';
+import type { IPriceHistory } from '@cypherock/db-interfaces';
 import {
   setAccounts,
   setLanguage,
@@ -15,6 +16,27 @@ import { setTransactions } from '@/store/transaction';
 import { getDB } from '@/utils';
 import logger from '@/utils/logger';
 import { throttle } from 'lodash';
+
+/**
+ * The store freezes whatever it is given, walking every row and every nested
+ * field on each reload. That walk stops at an object that is already frozen,
+ * so freezing just the list keeps a reload of a few thousand rows cheap while
+ * the list itself stays as immutable as before.
+ */
+const freezeList = <T>(list: T[]): T[] => Object.freeze(list) as T[];
+
+/**
+ * The database hands back a row's `history` as a live collection tied to the
+ * open database, not an array: it cannot be sorted or copied like one, and
+ * it must not outlive the read. The store gets a plain copy.
+ */
+const toPlainPriceHistory = (row: IPriceHistory): IPriceHistory => ({
+  ...row,
+  history: Array.from(row.history ?? [], point => ({
+    timestamp: point.timestamp,
+    price: point.price,
+  })),
+});
 
 const createFuncWithErrorHandler =
   (name: string, func: (isFirst?: boolean) => Promise<any>) =>
@@ -60,7 +82,7 @@ const syncTransactionsDb = createFuncWithErrorHandler(
     const db = getDB();
 
     const transactions = await db.transaction.getAll();
-    store.dispatch(setTransactions(transactions));
+    store.dispatch(setTransactions(freezeList(transactions)));
   },
 );
 
@@ -80,7 +102,9 @@ const syncPriceHistoriesDb = createFuncWithErrorHandler(
     const db = getDB();
 
     const priceHistories = await db.priceHistory.getAll();
-    store.dispatch(setPriceHistories(priceHistories));
+    store.dispatch(
+      setPriceHistories(freezeList(priceHistories.map(toPlainPriceHistory))),
+    );
   },
 );
 
@@ -102,8 +126,33 @@ export const syncAllDb = async () => {
   store.dispatch(fetchSupportedCurrencies() as any);
 };
 
-const throttleDbFunction = (func: any) =>
-  throttle(func, 3000, { leading: true });
+interface CollectionChanges {
+  insertions?: unknown[];
+  deletions?: unknown[];
+  newModifications?: unknown[];
+  oldModifications?: unknown[];
+}
+
+/**
+ * Realm calls a listener once when it is added, with no changes; the store
+ * was loaded just before that, so reloading again would only repeat the work.
+ */
+const hasChanges = (changes?: CollectionChanges) =>
+  !changes ||
+  Boolean(
+    changes.insertions?.length ||
+    changes.deletions?.length ||
+    changes.newModifications?.length ||
+    changes.oldModifications?.length,
+  );
+
+const throttleDbFunction = (func: () => Promise<boolean>) => {
+  const throttled = throttle(() => func(), 3000, { leading: true });
+
+  return (_collection?: unknown, changes?: CollectionChanges) => {
+    if (hasChanges(changes)) throttled();
+  };
+};
 
 export const addListeners = () => {
   const db = getDB();
@@ -111,6 +160,11 @@ export const addListeners = () => {
   db.wallet.addListener('change', throttleDbFunction(syncWalletsDb));
   db.account.addListener('change', throttleDbFunction(syncAccountsDb));
   db.transaction.addListener('change', throttleDbFunction(syncTransactionsDb));
+  db.priceInfo.addListener('change', throttleDbFunction(syncPriceInfosDb));
+  db.priceHistory.addListener(
+    'change',
+    throttleDbFunction(syncPriceHistoriesDb),
+  );
 };
 
 export const removeListeners = () => {
@@ -119,4 +173,6 @@ export const removeListeners = () => {
   db.wallet.removeAllListener();
   db.account.removeAllListener();
   db.transaction.removeAllListener();
+  db.priceInfo.removeAllListener();
+  db.priceHistory.removeAllListener();
 };

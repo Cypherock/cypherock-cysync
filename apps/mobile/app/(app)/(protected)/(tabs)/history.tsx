@@ -30,8 +30,15 @@ import { useHistoryContext } from '@/contexts/useHistoryContext';
 
 export default function History() {
   const { strings } = useAppSelector(selectLanguage);
-  const { isAscending, onSort, displayedData, sortedBy, noData, syncState } =
-    useTransactions();
+  const {
+    isAscending,
+    onSort,
+    displayedData,
+    sortedBy,
+    noData,
+    syncState,
+    loadMore,
+  } = useTransactions();
   const { setSelectedTransaction, setFrom } = useHistoryContext();
   const { active } = useAppSelector(selectNetwork);
 
@@ -108,6 +115,8 @@ export default function History() {
         )}
         <TableBody
           data={displayedData}
+          onEndReached={loadMore}
+          onEndReachedThreshold={0.5}
           renderItem={({
             item,
             index,

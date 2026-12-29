@@ -89,6 +89,46 @@ export const transactionComparatorMap: Record<
   amount: 'amount',
 };
 
+/** Rows mapped per page of the history list. */
+const PAGE_SIZE = 50;
+
+export interface TransactionLookups {
+  priceInfoByAsset: Map<string, IPriceInfo>;
+  walletById: Map<string, IWallet>;
+  accountById: Map<string, IAccount>;
+}
+
+/**
+ * Indexes built once per pass, so mapping a row does not scan the price,
+ * wallet and account lists again for every transaction.
+ */
+export const buildTransactionLookups = (params: {
+  priceInfos: IPriceInfo[];
+  wallets: IWallet[];
+  accounts: IAccount[];
+  currency: string;
+}): TransactionLookups => {
+  const currency = params.currency.toLowerCase();
+
+  const priceInfoByAsset = new Map<string, IPriceInfo>();
+  for (const p of params.priceInfos) {
+    if (p.currency.toLowerCase() !== currency) continue;
+    if (!priceInfoByAsset.has(p.assetId)) priceInfoByAsset.set(p.assetId, p);
+  }
+
+  const walletById = new Map<string, IWallet>();
+  for (const w of params.wallets) {
+    if (w.__id && !walletById.has(w.__id)) walletById.set(w.__id, w);
+  }
+
+  const accountById = new Map<string, IAccount>();
+  for (const a of params.accounts) {
+    if (a.__id && !accountById.has(a.__id)) accountById.set(a.__id, a);
+  }
+
+  return { priceInfoByAsset, walletById, accountById };
+};
+
 export const mapTransactionForDisplay = (params: {
   transaction: ITransaction;
   priceInfos: IPriceInfo[];
@@ -96,8 +136,12 @@ export const mapTransactionForDisplay = (params: {
   accounts: IAccount[];
   lang: ILangState;
   currency: string;
+  lookups?: TransactionLookups;
 }): TransactionRowData => {
   const { transaction, priceInfos, wallets, accounts, lang, currency } = params;
+  const lookups =
+    params.lookups ??
+    buildTransactionLookups({ priceInfos, wallets, accounts, currency });
 
   const { amount, unit } = getParsedAmount({
     coinId: transaction.parentAssetId,
@@ -116,23 +160,15 @@ export const mapTransactionForDisplay = (params: {
   let displayValue = '$0.00';
   let value = '0.00';
   let displayFeeValue = '$0.00';
-  const coinPrice = priceInfos.find(
-    p =>
-      p.assetId === transaction.parentAssetId &&
-      p.currency.toLowerCase() === currency.toLowerCase(),
-  );
-  const assetPrice = priceInfos.find(
-    p =>
-      p.assetId === transaction.assetId &&
-      p.currency.toLowerCase() === currency.toLowerCase(),
-  );
-  const wallet = wallets.find(w => w.__id === transaction.walletId);
-  let account = accounts.find(a => a.__id === transaction.parentAccountId);
-  if (!account) {
-    account = accounts.find(a => a.__id === transaction.accountId);
-  }
+  const coinPrice = lookups.priceInfoByAsset.get(transaction.parentAssetId);
+  const assetPrice = lookups.priceInfoByAsset.get(transaction.assetId);
+  const wallet = lookups.walletById.get(transaction.walletId);
+  const account =
+    (transaction.parentAccountId
+      ? lookups.accountById.get(transaction.parentAccountId)
+      : undefined) ?? lookups.accountById.get(transaction.accountId);
 
-    if (coinPrice) {
+  if (coinPrice) {
     const feeInDefaultUnit = convertToUnit({
       amount: transaction.fees,
       fromUnitAbbr: getZeroUnit(transaction.parentAssetId).abbr,
@@ -142,7 +178,7 @@ export const mapTransactionForDisplay = (params: {
     const feeValue = new BigNumber(feeInDefaultUnit.amount).multipliedBy(
       coinPrice.latestPrice,
     );
-      displayFeeValue = formatDisplayPrice(feeValue, currency);
+    displayFeeValue = formatDisplayPrice(feeValue, currency);
   }
 
   if (assetPrice) {
@@ -261,23 +297,64 @@ export const useTransactions = () => {
   const { currentCurrency } = useAppSelector(selectCurrency);
 
   const [searchTerm, setSearchTerm] = useState('');
-  const [displayedData, setDisplayedData] = useState<TransactionRowData[]>([]);
-  const [transactionList, setTransactionList] = useState<TransactionRowData[]>(
-    [],
-  );
   const [sortedBy, setSortedBy] = useState<TransactionTableHeaderKeys>('time');
   const [isAscending, setIsAscending] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
-  const getDisplayDataList = (list: TransactionRowData[]): any[] => {
-    const sortedList = lodash.orderBy(
-      list,
-      [transactionComparatorMap[sortedBy]],
-      [isAscending ? 'asc' : 'desc'],
-    );
+  const lookups = useMemo(
+    () =>
+      buildTransactionLookups({
+        priceInfos,
+        wallets,
+        accounts,
+        currency: currentCurrency,
+      }),
+    [priceInfos, wallets, accounts, currentCurrency],
+  );
 
+  const mapRow = useCallback(
+    (transaction: ITransaction) =>
+      mapTransactionForDisplay({
+        transaction,
+        priceInfos,
+        wallets,
+        accounts,
+        lang,
+        currency: currentCurrency,
+        lookups,
+      }),
+    [priceInfos, wallets, accounts, lang, currentCurrency, lookups],
+  );
+
+  const visibleTransactions = useMemo(
+    () => allTransactions.filter(t => t.type !== 'hidden'),
+    [allTransactions],
+  );
+
+  // Back to the first page whenever the order changes.
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [sortedBy, isAscending]);
+
+  /**
+   * Mapping a row formats amounts, prices and dates, which adds up over a
+   * few thousand transactions. By time, the raw rows are ordered first and
+   * only the pages scrolled to so far are mapped. By amount, the order
+   * depends on the mapped amount, so every row has to be mapped.
+   */
+  const displayedData = useMemo((): TransactionRowData[] => {
     if (sortedBy === 'time') {
+      const page = lodash
+        .orderBy(
+          visibleTransactions,
+          [transactionComparatorMap.time],
+          [isAscending ? 'asc' : 'desc'],
+        )
+        .slice(0, visibleCount)
+        .map(mapRow);
+
       const newList: TransactionRowData[] = [];
-      const groupedList = lodash.groupBy(sortedList, t => t.dateHeader);
+      const groupedList = lodash.groupBy(page, t => t.dateHeader);
       for (const [date, groupItems] of Object.entries(groupedList)) {
         newList.push({
           isGroupHeader: true,
@@ -290,38 +367,33 @@ export const useTransactions = () => {
       return newList;
     }
 
+    const sortedList = lodash.orderBy(
+      visibleTransactions.map(mapRow),
+      [transactionComparatorMap[sortedBy]],
+      [isAscending ? 'asc' : 'desc'],
+    );
+
     // Only show date on rows when not grouping by date
     return sortedList.map(t => ({ ...t, time: t.date }));
-  };
+  }, [visibleTransactions, mapRow, sortedBy, isAscending, visibleCount]);
 
-  const parseTransactionsList = () => {
-    const mappedTransactions: TransactionRowData[] = allTransactions
-      .filter(t => t.type !== 'hidden')
-      .map(t =>
-        mapTransactionForDisplay({
-          transaction: t,
-          priceInfos,
-          wallets,
-          accounts,
-          lang,
-          currency: currentCurrency,
-        }),
-      );
-    setTransactionList(mappedTransactions);
-  };
+  const hasMore =
+    sortedBy === 'time' && visibleCount < visibleTransactions.length;
 
-  const debounceParseTransactionList = useCallback(
-    lodash.throttle(parseTransactionsList, 4000, { leading: true }),
-    [allTransactions, wallets, accounts, lang, currentCurrency],
+  const loadMore = useCallback(() => {
+    setVisibleCount(count =>
+      count < visibleTransactions.length ? count + PAGE_SIZE : count,
+    );
+  }, [visibleTransactions.length]);
+
+  /** A single row by transaction id, whether or not its page is loaded. */
+  const findRow = useCallback(
+    (id: string) => {
+      const transaction = allTransactions.find(t => t.__id === id);
+      return transaction ? mapRow(transaction) : undefined;
+    },
+    [allTransactions, mapRow],
   );
-
-  useEffect(() => {
-    debounceParseTransactionList();
-  }, [allTransactions, priceInfos, wallets, accounts, currentCurrency]);
-
-  useEffect(() => {
-    setDisplayedData(getDisplayDataList(transactionList));
-  }, [searchTerm, isAscending, sortedBy, transactionList]);
 
   const onSort = (columnName: TransactionTableHeaderKeys) => {
     if (sortedBy === columnName) {
@@ -343,7 +415,22 @@ export const useTransactions = () => {
       sortedBy,
       noData: wallets.length === 0 || accounts.length === 0,
       syncState,
+      hasMore,
+      loadMore,
+      findRow,
     }),
-    [searchTerm, isAscending, displayedData, sortedBy, syncState],
+    [
+      searchTerm,
+      isAscending,
+      displayedData,
+      sortedBy,
+      syncState,
+      hasMore,
+      loadMore,
+      findRow,
+      allTransactions,
+      wallets.length,
+      accounts.length,
+    ],
   );
 };

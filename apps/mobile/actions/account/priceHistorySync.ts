@@ -6,6 +6,7 @@ const {
 import { Observer } from 'rxjs';
 
 import { getDB } from '@/utils';
+import { GRAPH_MAX_DATA_POINTS } from '@/utils/graph/constants';
 
 export const syncPriceHistories = ({
   families,
@@ -30,6 +31,7 @@ export const syncPriceHistories = ({
       db: getDB(),
       families,
       currency,
+      maxDataPoints: GRAPH_MAX_DATA_POINTS,
     }).subscribe(observer);
   });
 
