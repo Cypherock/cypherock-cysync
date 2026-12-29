@@ -7,6 +7,7 @@
   "build": {
     "production": {
       "node": "22.13.0",
+      "pnpm": "10.20.0",
       "autoIncrement": true,
       "env": {
         "APP_ENV": "production",

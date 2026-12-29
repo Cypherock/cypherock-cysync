@@ -42,6 +42,8 @@ echo "[eas-pre-install] Monorepo build complete."
 # ── Step 2: Switch back to Node 22 for Expo/Metro ────────────
 echo "[eas-pre-install] Restoring Node $EXPO_NODE_VERSION for Expo build..."
 nvm use "$EXPO_NODE_VERSION"
-# Reinstall latest pnpm under Node 22 so EAS doesn't inherit the old version
-npm install -g pnpm
+# The mobile app is its own pnpm workspace with its own pnpm version; install
+# that under Node 22 so EAS doesn't inherit the monorepo's older one.
+MOBILE_PNPM_VERSION=$(node -e "const m = require('./apps/mobile/package.json').packageManager?.match(/pnpm@(.+)/); console.log(m ? m[1] : 'latest')")
+npm install -g "pnpm@$MOBILE_PNPM_VERSION"
 echo "[eas-pre-install] Restored — Node: $(node -v), pnpm: $(pnpm -v)"

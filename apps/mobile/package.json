@@ -14,32 +14,33 @@
     "pretty:check": "prettier --check \"./**/*.ts?(x)\" \"tests/**/*.ts?(x)\"",
     "eas-build-pre-install": "bash ../../scripts/eas-pre-install.sh",
     "eas-build-post-install": "node ../../scripts/prebuild-mobile.js",
-    "postinstall": "patch-package"
+    "changeset": "changeset",
+    "changeset:version": "changeset version"
   },
   "jest": {
     "preset": "jest-expo"
   },
   "dependencies": {
-    "@cypherock/coin-support": "file:../../packages/coin-support",
-    "@cypherock/coin-support-btc": "file:../../packages/coin-support-btc",
-    "@cypherock/coin-support-canton": "file:../../packages/coin-support-canton",
-    "@cypherock/coin-support-evm": "file:../../packages/coin-support-evm",
-    "@cypherock/coin-support-icp": "file:../../packages/coin-support-icp",
-    "@cypherock/coin-support-interfaces": "file:../../packages/coin-support-interfaces",
-    "@cypherock/coin-support-near": "file:../../packages/coin-support-near",
-    "@cypherock/coin-support-sia": "file:../../packages/coin-support-sia",
-    "@cypherock/coin-support-solana": "file:../../packages/coin-support-solana",
-    "@cypherock/coin-support-starknet": "file:../../packages/coin-support-starknet",
-    "@cypherock/coin-support-stellar": "file:../../packages/coin-support-stellar",
-    "@cypherock/coin-support-tron": "file:../../packages/coin-support-tron",
-    "@cypherock/coin-support-utils": "file:../../packages/coin-support-utils",
-    "@cypherock/coin-support-xrp": "file:../../packages/coin-support-xrp",
-    "@cypherock/coins": "file:../../packages/coins",
-    "@cypherock/cysync-core-services": "file:../../packages/core-services",
-    "@cypherock/cysync-core-workers": "file:../../packages/cysync-core-workers",
-    "@cypherock/cysync-interfaces": "file:../../packages/interfaces",
-    "@cypherock/cysync-utils": "file:../../packages/utils",
-    "@cypherock/db-interfaces": "file:../../packages/db-interfaces",
+    "@cypherock/coin-support": "link:../../packages/coin-support",
+    "@cypherock/coin-support-btc": "link:../../packages/coin-support-btc",
+    "@cypherock/coin-support-canton": "link:../../packages/coin-support-canton",
+    "@cypherock/coin-support-evm": "link:../../packages/coin-support-evm",
+    "@cypherock/coin-support-icp": "link:../../packages/coin-support-icp",
+    "@cypherock/coin-support-interfaces": "link:../../packages/coin-support-interfaces",
+    "@cypherock/coin-support-near": "link:../../packages/coin-support-near",
+    "@cypherock/coin-support-sia": "link:../../packages/coin-support-sia",
+    "@cypherock/coin-support-solana": "link:../../packages/coin-support-solana",
+    "@cypherock/coin-support-starknet": "link:../../packages/coin-support-starknet",
+    "@cypherock/coin-support-stellar": "link:../../packages/coin-support-stellar",
+    "@cypherock/coin-support-tron": "link:../../packages/coin-support-tron",
+    "@cypherock/coin-support-utils": "link:../../packages/coin-support-utils",
+    "@cypherock/coin-support-xrp": "link:../../packages/coin-support-xrp",
+    "@cypherock/coins": "link:../../packages/coins",
+    "@cypherock/cysync-core-services": "link:../../packages/core-services",
+    "@cypherock/cysync-core-workers": "link:../../packages/cysync-core-workers",
+    "@cypherock/cysync-interfaces": "link:../../packages/interfaces",
+    "@cypherock/cysync-utils": "link:../../packages/utils",
+    "@cypherock/db-interfaces": "link:../../packages/db-interfaces",
     "@dfinity/agent": "^2.3.0",
     "@dfinity/candid": "^2.3.0",
     "@dfinity/ledger-icp": "^2.6.9",
@@ -95,7 +96,6 @@
     "node-libs-react-native": "^1.2.1",
     "os-browserify": "^0.3.0",
     "pako": "^2.1.0",
-    "patch-package": "^8.0.1",
     "path-browserify": "^1.0.1",
     "react": "19.1.0",
     "react-dom": "19.1.0",
@@ -129,6 +129,7 @@
   },
   "devDependencies": {
     "@babel/core": "^7.28.6",
+    "@changesets/cli": "^2.27.12",
     "@commitlint/cli": "^19.6.1",
     "@commitlint/config-conventional": "^19.6.0",
     "@types/jest": "^29.5.12",
@@ -157,5 +158,19 @@
         ]
       }
     }
+  },
+  "packageManager": "pnpm@10.20.0",
+  "pnpm": {
+    "patchedDependencies": {
+      "expo-background-task@1.0.10": "patches/expo-background-task@1.0.10.patch"
+    },
+    "ignoredBuiltDependencies": [
+      "bigint-buffer",
+      "bufferutil",
+      "protobufjs",
+      "realm",
+      "unrs-resolver",
+      "utf-8-validate"
+    ]
   }
 }

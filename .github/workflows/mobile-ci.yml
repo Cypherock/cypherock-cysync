@@ -74,17 +74,24 @@ jobs:
       - name: Build packages
         run: pnpm turbo build --filter='@cypherock/cysync-core-services...' --filter='@cypherock/coin-support...' --filter='@cypherock/cysync-core-workers...'
 
+      # The app is its own pnpm workspace, with its own pnpm version.
+      - name: Install the mobile app's pnpm
+        uses: pnpm/action-setup@v4.1.0
+        with:
+          package_json_file: apps/mobile/package.json
+          run_install: false
+
       # Expo and Metro need Node 22.
       - name: Setup Node 22
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: apps/mobile/package-lock.json
+          cache: pnpm
+          cache-dependency-path: apps/mobile/pnpm-lock.yaml
 
       - name: Install mobile dependencies
         working-directory: apps/mobile
-        run: npm ci --ignore-scripts
+        run: pnpm install --frozen-lockfile --ignore-scripts
 
       # One platform at a time with a 4 GB heap: the bundle carries the full
       # token list. Minifying adds nothing to the check and costs time.

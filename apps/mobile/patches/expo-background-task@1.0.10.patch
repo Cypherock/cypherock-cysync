@@ -1,7 +1,7 @@
-diff --git a/node_modules/expo-background-task/android/src/main/java/expo/modules/backgroundtask/BackgroundTaskScheduler.kt b/node_modules/expo-background-task/android/src/main/java/expo/modules/backgroundtask/BackgroundTaskScheduler.kt
+diff --git a/android/src/main/java/expo/modules/backgroundtask/BackgroundTaskScheduler.kt b/android/src/main/java/expo/modules/backgroundtask/BackgroundTaskScheduler.kt
 index f94e78a..dae38fc 100644
---- a/node_modules/expo-background-task/android/src/main/java/expo/modules/backgroundtask/BackgroundTaskScheduler.kt
-+++ b/node_modules/expo-background-task/android/src/main/java/expo/modules/backgroundtask/BackgroundTaskScheduler.kt
+--- a/android/src/main/java/expo/modules/backgroundtask/BackgroundTaskScheduler.kt
++++ b/android/src/main/java/expo/modules/backgroundtask/BackgroundTaskScheduler.kt
 @@ -79,6 +79,19 @@ object BackgroundTaskScheduler {
        return false
      }
@@ -33,10 +33,10 @@ index f94e78a..dae38fc 100644
      } catch (e: Exception) {
        Log.d(TAG, "Calling getWorkInfosForUniqueWork failed with error " + e.message)
        null
-diff --git a/node_modules/expo-background-task/ios/BackgroundTaskAppDelegate.swift b/node_modules/expo-background-task/ios/BackgroundTaskAppDelegate.swift
+diff --git a/ios/BackgroundTaskAppDelegate.swift b/ios/BackgroundTaskAppDelegate.swift
 index 14d9e93..b6616aa 100644
---- a/node_modules/expo-background-task/ios/BackgroundTaskAppDelegate.swift
-+++ b/node_modules/expo-background-task/ios/BackgroundTaskAppDelegate.swift
+--- a/ios/BackgroundTaskAppDelegate.swift
++++ b/ios/BackgroundTaskAppDelegate.swift
 @@ -8,27 +8,12 @@ public class BackgroundTaskAppDelegateSubscriber: ExpoAppDelegateSubscriber {
    public func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
      if BackgroundTaskScheduler.supportsBackgroundTasks() {
@@ -121,10 +121,10 @@ index 14d9e93..b6616aa 100644
    private func reschedule() {
      // Reschedule
      Task {
-diff --git a/node_modules/expo-background-task/ios/BackgroundTaskConstants.swift b/node_modules/expo-background-task/ios/BackgroundTaskConstants.swift
+diff --git a/ios/BackgroundTaskConstants.swift b/ios/BackgroundTaskConstants.swift
 index 39478bb..4327cca 100644
---- a/node_modules/expo-background-task/ios/BackgroundTaskConstants.swift
-+++ b/node_modules/expo-background-task/ios/BackgroundTaskConstants.swift
+--- a/ios/BackgroundTaskConstants.swift
++++ b/ios/BackgroundTaskConstants.swift
 @@ -3,6 +3,12 @@ import Foundation
  
  public struct BackgroundTaskConstants {
@@ -138,10 +138,10 @@ index 39478bb..4327cca 100644
    public static let EVENT_PERFORM_WORK = "onPerformWork"
    public static let EVENT_WORK_DONE = "onWorkDone"
  
-diff --git a/node_modules/expo-background-task/ios/BackgroundTaskScheduler.swift b/node_modules/expo-background-task/ios/BackgroundTaskScheduler.swift
+diff --git a/ios/BackgroundTaskScheduler.swift b/ios/BackgroundTaskScheduler.swift
 index f8d6d14..aadcbf4 100644
---- a/node_modules/expo-background-task/ios/BackgroundTaskScheduler.swift
-+++ b/node_modules/expo-background-task/ios/BackgroundTaskScheduler.swift
+--- a/ios/BackgroundTaskScheduler.swift
++++ b/ios/BackgroundTaskScheduler.swift
 @@ -112,6 +112,17 @@ public class BackgroundTaskScheduler {
      // Set up mimimum start date
      request.earliestBeginDate = Date().addingTimeInterval(intervalSeconds)
