@@ -10,6 +10,8 @@ export const getDB = () => {
   return db;
 };
 
+export const isDBSet = () => db !== undefined;
+
 export const setDB = (newDB: IDatabase) => {
   db = newDB;
 };

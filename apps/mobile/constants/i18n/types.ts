@@ -205,6 +205,11 @@ export interface LangSettings {
     displayLanguage: string;
     password: string;
     about: string;
+    pushNotifications: string;
+  };
+  pushNotifications: {
+    on: string;
+    off: string;
   };
   // general
   general: {
@@ -294,6 +299,13 @@ export interface LangNotifications {
   sendTransactionMultiple: string;
   receiveTransaction: string;
   noTransactions: { title: string; subTitle: string };
+  push: {
+    channelName: string;
+    received: { title: string };
+    sent: { title: string };
+    sendFailed: { title: string };
+    summary: { title: string; description: string };
+  };
 }
 
 export interface LangBanner {
@@ -315,7 +327,7 @@ export interface LangBottomTabs {
 
 export interface LangTransactions {
   transactionStatus: {
-   send: {
+    send: {
       failed: string;
       pending: string;
       success: string;

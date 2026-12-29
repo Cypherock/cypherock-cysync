@@ -177,7 +177,8 @@
     "settings": {
       "displayLanguage": "Anzeigesprache",
       "password": "App-Einstellungen",
-      "about": "Über"
+      "about": "Über",
+      "pushNotifications": "Push-Benachrichtigungen"
     },
     "general": {
       "heading": "Allgemein",
@@ -256,6 +257,10 @@
     },
     "passwordRemoved": {
       "title": "Passwort erfolgreich entfernt"
+    },
+    "pushNotifications": {
+      "on": "Ein",
+      "off": "Aus"
     }
   },
   "notifications": {
@@ -266,6 +271,22 @@
     "noTransactions": {
       "title": "All caught up",
       "subTitle": "No new transactions to show"
+    },
+    "push": {
+      "channelName": "Transaktionen",
+      "received": {
+        "title": "Transaktion empfangen"
+      },
+      "sent": {
+        "title": "Transaktion gesendet"
+      },
+      "sendFailed": {
+        "title": "Transaktion fehlgeschlagen"
+      },
+      "summary": {
+        "title": "Neue Wallet-Aktivität",
+        "description": "${count} neue Transaktionen in Ihren Wallets"
+      }
     }
   },
   "banner": {
@@ -283,7 +304,7 @@
     "settings": "Einstellungen"
   },
   "transactions": {
-   "transactionStatus": {
+    "transactionStatus": {
       "send": {
         "failed": "Send Failed",
         "pending": "Sending",

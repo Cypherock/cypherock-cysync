@@ -63,7 +63,10 @@
           }
         }
       ],
-      "expo-web-browser"
+      "expo-web-browser",
+      "expo-background-task",
+      "./plugins/withBackgroundRefresh",
+      "expo-notifications"
     ],
     "experiments": {
       "typedRoutes": true

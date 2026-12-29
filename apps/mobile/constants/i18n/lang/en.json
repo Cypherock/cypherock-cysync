@@ -177,7 +177,8 @@
     "settings": {
       "displayLanguage": "Display Language",
       "password": "Password",
-      "about": "About"
+      "about": "About",
+      "pushNotifications": "Push Notifications"
     },
     "general": {
       "heading": "General",
@@ -244,7 +245,7 @@
         "minDigit": "Minimum 1 digit",
         "minUppercase": "Minimum 1 uppercase character",
         "minSpecialChar": "Minimum 1 special character (!@#$%^&*)"
-      } 
+      }
     },
     "newPasswordAdded": {
       "title": "New Password added successfully",
@@ -256,6 +257,10 @@
     },
     "passwordRemoved": {
       "title": "Password removed successfully"
+    },
+    "pushNotifications": {
+      "on": "On",
+      "off": "Off"
     }
   },
   "notifications": {
@@ -266,6 +271,22 @@
     "noTransactions": {
       "title": "All caught up",
       "subTitle": "No new transactions to show"
+    },
+    "push": {
+      "channelName": "Transactions",
+      "received": {
+        "title": "Transaction received"
+      },
+      "sent": {
+        "title": "Transaction sent"
+      },
+      "sendFailed": {
+        "title": "Transaction failed"
+      },
+      "summary": {
+        "title": "New wallet activity",
+        "description": "${count} new transactions in your wallets"
+      }
     }
   },
   "banner": {

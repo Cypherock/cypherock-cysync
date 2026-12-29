@@ -1,0 +1,191 @@
+diff --git a/node_modules/expo-background-task/android/src/main/java/expo/modules/backgroundtask/BackgroundTaskScheduler.kt b/node_modules/expo-background-task/android/src/main/java/expo/modules/backgroundtask/BackgroundTaskScheduler.kt
+index f94e78a..dae38fc 100644
+--- a/node_modules/expo-background-task/android/src/main/java/expo/modules/backgroundtask/BackgroundTaskScheduler.kt
++++ b/node_modules/expo-background-task/android/src/main/java/expo/modules/backgroundtask/BackgroundTaskScheduler.kt
+@@ -79,6 +79,19 @@ object BackgroundTaskScheduler {
+       return false
+     }
+ 
++    // Backport of expo/expo#51442 / #44663 (fixed in expo-background-task 58):
++    // during a headless start the task consumer registers again while this
++    // unique worker is executing, and replacing it here cancelled the very run
++    // that started the app.
++    val existingWorkInfo = getWorkerInfo(context)
++    if (
++      cancelExisting &&
++      (existingWorkInfo?.state == WorkInfo.State.ENQUEUED || existingWorkInfo?.state == WorkInfo.State.RUNNING)
++    ) {
++      Log.d(TAG, "Worker is already scheduled, skipping cancel-and-replace scheduling.")
++      return true
++    }
++
+     // Stop the current worker (if any)
+     if (cancelExisting) {
+       stopWorker(context)
+@@ -248,7 +261,9 @@ object BackgroundTaskScheduler {
+ 
+     return try {
+       val workInfos = workManager.getWorkInfosForUniqueWork(WORKER_IDENTIFIER).await()
+-      return workInfos.firstOrNull()
++      // APPEND keeps finished runs in the unique work, in no fixed order.
++      return workInfos.firstOrNull { it.state == WorkInfo.State.RUNNING || it.state == WorkInfo.State.ENQUEUED }
++        ?: workInfos.firstOrNull()
+     } catch (e: Exception) {
+       Log.d(TAG, "Calling getWorkInfosForUniqueWork failed with error " + e.message)
+       null
+diff --git a/node_modules/expo-background-task/ios/BackgroundTaskAppDelegate.swift b/node_modules/expo-background-task/ios/BackgroundTaskAppDelegate.swift
+index 14d9e93..b6616aa 100644
+--- a/node_modules/expo-background-task/ios/BackgroundTaskAppDelegate.swift
++++ b/node_modules/expo-background-task/ios/BackgroundTaskAppDelegate.swift
+@@ -8,27 +8,12 @@ public class BackgroundTaskAppDelegateSubscriber: ExpoAppDelegateSubscriber {
+   public func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+     if BackgroundTaskScheduler.supportsBackgroundTasks() {
+       BGTaskScheduler.shared.register(forTaskWithIdentifier: BackgroundTaskConstants.BackgroundWorkerIdentifier, using: nil) { task in
+-        log.debug("Expo Background Tasks - starting background work")
+-
+-        // Set up expiration handler
+-        task.expirationHandler = { ()
+-          log.warn("Expo Background Tasks - task expired")
+-          // Send message to Expo module
+-          NotificationCenter.default.post(name: onTasksExpiredNotification, object: self, userInfo: [:])
+-          task.setTaskCompleted(success: false)
+-          self.reschedule()
+-        }
+-
+-        // Let's find the task service implementation and call the runTasks(withReason)
+-        if let taskService = ModuleRegistryProvider.singletonModules().first(where: { $0 is EXTaskServiceInterface }) as? EXTaskServiceInterface {
+-          taskService.runTasks(with: EXTaskLaunchReasonBackgroundTask, userInfo: nil, completionHandler: { _ in
+-            // Mark iOS task as finished - this is important so that we can continue calling it
+-            task.setTaskCompleted(success: true)
+-            self.reschedule()
+-          })
+-        } else {
+-          task.setTaskCompleted(success: false)
+-          log.error("Expo Background Tasks: Could not find TaskService module")
++        self.perform(task)
++      }
++      // Registering an identifier Info.plist does not list throws.
++      if BackgroundTaskScheduler.refreshPermitted() {
++        BGTaskScheduler.shared.register(forTaskWithIdentifier: BackgroundTaskConstants.BackgroundRefreshIdentifier, using: nil) { task in
++          self.perform(task)
+         }
+       }
+ 
+@@ -39,6 +24,49 @@ public class BackgroundTaskAppDelegateSubscriber: ExpoAppDelegateSubscriber {
+     return true
+   }
+ 
++  private func perform(_ task: BGTask) {
++    log.debug("Expo Background Tasks - starting background work")
++
++    // Cypherock: the task is completed once, by whichever comes first: the
++    // JS tasks finishing, or a short deadline after iOS takes the time back.
++    var completed = false
++    let complete: (Bool) -> Void = { success in
++      DispatchQueue.main.async {
++        if completed { return }
++        completed = true
++        // Mark iOS task as finished - this is important so that we can continue calling it
++        task.setTaskCompleted(success: success)
++        self.reschedule()
++      }
++    }
++
++    // Set up expiration handler
++    task.expirationHandler = { ()
++      log.warn("Expo Background Tasks - task expired")
++      // Send message to Expo module
++      NotificationCenter.default.post(name: onTasksExpiredNotification, object: self, userInfo: [:])
++      // Cypherock: iOS allows a few seconds from here. Completing at once, as
++      // this did, ended the task before JS heard the message above, so a
++      // task could never stop, save and report that it was cut short.
++      DispatchQueue.main.asyncAfter(deadline: .now() + BackgroundTaskConstants.ExpirationGraceSeconds) {
++        complete(false)
++      }
++    }
++
++    // Let's find the task service implementation and call the runTasks(withReason)
++    if let taskService = ModuleRegistryProvider.singletonModules().first(where: { $0 is EXTaskServiceInterface }) as? EXTaskServiceInterface {
++      // Cypherock: tasks are told which kind of run this is, since an app
++      // refresh gets about 30 seconds and a processing run far longer.
++      let kind = task is BGAppRefreshTask ? "refresh" : "processing"
++      taskService.runTasks(with: EXTaskLaunchReasonBackgroundTask, userInfo: ["kind": kind], completionHandler: { _ in
++        complete(true)
++      })
++    } else {
++      complete(false)
++      log.error("Expo Background Tasks: Could not find TaskService module")
++    }
++  }
++
+   private func reschedule() {
+     // Reschedule
+     Task {
+diff --git a/node_modules/expo-background-task/ios/BackgroundTaskConstants.swift b/node_modules/expo-background-task/ios/BackgroundTaskConstants.swift
+index 39478bb..4327cca 100644
+--- a/node_modules/expo-background-task/ios/BackgroundTaskConstants.swift
++++ b/node_modules/expo-background-task/ios/BackgroundTaskConstants.swift
+@@ -3,6 +3,12 @@ import Foundation
+ 
+ public struct BackgroundTaskConstants {
+   public static let BackgroundWorkerIdentifier = "com.expo.modules.backgroundtask.processing"
++  // Cypherock: iOS rarely runs a processing task (in practice, overnight on
++  // the charger), so the same work is also requested as an app refresh,
++  // which runs far more often but only for about 30 seconds.
++  public static let BackgroundRefreshIdentifier = "com.expo.modules.backgroundtask.refresh"
++  // Cypherock: how long JS gets to stop and save after iOS expires a task.
++  public static let ExpirationGraceSeconds: TimeInterval = 2
+   public static let EVENT_PERFORM_WORK = "onPerformWork"
+   public static let EVENT_WORK_DONE = "onWorkDone"
+ 
+diff --git a/node_modules/expo-background-task/ios/BackgroundTaskScheduler.swift b/node_modules/expo-background-task/ios/BackgroundTaskScheduler.swift
+index f8d6d14..aadcbf4 100644
+--- a/node_modules/expo-background-task/ios/BackgroundTaskScheduler.swift
++++ b/node_modules/expo-background-task/ios/BackgroundTaskScheduler.swift
+@@ -112,6 +112,17 @@ public class BackgroundTaskScheduler {
+     // Set up mimimum start date
+     request.earliestBeginDate = Date().addingTimeInterval(intervalSeconds)
+ 
++    if refreshPermitted() {
++      let refresh = BGAppRefreshTaskRequest(identifier: BackgroundTaskConstants.BackgroundRefreshIdentifier)
++      refresh.earliestBeginDate = request.earliestBeginDate
++      do {
++        try BGTaskScheduler.shared.submit(refresh)
++      } catch {
++        // The processing request below still stands.
++        print("Background Task: could not schedule the app refresh: \(error.localizedDescription)")
++      }
++    }
++
+     do {
+       try BGTaskScheduler.shared.submit(request)
+     } catch let error as BGTaskScheduler.Error {
+@@ -137,6 +148,7 @@ public class BackgroundTaskScheduler {
+    */
+   public static func stopWorker() async {
+     BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: BackgroundTaskConstants.BackgroundWorkerIdentifier)
++    BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: BackgroundTaskConstants.BackgroundRefreshIdentifier)
+   }
+ 
+   /**
+@@ -144,7 +156,19 @@ public class BackgroundTaskScheduler {
+    */
+   public static func isWorkerRunning() async -> Bool {
+     let requests = await BGTaskScheduler.shared.pendingTaskRequests()
+-    return requests.contains(where: { $0.identifier == BackgroundTaskConstants.BackgroundWorkerIdentifier })
++    return requests.contains(where: {
++      $0.identifier == BackgroundTaskConstants.BackgroundWorkerIdentifier ||
++        $0.identifier == BackgroundTaskConstants.BackgroundRefreshIdentifier
++    })
++  }
++
++  /**
++   True when Info.plist lists the app-refresh identifier (the app's config
++   plugin adds it, with the "fetch" background mode).
++   */
++  public static func refreshPermitted() -> Bool {
++    let permitted = Bundle.main.object(forInfoDictionaryKey: "BGTaskSchedulerPermittedIdentifiers") as? [String]
++    return permitted?.contains(BackgroundTaskConstants.BackgroundRefreshIdentifier) ?? false
+   }
+ 
+   /**

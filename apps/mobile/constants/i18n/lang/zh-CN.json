@@ -177,7 +177,8 @@
     "settings": {
       "displayLanguage": "显示语言",
       "password": "应用设置",
-      "about": "关于"
+      "about": "关于",
+      "pushNotifications": "推送通知"
     },
     "general": {
       "heading": "通用",
@@ -256,6 +257,10 @@
     },
     "passwordRemoved": {
       "title": "密码已成功移除"
+    },
+    "pushNotifications": {
+      "on": "开",
+      "off": "关"
     }
   },
   "notifications": {
@@ -266,6 +271,22 @@
     "noTransactions": {
       "title": "All caught up",
       "subTitle": "No new transactions to show"
+    },
+    "push": {
+      "channelName": "交易",
+      "received": {
+        "title": "已收到交易"
+      },
+      "sent": {
+        "title": "交易已发送"
+      },
+      "sendFailed": {
+        "title": "交易失败"
+      },
+      "summary": {
+        "title": "钱包有新动态",
+        "description": "您的钱包中有 ${count} 笔新交易"
+      }
     }
   },
   "banner": {

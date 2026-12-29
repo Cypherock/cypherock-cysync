@@ -3,14 +3,12 @@ import {
   Card,
   Container,
   NotificationItem,
-  parseLangTemplate,
   ScreenContainer,
   TransactionType,
   Typography,
 } from '@/components/ui';
 import NoDataScreen from '@/components/ui/molecules/NoDataScreen';
 import {
-  ILangState,
   selectLanguage,
   selectNotifications,
   selectUnHiddenAccounts,
@@ -22,15 +20,9 @@ import {
   markAllTransactionNotificationRead,
   markTransactionNotificationClicked,
 } from '@/actions';
-import {
-  IAccount,
-  ITransaction,
-  IWallet,
-  TransactionStatus,
-  TransactionTypeMap,
-} from '@cypherock/db-interfaces';
+import { ITransaction, TransactionStatus } from '@cypherock/db-interfaces';
 import { getDisplayTransactionType } from '@/utils/transactions';
-import { getDefaultUnit, getParsedAmount } from '@cypherock/coin-support-utils';
+import { getNotificationText } from '@/utils/notificationText';
 import { router, useNavigation } from 'expo-router';
 import { useHistoryContext } from '@/contexts/useHistoryContext';
 import { useTransactions } from '@/hooks';
@@ -50,62 +42,6 @@ const selector = createSelector(
   }),
 );
 
-const getNotificationText = (params: {
-  txn: ITransaction;
-  wallets: IWallet[];
-  accounts: IAccount[];
-  lang: ILangState;
-}): string => {
-  const { txn, wallets, accounts, lang } = params;
-
-  const { amount, unit } = getParsedAmount({
-    coinId: txn.parentAssetId,
-    assetId: txn.assetId,
-    unitAbbr: getDefaultUnit(txn.parentAssetId, txn.assetId).abbr,
-    amount: txn.amount,
-  });
-
-  const account = accounts.find(
-    a =>
-      (txn.parentAccountId && a.__id === txn.parentAccountId) ||
-      txn.accountId === a.__id,
-  );
-
-  const vars = {
-    amount,
-    unit: unit.abbr,
-    address: txn.outputs[0]?.address,
-    walletName: wallets.find(w => w.__id === txn.walletId)?.name,
-    accountName: account?.name,
-    type: getDisplayTransactionType(txn, lang.strings).toLowerCase(),
-  };
-
-  if (txn.type === TransactionTypeMap.send) {
-    if (txn.outputs.length > 1) {
-      return parseLangTemplate(
-        lang.strings.notifications.sendTransactionMultiple,
-        vars,
-      ) as string;
-    }
-
-    return parseLangTemplate(
-      lang.strings.notifications.sendTransaction,
-      vars,
-    ) as string;
-  }
-
-  const receiveStr = parseLangTemplate(
-    lang.strings.notifications.receiveTransaction,
-    vars,
-  ) as string;
-
-  if (account?.derivationScheme) {
-    return `${receiveStr} [${account.derivationScheme.toUpperCase()}]`;
-  }
-
-  return receiveStr;
-};
-
 interface NotificationRowData {
   isGroupHeader?: boolean;
   groupText?: string;
@@ -123,7 +59,7 @@ const MAX_NOTIFICATIONS_TO_SHOW = 15;
 export default function Notification() {
   const { lang, wallets, accounts, transactions, unreadTransactions } =
     useAppSelector(selector);
-  const { displayedData } = useTransactions();
+  const { displayedData, findRow } = useTransactions();
   const { setSelectedTransaction, setFrom } = useHistoryContext();
   const navigation = useNavigation();
   const [notificationClicked, setNotificationClicked] = useState(false);
@@ -138,7 +74,7 @@ export default function Notification() {
   };
 
   const onNotificationClick = (t: NotificationRowData) => {
-    const transaction = displayedData.find(p => p.id === t.id);
+    const transaction = findRow(t.id);
     setSelectedTransaction(transaction);
     setFrom('/notification');
     setNotificationClicked(true);
@@ -160,7 +96,12 @@ export default function Notification() {
             size={12}
           />
         ),
-        description: getNotificationText({ txn: t, lang, wallets, accounts }),
+        description: getNotificationText({
+          txn: t,
+          strings: lang.strings,
+          wallets,
+          accounts,
+        }),
         time: formatDate(t.timestamp, 'h:mm a'),
         txn: t,
       }));
@@ -208,7 +149,7 @@ export default function Notification() {
         icon={item.assetIcon}
         info={getNotificationText({
           txn: item.txn,
-          lang,
+          strings: lang.strings,
           accounts,
           wallets,
         })}

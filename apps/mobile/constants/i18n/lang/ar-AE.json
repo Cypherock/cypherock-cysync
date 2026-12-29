@@ -177,7 +177,8 @@
     "settings": {
       "displayLanguage": "لغة العرض",
       "password": "إعدادات التطبيق",
-      "about": "حول"
+      "about": "حول",
+      "pushNotifications": "الإشعارات الفورية"
     },
     "general": {
       "heading": "عام",
@@ -256,6 +257,10 @@
     },
     "passwordRemoved": {
       "title": "تمت إزالة كلمة المرور بنجاح"
+    },
+    "pushNotifications": {
+      "on": "مفعّلة",
+      "off": "متوقفة"
     }
   },
   "notifications": {
@@ -266,6 +271,22 @@
     "noTransactions": {
       "title": "All caught up",
       "subTitle": "No new transactions to show"
+    },
+    "push": {
+      "channelName": "المعاملات",
+      "received": {
+        "title": "تم استلام معاملة"
+      },
+      "sent": {
+        "title": "تم إرسال معاملة"
+      },
+      "sendFailed": {
+        "title": "فشلت المعاملة"
+      },
+      "summary": {
+        "title": "نشاط جديد في المحفظة",
+        "description": "${count} معاملات جديدة في محافظك"
+      }
     }
   },
   "banner": {

@@ -9,14 +9,71 @@ import {
   CurrencyIcon,
 } from '@/components/ui';
 import Entypo from '@expo/vector-icons/Entypo';
-import { router } from 'expo-router';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import * as Notifications from 'expo-notifications';
+import { router, useFocusEffect } from 'expo-router';
 import { useAppSelector } from '@/store';
 import { selectLanguage } from '@/store/lang';
-import React from 'react';
+import { syncTransactionAlertsTaskRegistration } from '@/bgTasks/transactionAlertsTask';
+import React, { useCallback, useEffect, useState } from 'react';
+import { AppState, Linking } from 'react-native';
+
+type PushPermission = 'on' | 'off' | 'blocked';
+
+const readPermission = async (): Promise<PushPermission> => {
+  const current = await Notifications.getPermissionsAsync();
+  if (current.granted) return 'on';
+  return current.canAskAgain ? 'off' : 'blocked';
+};
+
+/**
+ * The OS owns the notification permission, so the row shows its real state:
+ * it asks while it still can, and otherwise opens the phone's settings (an
+ * app cannot revoke its own permission).
+ */
+const usePushPermission = () => {
+  const [permission, setPermission] = useState<PushPermission>();
+
+  const refresh = useCallback(() => {
+    readPermission()
+      .then(setPermission)
+      .catch(() => setPermission('off'));
+  }, []);
+
+  useFocusEffect(refresh);
+
+  // Coming back from the phone's settings is the only way the permission
+  // changes behind the app's back.
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') refresh();
+    });
+    return () => subscription.remove();
+  }, [refresh]);
+
+  const toggle = async () => {
+    if (permission === undefined) return;
+    if (permission !== 'off') {
+      await Linking.openSettings();
+      return;
+    }
+    try {
+      await Notifications.requestPermissionsAsync({
+        ios: { allowAlert: true, allowBadge: true, allowSound: true },
+      });
+    } finally {
+      refresh();
+      void syncTransactionAlertsTaskRegistration();
+    }
+  };
+
+  return { permission, toggle };
+};
 
 export default function Settings() {
   const { strings } = useAppSelector(selectLanguage);
   const settingsStrings = strings.settings.settings;
+  const { permission, toggle } = usePushPermission();
 
   return (
     <ScreenContainer>
@@ -67,6 +124,27 @@ export default function Settings() {
             <Entypo name="chevron-small-right" size={16} color="white" />
           }
           onPress={() => router.push('/settings/app')}
+        />
+        <Seperator />
+        <InteractiveItem
+          leftIcon={
+            <Ionicons
+              name="notifications-outline"
+              size={14}
+              color="white"
+              style={{ marginRight: 8 }}
+            />
+          }
+          text={settingsStrings.pushNotifications}
+          rightText={
+            permission === undefined
+              ? undefined
+              : permission === 'on'
+                ? strings.settings.pushNotifications.on
+                : strings.settings.pushNotifications.off
+          }
+          disabled={permission === undefined}
+          onPress={toggle}
         />
         <Seperator />
         <InteractiveItem

@@ -1,6 +1,6 @@
 {
   "name": "@cypherock/cysync-mobile",
-  "main": "expo-router/entry",
+  "main": "index.js",
   "version": "0.1.23",
   "scripts": {
     "start": "expo start",
@@ -13,7 +13,8 @@
     "pretty": "prettier --write \"./**/*.ts?(x)\" \"tests/**/*.ts?(x)\"",
     "pretty:check": "prettier --check \"./**/*.ts?(x)\" \"tests/**/*.ts?(x)\"",
     "eas-build-pre-install": "bash ../../scripts/eas-pre-install.sh",
-    "eas-build-post-install": "node ../../scripts/prebuild-mobile.js"
+    "eas-build-post-install": "node ../../scripts/prebuild-mobile.js",
+    "postinstall": "patch-package"
   },
   "jest": {
     "preset": "jest-expo"
@@ -63,6 +64,7 @@
     "ethers": "^6.7.0",
     "expo": "54",
     "expo-asset": "~12.0.13",
+    "expo-background-task": "~1.0.10",
     "expo-blur": "~15.0.8",
     "expo-build-properties": "~1.0.10",
     "expo-camera": "~17.0.10",
@@ -76,12 +78,14 @@
     "expo-linear-gradient": "~15.0.8",
     "expo-linking": "~8.0.12",
     "expo-network": "~8.0.8",
+    "expo-notifications": "~0.32.17",
     "expo-router": "~6.0.23",
     "expo-secure-store": "~15.0.8",
     "expo-splash-screen": "~31.0.13",
     "expo-status-bar": "~3.0.9",
     "expo-symbols": "~1.0.8",
     "expo-system-ui": "~6.0.9",
+    "expo-task-manager": "~14.0.9",
     "expo-web-browser": "~15.0.11",
     "https-browserify": "^1.0.0",
     "immer": "9.0.21",
@@ -91,6 +95,7 @@
     "node-libs-react-native": "^1.2.1",
     "os-browserify": "^0.3.0",
     "pako": "^2.1.0",
+    "patch-package": "^8.0.1",
     "path-browserify": "^1.0.1",
     "react": "19.1.0",
     "react-dom": "19.1.0",
@@ -143,5 +148,14 @@
     "react-test-renderer": "19.0.0",
     "typescript": "^5.8.3"
   },
-  "private": true
+  "private": true,
+  "expo": {
+    "autolinking": {
+      "android": {
+        "buildFromSource": [
+          "expo-background-task"
+        ]
+      }
+    }
+  }
 }

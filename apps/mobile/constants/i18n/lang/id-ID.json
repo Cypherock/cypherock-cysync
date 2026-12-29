@@ -177,7 +177,8 @@
     "settings": {
       "displayLanguage": "Bahasa Tampilan",
       "password": "Pengaturan Aplikasi",
-      "about": "Tentang"
+      "about": "Tentang",
+      "pushNotifications": "Notifikasi Push"
     },
     "general": {
       "heading": "Umum",
@@ -256,6 +257,10 @@
     },
     "passwordRemoved": {
       "title": "Kata sandi berhasil dihapus"
+    },
+    "pushNotifications": {
+      "on": "Aktif",
+      "off": "Nonaktif"
     }
   },
   "notifications": {
@@ -266,6 +271,22 @@
     "noTransactions": {
       "title": "All caught up",
       "subTitle": "No new transactions to show"
+    },
+    "push": {
+      "channelName": "Transaksi",
+      "received": {
+        "title": "Transaksi diterima"
+      },
+      "sent": {
+        "title": "Transaksi terkirim"
+      },
+      "sendFailed": {
+        "title": "Transaksi gagal"
+      },
+      "summary": {
+        "title": "Aktivitas dompet baru",
+        "description": "${count} transaksi baru di dompet Anda"
+      }
     }
   },
   "banner": {
@@ -283,7 +304,7 @@
     "settings": "Pengaturan"
   },
   "transactions": {
-       "transactionStatus": {
+    "transactionStatus": {
       "send": {
         "failed": "Send Failed",
         "pending": "Sending",
