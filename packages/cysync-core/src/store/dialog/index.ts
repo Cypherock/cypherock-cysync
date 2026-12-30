@@ -119,6 +119,9 @@ const initialState: IDialogState = {
   inheritanceEditReminderTime: {
     isOpen: false,
   },
+  inheritanceBilling: {
+    isOpen: false,
+  },
   inheritanceEditUserDetails: {
     isOpen: false,
   },

@@ -22,6 +22,7 @@ export interface DetailsCardProps extends UtilsProps {
   headerOnly?: boolean;
   fields?: DetailField[];
   footer?: DetailField;
+  actions?: ReactNode;
   text?: string;
   $backgroundType?: BackgroundType;
 }
@@ -88,6 +89,7 @@ export const DetailsCard: FC<DetailsCardProps> = ({
   headerOnly,
   fields,
   footer,
+  actions,
   text,
   ...rest
 }) => {
@@ -102,7 +104,7 @@ export const DetailsCard: FC<DetailsCardProps> = ({
         trailing={headerTrailing}
         centerText={headerOnly}
       />
-      {(fields || footer || text) && (
+      {(fields || footer || actions || text) && (
         <Flex direction="column" mb={2}>
           <Divider
             variant="horizontal"
@@ -121,6 +123,7 @@ export const DetailsCard: FC<DetailsCardProps> = ({
               <FieldDisplay {...footer} $withBackground />
             </Flex>
           )}
+          {actions && <Flex mt={3}>{actions}</Flex>}
           {text && (
             <Typography
               color="muted"
@@ -145,6 +148,7 @@ DetailsCard.defaultProps = {
   headerOnly: false,
   fields: undefined,
   footer: undefined,
+  actions: undefined,
   text: undefined,
   $backgroundType: undefined,
 };

@@ -239,6 +239,7 @@ export const TimerSubtitle = styled.div<{
   $isExpiring: boolean;
   $isExpired: boolean;
   $isPaymentPending: boolean;
+  $color?: string;
 }>`
   font-family: 'Poppins';
   font-size: 10px;
@@ -247,8 +248,33 @@ export const TimerSubtitle = styled.div<{
   line-height: 18px;
   text-align: left;
   text-transform: uppercase;
-  color: ${({ $isExpiring, $isHover, $isExpired, $isPaymentPending, theme }) =>
+  color: ${({
+    $isExpiring,
+    $isHover,
+    $isExpired,
+    $isPaymentPending,
+    $color,
+    theme,
+  }) =>
+    $color ??
     getColor($isExpiring, $isHover, $isExpired, $isPaymentPending, theme)};
+`;
+
+export const PayNowChip = styled.button`
+  position: absolute;
+  top: 22px;
+  left: 10px;
+  padding: 2px 10px;
+  border: none;
+  border-radius: 29px;
+  font-family: 'Poppins';
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 16px;
+  color: ${({ theme }) => theme.palette.text.black};
+  cursor: pointer;
+  z-index: 1;
+  ${goldenGradient('background')};
 `;
 
 export const getWalletNameColor = (

@@ -51,6 +51,7 @@ const getSidebarVisibility = (isFirmwareBtcOnly: boolean) => ({
   onramp: window.cysyncFeatureFlags.ONRAMP,
   swap: window.cysyncFeatureFlags.SWAP && !isFirmwareBtcOnly,
   cover: window.cysyncFeatureFlags.COVER,
+  earn: !isFirmwareBtcOnly,
   affiliate: window.cysyncFeatureFlags.AFFILIATE,
 });
 
@@ -252,13 +253,15 @@ const SideBarComponent: FC = () => {
           onClick={() => navigate('inheritance')}
         />
       </RenderIf>
-      <SideBarItem
-        text="Earn"
-        Icon={EarnIcon}
-        state={getItemState(isNoWallets, getState('earn'))}
-        onClick={() => navigate('earn')}
-        extraRight={newChip}
-      />
+      <RenderIf when={visible.earn}>
+        <SideBarItem
+          text="Earn"
+          Icon={EarnIcon}
+          state={getItemState(isNoWallets, getState('earn'))}
+          onClick={() => navigate('earn')}
+          extraRight={newChip}
+        />
+      </RenderIf>
       <RenderIf when={visible.affiliate}>
         <SideBarItem
           text={strings.referAndEarn}

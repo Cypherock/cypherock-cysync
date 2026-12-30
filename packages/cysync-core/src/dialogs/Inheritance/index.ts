@@ -8,3 +8,4 @@ export * from './GoldPlanPurchase';
 export * from './EditEncryptedMessage';
 export * from './PinRecovery';
 export * from './EstateRecovery';
+export * from './Billing';

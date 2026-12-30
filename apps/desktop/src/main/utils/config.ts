@@ -4,6 +4,8 @@ import path from 'path';
 
 import { app } from 'electron';
 
+import { resolveApiUrl } from './apiUrl';
+
 import jsonConfig from '../../config';
 
 const RELEASE_NOTES_FILENAME = 'RELEASE_NOTES.md';
@@ -165,10 +167,12 @@ const getConfig = (): IConfig => {
     // These variables can be overridden from external env
     VENDOR: jsonConfig.VENDOR as any,
     LOG_LEVEL: getFromExternalEnv('LOG_LEVEL', jsonConfig.LOG_LEVEL),
-    API_CYPHEROCK: getFromExternalEnv(
-      'API_CYPHEROCK',
-      jsonConfig.API_CYPHEROCK,
-    ),
+    API_CYPHEROCK: resolveApiUrl({
+      builtIn: jsonConfig.API_CYPHEROCK,
+      external: process.env.API_CYPHEROCK,
+      isPackaged: Boolean(app?.isPackaged),
+      buildType: jsonConfig.BUILD_TYPE,
+    }),
     RELEASE_NOTES: getReleaseNotes(),
     OS: os.platform(),
     MIXPANEL_TOKEN: getFromExternalEnv(

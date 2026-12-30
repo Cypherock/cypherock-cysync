@@ -51,6 +51,7 @@ export interface LanguageStrings {
   inheritance: LangInheritance;
   inheritanceSilverPlanPurchase: LangInheritanceSilverPlanPurchase;
   inheritanceGoldPlanPurchase: LangInheritanceGoldPlanPurchase;
+  inheritanceBilling: LangInheritanceBilling;
   swap: LangSwap;
   buySell: LangBuySell;
   buySell2: LangBuySell2;
@@ -135,6 +136,12 @@ interface LangDashboard {
     gold: string;
     hours: string;
     setupCover: string;
+    renews: string;
+    expires: string;
+    failed: string;
+    days: string;
+    daysLeft: string;
+    payNow: string;
   };
 }
 
@@ -1808,6 +1815,8 @@ interface LangInheritance {
     walletDetails: {
       createdOn: string;
       expiringOn: string;
+      renewsOn: string;
+      expiresOn: string;
       reminderPeriodField: {
         label: string;
         input: string;
@@ -1982,6 +1991,220 @@ interface LangInheritanceSilverPlanPurchase {
       title: string;
       subtext: string;
     };
+  };
+}
+
+interface LangInheritanceBilling {
+  checkout: {
+    title: string;
+    subtext: string;
+    card: {
+      title: string;
+      brands: string;
+      durationLabel: string;
+      durationSubtext: string;
+      year: string;
+      years: string;
+      approximateDate: string;
+      totalLabel: string;
+      totalSubtext: string;
+      autoRenew: {
+        title: string;
+        onNote: string;
+        offNote: string;
+      };
+      button: string;
+      retryButton: string;
+      footnote: string;
+    };
+    otherWays: string;
+    code: {
+      title: string;
+      subtitle: string;
+      placeholder: string;
+      applied: string;
+      apply: string;
+      durationLabel: string;
+      durationValue: string;
+      error: {
+        heading: string;
+        subtext: string;
+        differentPlanSubtext: string;
+      };
+    };
+    crypto: {
+      title: string;
+      subtitle: string;
+      trailing: string;
+    };
+    failed: {
+      title: string;
+      subtext: string;
+    };
+    cancelled: {
+      title: string;
+      subtext: string;
+    };
+    unknown: {
+      title: string;
+      subtext: string;
+    };
+    unapplied: {
+      title: string;
+      subtext: string;
+    };
+    cardUnavailable: {
+      title: string;
+      subtext: string;
+    };
+  };
+  waiting: {
+    payment: {
+      title: string;
+      subtext: string;
+    };
+    saveCard: {
+      title: string;
+      subtext: string;
+      subtextNoDate: string;
+    };
+    rows: {
+      plan: string;
+      planWithDuration: string;
+      planGold: string;
+      total: string;
+      autoRenew: string;
+      on: string;
+      off: string;
+      chargedToday: string;
+      from: string;
+      perYear: string;
+      yearsAdded: string;
+    };
+    buttons: {
+      cancelAndGoBack: string;
+      reopenPayment: string;
+      cancel: string;
+      reopenPage: string;
+    };
+  };
+  success: {
+    title: string;
+    subtext: string;
+    activeUntil: string;
+    paidToday: string;
+    paidWithCard: string;
+    autoRenew: string;
+    autoRenewOn: string;
+    autoRenewOff: string;
+    cardNotSupported: string;
+    footnote: string;
+  };
+  offer: {
+    title: string;
+    subtext: string;
+    heading: string;
+    body: string;
+    why: string;
+    later: string;
+    buttons: {
+      maybeLater: string;
+      turnOn: string;
+    };
+  };
+  autoRenewOn: {
+    title: string;
+    subtext: string;
+    activeUntil: string;
+    card: string;
+    firstCharge: string;
+    firstChargeValue: string;
+    footnote: string;
+  };
+  card: {
+    title: string;
+    status: {
+      on: string;
+      off: string;
+      failed: string;
+      lapsed: string;
+    };
+    fields: {
+      nextCharge: string;
+      nextChargeValue: string;
+      retrying: string;
+      paymentCard: string;
+      declined: string;
+      noCard: string;
+      activeUntil: string;
+      graceEnds: string;
+      renewal: string;
+      renewalOff: string;
+      expiredOn: string;
+    };
+    actions: {
+      updateCard: string;
+      addCard: string;
+      addYears: string;
+      turnOff: string;
+      turnOn: string;
+      renew: string;
+    };
+    activeForDays: string;
+    paymentFailedLabel: string;
+  };
+  turnOff: {
+    title: string;
+    subtext: string;
+    points: string[];
+    buttons: {
+      turnOff: string;
+      keep: string;
+    };
+    done: {
+      title: string;
+      subtext: string;
+    };
+  };
+  turnOn: {
+    title: string;
+    subtext: string;
+    button: string;
+  };
+  addYears: {
+    title: string;
+    subtext: string;
+    button: string;
+    done: {
+      title: string;
+      subtext: string;
+    };
+  };
+  renew: {
+    title: string;
+    subtext: string;
+    done: {
+      title: string;
+      subtext: string;
+    };
+  };
+  updateCard: {
+    waiting: {
+      title: string;
+      subtext: string;
+    };
+    done: {
+      title: string;
+      subtext: string;
+    };
+  };
+  banner: {
+    failedTitle: string;
+    failedSubtext: string;
+    lapsedTitle: string;
+    lapsedSubtext: string;
+    updateCard: string;
+    viewPlan: string;
   };
 }
 

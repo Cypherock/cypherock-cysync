@@ -7,6 +7,7 @@ import {
   selectInheritanceWalletAuthTokens,
   updateSeedAuthTokens,
   updateWalletAuthTokens,
+  useAppDispatch,
   useAppSelector,
 } from '~/store';
 
@@ -21,6 +22,7 @@ export const useAuthTokenConfig = (props: {
   walletId: string;
   authType: AuthTokenType;
 }) => {
+  const dispatch = useAppDispatch();
   const walletAuthTokens = useAppSelector(selectInheritanceWalletAuthTokens);
   const seedAuthTokens = useAppSelector(selectInheritanceSeedAuthTokens);
 
@@ -28,7 +30,7 @@ export const useAuthTokenConfig = (props: {
     if (props.authType === 'SEED') return seedAuthTokens;
     if (props.authType === 'WALLET') return walletAuthTokens;
     return undefined;
-  }, [props.authType]);
+  }, [props.authType, seedAuthTokens, walletAuthTokens]);
 
   const authTokenConfig = useMemo(() => {
     const accessToken = authTokens?.[props.walletId]?.accessToken;
@@ -43,10 +45,12 @@ export const useAuthTokenConfig = (props: {
         refreshToken,
       };
 
-      updateAuthTokens[props.authType]({
-        walletId: props.walletId,
-        authTokens: authToken,
-      });
+      dispatch(
+        updateAuthTokens[props.authType]({
+          walletId: props.walletId,
+          authTokens: authToken,
+        }),
+      );
     };
 
     return {
@@ -56,7 +60,7 @@ export const useAuthTokenConfig = (props: {
         updateAuthToken,
       },
     };
-  }, [props]);
+  }, [props.walletId, props.authType, authTokens, dispatch]);
 
   return {
     authTokenConfig,

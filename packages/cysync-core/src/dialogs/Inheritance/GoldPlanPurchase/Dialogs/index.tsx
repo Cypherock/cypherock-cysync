@@ -10,3 +10,4 @@ export * from './Checkout';
 export * from './Message';
 export * from './Summary';
 export * from './Greeting';
+export * from './Billing';

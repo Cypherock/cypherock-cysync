@@ -92,6 +92,7 @@ import {
   closeDialog,
   selectCurrentCurrencyPriceInfos,
   selectLanguage,
+  selectLastConnectedFirmware,
   useAppDispatch,
   useAppSelector,
 } from '~/store';
@@ -248,6 +249,7 @@ export const SendDialogProvider: FC<SendDialogContextProviderProps> = ({
   providerName,
 }) => {
   const lang = useAppSelector(selectLanguage);
+  const { isFirmwareBtcOnly } = useAppSelector(selectLastConnectedFirmware);
   const dispatch = useAppDispatch();
   const { currentCurrency } = useCurrency();
   const priceInfos = useAppSelector(state =>
@@ -1050,7 +1052,10 @@ export const SendDialogProvider: FC<SendDialogContextProviderProps> = ({
   // Private send is only offered in the regular send flow (not swap, wallet
   // connect or prefilled/dapp transactions)
   const isPrivateSendAvailable =
-    source === SendFlowSource.DEFAULT && !isWalletConnectRequest && !txnData;
+    source === SendFlowSource.DEFAULT &&
+    !isWalletConnectRequest &&
+    !txnData &&
+    !isFirmwareBtcOnly;
 
   const {
     isPrivateSend,

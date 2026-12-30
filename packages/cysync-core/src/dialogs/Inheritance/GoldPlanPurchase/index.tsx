@@ -17,6 +17,7 @@ import {
 import { useAppSelector, selectLanguage } from '~/store';
 
 import {
+  InheritanceGoldPlanPurchaseDialogProps,
   InheritanceGoldPlanPurchaseDialogProvider,
   useInheritanceGoldPlanPurchaseDialog,
 } from './context';
@@ -102,8 +103,12 @@ const InheritanceGoldPlanPurchase: FC = () => {
   );
 };
 
-export const InheritanceGoldPlanPurchaseDialog = () => (
-  <InheritanceGoldPlanPurchaseDialogProvider>
+export type { InheritanceGoldPlanPurchaseDialogProps } from './context';
+
+export const InheritanceGoldPlanPurchaseDialog: FC<
+  InheritanceGoldPlanPurchaseDialogProps
+> = props => (
+  <InheritanceGoldPlanPurchaseDialogProvider {...props}>
     <InheritanceGoldPlanPurchase />
   </InheritanceGoldPlanPurchaseDialogProvider>
 );

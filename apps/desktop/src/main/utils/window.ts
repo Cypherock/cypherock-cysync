@@ -1,6 +1,7 @@
 import { app, BrowserWindow, screen, shell } from 'electron';
 
 import { config } from './config';
+import { isAllowedExternalUrl } from './externalUrl';
 import { windowUrls } from './urls';
 
 const MIN_SCREEN_WIDTH = 1440;
@@ -51,6 +52,13 @@ export const getAppWindowSize = (isLoadingWindow = false) => {
     minHeight,
     showFullscreen: isMinScreen,
   };
+};
+
+export const openExternalUrl = (url: string) => {
+  if (!isAllowedExternalUrl(url)) return false;
+
+  shell.openExternal(url);
+  return true;
 };
 
 export const fadeInWindow = (
@@ -119,7 +127,7 @@ export const createWindowAndOpenUrl = (
 
   // Make all links open with the browser, not with the application
   win.webContents.setWindowOpenHandler(({ url: urlToOpen }) => {
-    if (url.startsWith('https:')) shell.openExternal(urlToOpen);
+    openExternalUrl(urlToOpen);
     return { action: 'deny' };
   });
 

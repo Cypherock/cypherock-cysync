@@ -27,6 +27,12 @@ const lang = {
       gold: 'Gold',
       hours: 'Hours',
       setupCover: 'Setup Cypherock Cover',
+      renews: 'Renews',
+      expires: 'Expires',
+      failed: 'Failed',
+      days: 'days',
+      daysLeft: 'days left',
+      payNow: 'Pay now',
     },
   },
 };
@@ -86,5 +92,66 @@ export const PendingPayment: Story = {
   args: {
     ...Default.args,
     isPaymentPending: true,
+  },
+};
+
+const DAY = 24 * 60 * 60 * 1000;
+
+export const BillingRenews: Story = {
+  args: {
+    ...GoldPlan.args,
+    name: 'AutoRenewOn',
+    billingState: 'renews',
+    expiryDate: Date.now() + 300 * DAY,
+  },
+};
+
+export const BillingExpires: Story = {
+  args: {
+    ...GoldPlan.args,
+    name: 'AutoRenewOff',
+    billingState: 'expires',
+    expiryDate: Date.now() + 300 * DAY,
+  },
+};
+
+export const BillingExpiringSoon: Story = {
+  args: {
+    ...GoldPlan.args,
+    name: 'ExpiringSoon',
+    billingState: 'expiringSoon',
+    billingDaysLeft: 12,
+    expiryDate: Date.now() + 12 * DAY,
+  },
+};
+
+export const BillingPaymentFailed: Story = {
+  args: {
+    ...GoldPlan.args,
+    name: 'PaymentFailed',
+    billingState: 'paymentFailed',
+    billingDaysLeft: 18,
+    expiryDate: Date.now() + 18 * DAY,
+  },
+};
+
+export const BillingLapsed: Story = {
+  args: {
+    ...GoldPlan.args,
+    name: 'Lapsed',
+    isExpired: true,
+    billingState: 'lapsed',
+    expiryDate: new Date('2024-01-21').getTime(),
+  },
+};
+
+export const PendingWithPayNow: Story = {
+  args: {
+    ...GoldPlan.args,
+    name: 'NotPaidYet',
+    isPaymentPending: true,
+    onPayNow: () => {
+      // Dummy function
+    },
   },
 };

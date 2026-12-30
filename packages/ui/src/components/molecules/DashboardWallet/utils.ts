@@ -155,3 +155,63 @@ export const updateProgressAndHover = (params: {
   setProgress({ value, rotation });
   setHoverProgress({ value: hoverValue, rotation: hoverRotation });
 };
+
+export type DashboardWalletBillingState =
+  | 'renews'
+  | 'expires'
+  | 'expiringSoon'
+  | 'paymentFailed'
+  | 'lapsed';
+
+export interface DashboardWalletBillingDisplay {
+  head: string;
+  subtitle?: string;
+  color?: string;
+  textColor?: string;
+  icon?: 'expiring' | 'alert';
+}
+
+export const getBillingDisplay = (params: {
+  billingState?: DashboardWalletBillingState;
+  billingDaysLeft?: number;
+  lang: { dashboard: any };
+  theme: ThemeType;
+}): DashboardWalletBillingDisplay | undefined => {
+  const { billingState, billingDaysLeft, lang, theme } = params;
+  if (!billingState) return undefined;
+
+  const strings = lang.dashboard.wallet;
+  const days = billingDaysLeft ?? 0;
+
+  switch (billingState) {
+    case 'renews':
+      return { head: strings.renews ?? strings.expiry };
+    case 'expires':
+      return { head: strings.expires ?? strings.expiry };
+    case 'expiringSoon':
+      return {
+        head: strings.expiresIn,
+        subtitle: `${days} ${strings.days ?? ''}`.trim(),
+        color: theme.palette.text.warn,
+        textColor: theme.palette.text.warn,
+        icon: 'expiring',
+      };
+    case 'paymentFailed':
+      return {
+        head: strings.failed ?? strings.expiring,
+        subtitle: `${days} ${strings.daysLeft ?? ''}`.trim(),
+        color: theme.palette.text.error,
+        textColor: theme.palette.text.error,
+        icon: 'alert',
+      };
+    case 'lapsed':
+      return {
+        head: strings.expired,
+        color: theme.palette.muted.main,
+        textColor: theme.palette.muted.main,
+        icon: 'alert',
+      };
+    default:
+      return undefined;
+  }
+};

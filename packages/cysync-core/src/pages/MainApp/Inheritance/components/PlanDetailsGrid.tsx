@@ -1,4 +1,6 @@
 import {
+  BillingDetailsCard,
+  BillingDetailsCardProps,
   ClockIcon,
   DetailsCard,
   EmailIconSmall,
@@ -21,6 +23,8 @@ interface Wallet {
   walletName: string;
   createdOn: string;
   expiringOn: string;
+  expiryLabel?: string;
+  isExpiryDanger?: boolean;
   reminderPeriod?: number;
   onEdit: () => void;
 }
@@ -38,6 +42,7 @@ export interface InheritancePlanData {
   owner: UserDetails;
   nominees?: UserDetails[];
   executor?: UserDetails;
+  billing?: BillingDetailsCardProps;
 }
 
 export interface PlanDetailsGridProps {
@@ -93,10 +98,12 @@ export const InheritancePlanDetailsGrid: React.FC<PlanDetailsGridProps> = ({
             value: data.wallet.createdOn,
           },
           {
-            label: strings.planDetails.walletDetails.expiringOn,
+            label:
+              data.wallet.expiryLabel ??
+              strings.planDetails.walletDetails.expiringOn,
             icon: ClockIcon,
             value: data.wallet.expiringOn,
-            isDanger: true,
+            isDanger: data.wallet.isExpiryDanger ?? true,
           },
           ...(data.wallet.reminderPeriod
             ? [
@@ -110,6 +117,7 @@ export const InheritancePlanDetailsGrid: React.FC<PlanDetailsGridProps> = ({
             : []),
         ]}
       />
+      {data.billing && <BillingDetailsCard {...data.billing} />}
       <DetailsCard
         headerText={strings.planDetails.ownerDetails.title}
         fields={[

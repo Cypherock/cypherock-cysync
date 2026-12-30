@@ -13,7 +13,12 @@ import React, {
   useEffect,
 } from 'react';
 
-import { routes } from '~/constants';
+import { constants, routes, ServerErrorType } from '~/constants';
+import {
+  createInheritanceDevSessionAuthTokenConfig,
+  getInheritanceDevSessionWallet,
+} from '~/services/inheritance/devSession';
+import { AuthTokenConfig } from '~/services/utils';
 import {
   useAsync,
   useMemoReturn,
@@ -21,23 +26,47 @@ import {
   useStateWithRef,
 } from '~/hooks';
 import {
+  BILLING_REASON_CARD_COUNTRY,
+  inheritanceBillingMock,
+  inheritanceBillingService,
+  isInheritanceBillingMocked,
+  MOCK_AUTH_TOKENS,
+  MOCK_CHECKOUT_WALLET_ID,
+  InheritanceBillingSessionResponse,
+  InheritanceBillingSessionStatusResponse,
   inheritancePlanService,
   inheritanceLoginService,
   InheritanceUserTypeMap,
+  parseServerDate,
+  toPlanBilling,
+  normalizeActivationCode,
+  toStoredPlanBilling,
 } from '~/services';
 import { ReminderPeriod } from '~/services/inheritance/login/schema';
 import { selectLanguage, useAppSelector } from '~/store';
 import { getDB } from '~/utils';
 
 import {
+  GoldPlanCheckoutFailure,
+  GoldPlanPaymentMethod,
+  IGoldPlanActivationDetails,
   InheritanceGoldPlanPurchaseDialogContextInterface,
   IWalletForSelection,
 } from './types';
+import { resolvePaidPlan, toPaymentSummary } from './paidPlan';
 import { tabIndicies, useGoldPlanDialogHanlders } from './useDialogHandler';
 import { useExecutorRegistration } from './useExecutorRegistraion';
 import { useNomineeRegistration } from './useNomineeRegistration';
 
 import {
+  BillingSessionStateMap,
+  getServerPlanDates,
+  fetchPlanBilling,
+  isBillingServerError,
+  isCoverAutoRenewEnabled,
+  updateInheritancePlanBilling,
+  useBillingConfig,
+  useBillingSession,
   useEncryptMessage,
   useSession,
   useWalletAuth,
@@ -55,13 +84,48 @@ export const InheritanceGoldPlanPurchaseDialogContext: Context<InheritanceGoldPl
     {} as InheritanceGoldPlanPurchaseDialogContextInterface,
   );
 
-export interface InheritanceGoldPlanPurchaseDialogContextProviderProps {
+export interface InheritanceGoldPlanPurchaseDialogProps {
+  // Development only: opens straight at checkout against the billing mock.
+  isMockCheckout?: boolean;
+  // Development only: opens at checkout for a seeded local-server wallet.
+  devSessionWalletId?: string;
+}
+
+export interface InheritanceGoldPlanPurchaseDialogContextProviderProps
+  extends InheritanceGoldPlanPurchaseDialogProps {
   children: ReactNode;
 }
 
+const mockCheckoutWallet = {
+  __id: MOCK_CHECKOUT_WALLET_ID,
+  name: 'Mock Wallet',
+} as IWallet;
+
+const mockAuthTokenConfig: AuthTokenConfig = {
+  accessToken: MOCK_AUTH_TOKENS.accessToken,
+};
+
 export const InheritanceGoldPlanPurchaseDialogProvider: FC<
   InheritanceGoldPlanPurchaseDialogContextProviderProps
-> = ({ children }) => {
+> = ({
+  children,
+  isMockCheckout: isMockCheckoutRequested,
+  devSessionWalletId,
+}) => {
+  const [devSessionWallet] = useState(() =>
+    devSessionWalletId && isCoverAutoRenewEnabled()
+      ? getInheritanceDevSessionWallet(devSessionWalletId)
+      : undefined,
+  );
+  const [devSessionAccessToken, setDevSessionAccessToken] = useState(
+    devSessionWallet?.accessToken,
+  );
+
+  const isMockCheckout =
+    Boolean(isMockCheckoutRequested) &&
+    isInheritanceBillingMocked() &&
+    isCoverAutoRenewEnabled();
+
   const {
     onClose,
     onNext,
@@ -71,7 +135,13 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
     currentDialog,
     isDeviceRequired,
     tabs,
-  } = useGoldPlanDialogHanlders();
+  } = useGoldPlanDialogHanlders(isMockCheckout || Boolean(devSessionWallet));
+
+  // Development only: every mock checkout starts without a plan.
+  useState(() => {
+    if (isMockCheckout) inheritanceBillingMock.seed({});
+    return true;
+  });
 
   const wallets = useAppSelector(state => state.wallet.wallets);
   const lang = useAppSelector(selectLanguage);
@@ -98,7 +168,25 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
     }));
   }, [wallets, deletedWallets, plans]);
 
-  const [selectedWallet, setSelectedWallet] = useState<IWallet | undefined>();
+  const devSessionCheckoutWallet = devSessionWallet
+    ? ({
+        __id: devSessionWallet.walletId,
+        name: devSessionWallet.walletName,
+      } as IWallet)
+    : undefined;
+  const devSessionAuthTokenConfig = useMemo(
+    () =>
+      devSessionWallet && devSessionAccessToken
+        ? createInheritanceDevSessionAuthTokenConfig(
+            { ...devSessionWallet, accessToken: devSessionAccessToken },
+            setDevSessionAccessToken,
+          )
+        : undefined,
+    [devSessionWallet, devSessionAccessToken],
+  );
+  const [selectedWallet, setSelectedWallet] = useState<IWallet | undefined>(
+    isMockCheckout ? mockCheckoutWallet : devSessionCheckoutWallet,
+  );
   const [isSubmittingReminderDetails, setIsSubmittingReminderDetails] =
     useState(false);
   const [unhandledError, setUnhandledError] = useState<any>();
@@ -108,10 +196,27 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
   const [isTermsAccepted, setIsTermsAccepted] = useState(false);
   const [retryIndex, setRetryIndex] = useState(0);
   const [coupon, setCoupon, couponRef] = useStateWithRef('');
-  const [applyingCouponError, setApplyingCouponError] = useState<
-    { heading: string; subtext: string } | undefined
-  >();
+  const [applyingCouponError, setApplyingCouponError] =
+    useState<
+      InheritanceGoldPlanPurchaseDialogContextInterface['applyingCouponError']
+    >();
   const [couponDuration, setCouponDuration] = useState('');
+  const [couponExpiryDate, setCouponExpiryDate] = useState<
+    number | undefined
+  >();
+  const isAutoRenewFlow = useMemo(() => isCoverAutoRenewEnabled(), []);
+  const [paymentMethod, setPaymentMethod] =
+    useState<GoldPlanPaymentMethod>('card');
+  const [years, setYears] = useState<number>(
+    constants.inheritance.billing.defaultYears,
+  );
+  const [autoRenew, setAutoRenew] = useState(true);
+  const [checkoutFailure, setCheckoutFailure] = useState<
+    GoldPlanCheckoutFailure | undefined
+  >();
+  const [activationDetails, setActivationDetails] = useState<
+    IGoldPlanActivationDetails | undefined
+  >();
   const [reminderPeriod, setReminderPeriod] =
     useState<ReminderPeriod>('monthly');
 
@@ -222,8 +327,11 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
   const sessionIdRef = useRef<string | undefined>();
 
   const authTokenConfig = useMemo(
-    () => walletAuthService.authTokenConfig,
-    [walletAuthService],
+    () =>
+      isMockCheckout
+        ? mockAuthTokenConfig
+        : devSessionAuthTokenConfig ?? walletAuthService.authTokenConfig,
+    [walletAuthService, isMockCheckout, devSessionAuthTokenConfig],
   );
   const onRetryFuncMap = useMemo<
     Record<number, Record<number, (() => boolean) | undefined> | undefined>
@@ -244,6 +352,32 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
       [tabIndicies.message.tabNumber]: {
         [tabIndicies.message.dialogs.video]: () => true,
       },
+      ...(isAutoRenewFlow
+        ? {
+            [tabIndicies.checkout.tabNumber]: {
+              [tabIndicies.checkout.dialogs.checkout]: () => true,
+              [tabIndicies.checkout.dialogs.waiting]: () => {
+                goTo(
+                  tabIndicies.checkout.tabNumber,
+                  tabIndicies.checkout.dialogs.checkout,
+                );
+                return true;
+              },
+            },
+            [tabIndicies.success.tabNumber]: {
+              [tabIndicies.success.dialogs.success]: () => true,
+              [tabIndicies.success.dialogs.offer]: () => true,
+              [tabIndicies.success.dialogs.saveCardWaiting]: () => {
+                goTo(
+                  tabIndicies.success.tabNumber,
+                  tabIndicies.success.dialogs.offer,
+                );
+                return true;
+              },
+              [tabIndicies.success.dialogs.autoRenewOn]: () => true,
+            },
+          }
+        : {}),
     }),
     [],
   );
@@ -333,29 +467,48 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
     useAsync(setupPlanHandler, onError);
 
   const applyCouponHandler = useCallback(
-    async (_coupon: string) => {
+    async (typedCoupon: string) => {
       setApplyingCouponError(undefined);
 
       if (!authTokenConfig) return false;
 
+      const _coupon = normalizeActivationCode(typedCoupon);
+
       try {
-        const result = await inheritancePlanService.checkCoupon({
-          coupon: _coupon,
-          authTokenConfig,
-        });
+        const result = isMockCheckout
+          ? { result: await inheritanceBillingMock.checkCoupon(_coupon) }
+          : await inheritancePlanService.checkCoupon({
+              coupon: _coupon,
+              authTokenConfig,
+            });
 
         if (result.error) throw result.error;
         if (result.result.planType !== 'GOLD')
           throw { isForDifferentPlan: true };
 
         setCouponDuration(result.result?.duration ?? '');
+        setCouponExpiryDate(parseServerDate(result.result?.expiryDate));
         setCoupon(_coupon);
       } catch (error: any) {
+        // Refusals that are not about the code itself keep their own text.
+        const ownMessage = [
+          ServerErrorType.TOO_MANY_REQUESTS,
+          ServerErrorType.COUPON_EXPIRED,
+        ].find(type => isBillingServerError(error, type));
+
+        const paymentError = lang.strings.inheritance.dialog.payment.error;
+        const codeSubtext = error?.isForDifferentPlan
+          ? paymentError.differentPlanSubtext
+          : paymentError.subtext;
+        const ownText = ownMessage
+          ? lang.strings.errors.serverErrors[ownMessage]
+          : undefined;
+
         setApplyingCouponError({
-          heading: lang.strings.inheritance.dialog.payment.error.errorHeading,
-          subtext: error?.isForDifferentPlan
-            ? lang.strings.inheritance.dialog.payment.error.differentPlanSubtext
-            : lang.strings.inheritance.dialog.payment.error.subtext,
+          heading: ownText?.heading ?? paymentError.errorHeading,
+          subtext: ownText ? ownText.subtext ?? '' : codeSubtext,
+          isForDifferentPlan: Boolean(error?.isForDifferentPlan),
+          isServerRefusal: Boolean(ownText),
         });
         return false;
       }
@@ -371,6 +524,12 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
   const activateCouponHandler = useCallback(async () => {
     if (!authTokenConfig || !couponRef.current || !selectedWallet) return false;
 
+    if (isMockCheckout) {
+      const mockDates = await inheritanceBillingMock.activateCoupon();
+      setActivationDetails({ expireAt: mockDates.expireAt });
+      return true;
+    }
+
     const result = await inheritancePlanService.activate({
       coupon: couponRef.current,
       authTokenConfig,
@@ -380,16 +539,34 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
       throw result.error;
     }
 
+    const planDates = await getServerPlanDates(authTokenConfig);
+    const purchasedAt = planDates.purchasedAt ?? Date.now();
+    const activationBilling = planDates.billing;
+
     const db = getDB();
     await insertInheritancePlan(db, {
       walletId: selectedWallet.__id ?? '',
       isNominee: false,
       type: 'gold',
       walletName: selectedWallet.name,
-      purchasedAt: Date.now(),
+      purchasedAt,
       expireAt:
-        Date.now() +
-        1000 * 60 * 60 * 24 * 365 * parseInt(couponDuration.split(' ')[0], 10),
+        planDates.expireAt ??
+        purchasedAt +
+          1000 *
+            60 *
+            60 *
+            24 *
+            365 *
+            parseInt(couponDuration.split(' ')[0], 10),
+      ...(activationBilling
+        ? { billing: toStoredPlanBilling(activationBilling) }
+        : {}),
+    });
+
+    setActivationDetails({
+      expireAt: planDates.expireAt,
+      billing: activationBilling,
     });
 
     return true;
@@ -404,9 +581,181 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
 
   const removeCoupon = useCallback(() => {
     setCoupon('');
+    setCouponExpiryDate(undefined);
     resetApplyCoupon();
     resetActivateCoupon();
   }, []);
+
+  const billingConfig = useBillingConfig({
+    authTokenConfig,
+    isEnabled: isAutoRenewFlow,
+  });
+
+  const [isBillingRefused, setIsBillingRefused] = useState(false);
+  const isCardPaymentAvailable =
+    billingConfig.isCardPaymentAvailable && !isBillingRefused;
+
+  useEffect(() => {
+    if (!isCardPaymentAvailable) setPaymentMethod('code');
+  }, [isCardPaymentAvailable]);
+
+  // A server with billing switched off is not an error for the user: the
+  // activation code path still works.
+  const onBillingError = useCallback(
+    (error?: any) => {
+      if (isBillingServerError(error, ServerErrorType.BILLING_DISABLED)) {
+        setIsBillingRefused(true);
+        return;
+      }
+
+      onError(error);
+    },
+    [onError],
+  );
+
+  const onCheckoutPaid = async (
+    status: InheritanceBillingSessionStatusResponse,
+    session: InheritanceBillingSessionResponse,
+  ) => {
+    if (!selectedWallet) return;
+
+    const { purchasedAt, expireAt, billing } = await resolvePaidPlan({
+      status,
+      years: session.years ?? years,
+      fetchPlan: () => fetchPlanBilling(authTokenConfig),
+    });
+
+    if (!isMockCheckout) {
+      await insertInheritancePlan(getDB(), {
+        walletId: selectedWallet.__id ?? '',
+        isNominee: false,
+        type: 'gold',
+        walletName: selectedWallet.name,
+        purchasedAt,
+        expireAt,
+        ...(billing ? { billing: toStoredPlanBilling(billing) } : {}),
+      });
+    }
+
+    setActivationDetails({
+      expireAt,
+      billing,
+      ...toPaymentSummary(status, session),
+    });
+  };
+
+  const checkoutSession = useBillingSession({
+    authTokenConfig,
+    onError: onBillingError,
+    onPaid: onCheckoutPaid,
+  });
+
+  const startCardCheckout = useCallback(() => {
+    if (!billingConfig.isLoaded) return;
+
+    setCheckoutFailure(undefined);
+    checkoutSession.start(
+      auth =>
+        inheritanceBillingService.createCheckout({
+          years,
+          autoRenew,
+          authTokenConfig: auth,
+        }),
+      { years, amount: billingConfig.pricePerYear * years },
+    );
+  }, [
+    checkoutSession.start,
+    years,
+    autoRenew,
+    billingConfig.isLoaded,
+    billingConfig.pricePerYear,
+  ]);
+
+  useEffect(() => {
+    const { state } = checkoutSession;
+    const { checkout, success } = tabIndicies;
+
+    if (state === BillingSessionStateMap.waiting) {
+      goTo(checkout.tabNumber, checkout.dialogs.waiting);
+    } else if (state === BillingSessionStateMap.paid) {
+      goTo(success.tabNumber, success.dialogs.success);
+    } else if (
+      state === BillingSessionStateMap.expired ||
+      state === BillingSessionStateMap.cancelled
+    ) {
+      setCheckoutFailure('cancelled');
+      goTo(checkout.tabNumber, checkout.dialogs.checkout);
+    } else if (
+      state === BillingSessionStateMap.unknown ||
+      state === BillingSessionStateMap.unapplied
+    ) {
+      setCheckoutFailure(state);
+      goTo(checkout.tabNumber, checkout.dialogs.checkout);
+    }
+  }, [checkoutSession.state]);
+
+  const onSaveCardPaid = async (
+    status: InheritanceBillingSessionStatusResponse,
+  ) => {
+    if (!selectedWallet?.__id) return;
+
+    const isAutoRenewRefused = status.reason === BILLING_REASON_CARD_COUNTRY;
+    let billing = toPlanBilling(status.billing);
+    let expireAt = parseServerDate(
+      status.expiryDate ?? status.billing?.expiryDate,
+    );
+
+    if (!billing) {
+      const fetched = await fetchPlanBilling(authTokenConfig);
+      billing = fetched.billing;
+      expireAt = expireAt ?? fetched.expireAt;
+    }
+
+    await updateInheritancePlanBilling(selectedWallet.__id, {
+      billing,
+      expireAt,
+    });
+
+    setActivationDetails(details => ({
+      ...details,
+      expireAt: expireAt ?? details?.expireAt,
+      billing,
+      isAutoRenewRefused,
+    }));
+  };
+
+  const saveCardSession = useBillingSession({
+    authTokenConfig,
+    onError: onBillingError,
+    onPaid: onSaveCardPaid,
+  });
+
+  const startSaveCard = useCallback(() => {
+    saveCardSession.start(auth =>
+      inheritanceBillingService.createSetup({
+        purpose: 'enableAutoRenew',
+        authTokenConfig: auth,
+      }),
+    );
+  }, [saveCardSession.start]);
+
+  useEffect(() => {
+    const { state } = saveCardSession;
+    const { success } = tabIndicies;
+
+    if (state === BillingSessionStateMap.waiting) {
+      goTo(success.tabNumber, success.dialogs.saveCardWaiting);
+    } else if (state === BillingSessionStateMap.paid) {
+      goTo(success.tabNumber, success.dialogs.autoRenewOn);
+    } else if (
+      state === BillingSessionStateMap.expired ||
+      state === BillingSessionStateMap.cancelled ||
+      state === BillingSessionStateMap.unknown ||
+      state === BillingSessionStateMap.unapplied
+    ) {
+      goTo(success.tabNumber, success.dialogs.offer);
+    }
+  }, [saveCardSession.state]);
 
   const resetAll = useCallback(() => {
     resetSetupPlan();
@@ -415,6 +764,12 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
     setApplyingCouponError(undefined);
     setCoupon('');
     setCouponDuration('');
+    setCouponExpiryDate(undefined);
+    setCheckoutFailure(undefined);
+    setIsBillingRefused(false);
+    setActivationDetails(undefined);
+    checkoutSession.reset();
+    saveCardSession.reset();
     setSelectedWallet(undefined);
     setRetryIndex(v => v + 1);
     setIsOnSummaryPage(false);
@@ -632,12 +987,23 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
   }, [onPrevious, currentTab, currentDialog]);
 
   const onCloseCallback = useCallback(() => {
-    if (isSetupPlanCompleted || isCouponActivated) {
+    checkoutSession.reset();
+    saveCardSession.reset();
+
+    if (
+      isSetupPlanCompleted ||
+      isCouponActivated ||
+      checkoutSession.state === BillingSessionStateMap.paid
+    ) {
       navigateTo(routes.inheritance.home.path);
     }
 
     onClose();
-  }, [isSetupPlanCompleted, isCouponActivated, onClose]);
+  }, [isSetupPlanCompleted, isCouponActivated, checkoutSession.state, onClose]);
+
+  const clearCheckoutFailure = useCallback(() => {
+    setCheckoutFailure(undefined);
+  }, []);
 
   const overriddenCurrentMilestone = useMemo(
     () => (isOnSummaryPage ? tabIndicies.summary.tabNumber : undefined),
@@ -730,6 +1096,32 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
     fetchExistingDetailsFromServer,
     userDetailPrefillData,
     onNomineeOtpSubmit,
+    isAutoRenewFlow,
+    billingConfig,
+    isCardPaymentAvailable,
+    isBillingRefused,
+    paymentMethod,
+    setPaymentMethod,
+    years,
+    setYears,
+    autoRenew,
+    setAutoRenew,
+    couponExpiryDate,
+    startCardCheckout,
+    isStartingCardCheckout:
+      checkoutSession.state === BillingSessionStateMap.creating,
+    isCancellingCardCheckout: checkoutSession.isCancelling,
+    isCancellingSaveCard: saveCardSession.isCancelling,
+    reopenCardCheckout: checkoutSession.reopen,
+    cancelCardCheckout: checkoutSession.cancel,
+    checkoutFailure,
+    clearCheckoutFailure,
+    activationDetails,
+    startSaveCard,
+    isStartingSaveCard:
+      saveCardSession.state === BillingSessionStateMap.creating,
+    reopenSaveCard: saveCardSession.reopen,
+    cancelSaveCard: saveCardSession.cancel,
   });
 
   return (
@@ -737,6 +1129,11 @@ export const InheritanceGoldPlanPurchaseDialogProvider: FC<
       {children}
     </InheritanceGoldPlanPurchaseDialogContext.Provider>
   );
+};
+
+InheritanceGoldPlanPurchaseDialogProvider.defaultProps = {
+  isMockCheckout: undefined,
+  devSessionWalletId: undefined,
 };
 
 export function useInheritanceGoldPlanPurchaseDialog(): InheritanceGoldPlanPurchaseDialogContextInterface {

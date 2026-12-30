@@ -122,7 +122,10 @@ export const InheritancePlanLoginDialogProvider: FC<
     );
   }, [walletId]);
 
-  const { fetchAndUpdatePlan } = useUpdatePlanDetails({ authTokenConfig });
+  const { fetchAndUpdatePlan } = useUpdatePlanDetails({
+    authTokenConfig,
+    walletId,
+  });
 
   const fetchPlanHanlder = useCallback(async () => {
     if (!authTokenConfig) return false;

@@ -4,6 +4,7 @@ import {
   LogMethod,
   LogWithServiceAndMethod,
 } from '@cypherock/cysync-interfaces';
+import { redactForLog } from '@cypherock/cysync-utils';
 import { updateLogger } from '@cypherock/database';
 import winston from 'winston';
 
@@ -60,7 +61,11 @@ export const logWithServiceAndLevel: LogWithServiceAndMethod = (
     modifiedMessage = messageJson.message;
   }
 
-  rootLogger.log(level, modifiedMessage, modifiedMeta);
+  rootLogger.log(
+    level,
+    redactForLog(modifiedMessage),
+    redactForLog(modifiedMeta),
+  );
 };
 
 const createLogMethod =
