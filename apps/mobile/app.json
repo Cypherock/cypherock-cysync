@@ -66,6 +66,7 @@
       "expo-web-browser",
       "expo-background-task",
       "./plugins/withBackgroundRefresh",
+      "./plugins/withLocalNotificationsOnly",
       "expo-notifications"
     ],
     "experiments": {
