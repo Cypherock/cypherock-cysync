@@ -25,19 +25,18 @@ describe('resolveFeatureFlags', () => {
   };
   const packaged = { IS_PRODUCTION: 'true', VENDOR: 'default' as const };
 
-  test('turns cover auto-renewal on for its test channel build', () => {
-    const flags = resolveFeatureFlags(committed, {
-      ...packaged,
-      CHANNEL: 'inheritance-auto-renewal',
-    });
+  test('turns cover auto-renewal on for its test and pre-release builds', () => {
+    for (const CHANNEL of ['inheritance-auto-renewal', 'pre']) {
+      const flags = resolveFeatureFlags(committed, { ...packaged, CHANNEL });
 
-    expect(flags.COVER_AUTO_RENEW).toBe(true);
-    expect(flags.COVER_BILLING_MOCK).toBe(false);
-    expect(flags.COVER_DEV_SESSION).toBe(false);
+      expect(flags.COVER_AUTO_RENEW).toBe(true);
+      expect(flags.COVER_BILLING_MOCK).toBe(false);
+      expect(flags.COVER_DEV_SESSION).toBe(false);
+    }
   });
 
   test('leaves cover auto-renewal off on every other channel', () => {
-    for (const CHANNEL of ['latest', 'dev', 'pre', 'beta', 'beta2test', 'rc']) {
+    for (const CHANNEL of ['latest', 'dev', 'beta', 'beta2test', 'rc']) {
       const flags = resolveFeatureFlags(committed, { ...packaged, CHANNEL });
 
       expect(flags.COVER_AUTO_RENEW).toBe(false);
