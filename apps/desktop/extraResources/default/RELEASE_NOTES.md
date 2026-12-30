@@ -1,3 +1,11 @@
+# v2.4.13
+
+### 🚀 Features
+
+- **Cypherock Cover Card Payment:** Pay for your Gold plan with a card, directly from cySync.
+- **Cover Auto-Renewal:** Keep your Gold plan active with automatic yearly renewal. Turn it on or off at any time from your plan details.
+- **Add Years:** Extend an active Gold plan by 1 to 5 years, and see your saved card and next renewal date in plan details.
+
 # v2.4.12
 
 ### 🚀 Features

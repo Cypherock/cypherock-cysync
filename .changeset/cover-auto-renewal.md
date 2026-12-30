@@ -9,4 +9,4 @@
 '@cypherock/database': patch
 ---
 
-Adds card payment and auto-renewal for Cypherock Cover Gold plans behind a feature flag
+Adds card payment and auto-renewal for Cypherock Cover Gold plans, switched on for pre-release builds
