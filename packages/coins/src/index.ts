@@ -10,5 +10,6 @@ export * from './starknet';
 export * from './icp';
 export * from './stellar';
 export * from './sia';
+export * from './zcash';
 export * from './types';
 export * from './currencies';

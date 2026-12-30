@@ -12,4 +12,4 @@ pnpm build:parcel
 
 echo "/* eslint-disable */" > ${FOLDERPATH}/index.js
 cat scripts/dependencies/dist/index.js >> ${FOLDERPATH}/index.js
-cat parcel/index.js >> ${FOLDERPATH}/index.js
+cat parcel/worker.js >> ${FOLDERPATH}/index.js

@@ -9,8 +9,10 @@ import { StarknetSupport } from '@cypherock/coin-support-starknet';
 import { StellarSupport } from '@cypherock/coin-support-stellar';
 import { TronSupport } from '@cypherock/coin-support-tron';
 import { XrpSupport } from '@cypherock/coin-support-xrp';
+import { ZcashSupport } from '@cypherock/coin-support-zcash';
 
 import { setWalletConnect, setWalletConnectCore } from '../walletConnect';
+import { zshieldWorkerRunner } from '../zshield';
 
 export const setGlobalDependencies = () => {
   setWalletConnect((globalThis as any).WalletConnect);
@@ -29,4 +31,5 @@ export const setGlobalDependencies = () => {
   StarknetSupport.setStarknetLib((globalThis as any).starknet);
   IcpSupport.setDfinityLib((globalThis as any).dfinity);
   CantonSupport.setCantonLib((globalThis as any).cantonLib);
+  ZcashSupport.setShieldedBuilder(zshieldWorkerRunner);
 };

@@ -50,6 +50,7 @@
     "@cypherock/coin-support-sia": "workspace:^",
     "@cypherock/coin-support-starknet": "workspace:^",
     "@cypherock/coin-support-icp": "workspace:^",
+    "@cypherock/coin-support-zcash": "workspace:^",
     "@cypherock/coins": "workspace:^",
     "@cypherock/cysync-utils": "workspace:^"
   },

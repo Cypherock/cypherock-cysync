@@ -1,4 +1,5 @@
 import { updateTransaction } from '@cypherock/coin-support-utils';
+import { SHIELDED_ADDRESS as ZCASH_SHIELDED_ADDRESS } from '@cypherock/coin-support-zcash';
 import { cantonCoinList, coinFamiliesMap } from '@cypherock/coins';
 import { formatAddress } from '@cypherock/cysync-core-services';
 import {
@@ -424,6 +425,13 @@ export const HistoryDialog: FC<IHistoryDialogProps> = ({ txn: _txn }) => {
 
   const formatTxnAddress = (address: string, index: number, total: number) => {
     if (txn === undefined) return '';
+
+    if (
+      txn.familyId === coinFamiliesMap.zcash &&
+      address === ZCASH_SHIELDED_ADDRESS
+    ) {
+      return lang.strings.zcash.shieldedAddress;
+    }
 
     const formattedAddress = formatAddress({
       address,

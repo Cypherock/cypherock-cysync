@@ -159,6 +159,19 @@ const CantonAddressAndAmount: React.FC<AnaProps> = ({
   </Container>
 );
 
+// single recipient: a u1 recipient cannot share a transaction
+const ZcashAddressAndAmount: React.FC<AnaProps> = ({
+  disableInputs,
+  providerName,
+}) => (
+  <Container px={5} py="12px">
+    <SingleTransaction
+      disableInputs={disableInputs}
+      providerName={providerName}
+    />
+  </Container>
+);
+
 const defaultAnaProps = {
   disableInputs: undefined,
   providerName: undefined,
@@ -174,6 +187,7 @@ IcpAddressAndAmount.defaultProps = defaultAnaProps;
 StellarAddressAndAmount.defaultProps = defaultAnaProps;
 SiaAddressAndAmount.defaultProps = defaultAnaProps;
 CantonAddressAndAmount.defaultProps = defaultAnaProps;
+ZcashAddressAndAmount.defaultProps = defaultAnaProps;
 
 const anaInputMap: Record<CoinFamily, React.FC<any>> = {
   bitcoin: BitcoinAddressAndAmount,
@@ -187,6 +201,7 @@ const anaInputMap: Record<CoinFamily, React.FC<any>> = {
   stellar: StellarAddressAndAmount,
   sia: SiaAddressAndAmount,
   canton: CantonAddressAndAmount,
+  zcash: ZcashAddressAndAmount,
 };
 
 const getAnaComponent = (coinFamily: CoinFamily, props: AnaProps) => {

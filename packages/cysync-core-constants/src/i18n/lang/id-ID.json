@@ -3554,5 +3554,29 @@
         "refunded": "Dikembalikan"
       }
     }
+  },
+  "zcash": {
+    "transparentAddress": "Alamat transparan",
+    "shieldedAddress": "Alamat terlindungi",
+    "unsupportedUnifiedAddress": "Alamat unified ini tidak memiliki penerima terlindungi yang didukung. Minta alamat lain kepada penerima.",
+    "unsupportedAddressType": "Jenis alamat ini tidak didukung. Gunakan alamat transparan (t1) atau unified (u1) mainnet.",
+    "memo": {
+      "label": "Memo (Opsional)",
+      "placeholder": "Tambahkan memo untuk penerima",
+      "helper": "Memo tidak ditampilkan di -=DEVICE_NAME=-.",
+      "counter": "${count}/${max} byte",
+      "error": "Memo terlalu panjang. Persingkat menjadi 512 byte atau kurang."
+    },
+    "feeSuffix": " (tetap)",
+    "receiveNote": "Ini adalah alamat transparan (t1). Dana terlindungi tidak dapat diterima di sini.",
+    "errors": {
+      "buildFailed": {
+        "heading": "Tidak dapat membuat transaksi terlindungi",
+        "subtext": "Coba lagi dan jika masalah berlanjut, hubungi dukungan -=PRODUCT_NAME=-"
+      },
+      "networkUpgraded": {
+        "heading": "Jaringan Zcash diperbarui"
+      }
+    }
   }
 }

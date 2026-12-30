@@ -1,5 +1,6 @@
 import { IPreparedCantonTransaction } from '@cypherock/coin-support-canton';
 import { IPreparedIcpTransaction } from '@cypherock/coin-support-icp';
+import { IPreparedZcashTransaction } from '@cypherock/coin-support-zcash';
 import {
   IPreparedStellarTransaction,
   IStellarMemoType,
@@ -374,6 +375,21 @@ export const SummaryDialog: React.FC = () => {
       }
     }
 
+    if (selectedAccount?.familyId === coinFamiliesMap.zcash) {
+      // memo is only sent with a shielded output
+      const memo = (transaction as IPreparedZcashTransaction).computedData
+        .shieldedOutput?.memo;
+      return memo
+        ? [
+            {
+              id: `memo-${transaction.accountId}`,
+              leftText: displayText.memo,
+              rightText: memo,
+            },
+          ]
+        : [];
+    }
+
     if (selectedAccount?.familyId === coinFamiliesMap.canton) {
       const cantonTxn = transaction as IPreparedCantonTransaction;
       return cantonTxn.userInputs.outputs
@@ -401,6 +417,7 @@ export const SummaryDialog: React.FC = () => {
   };
 
   const isSingleTransaction = transaction?.userInputs.outputs.length === 1;
+  const expirationDateDetails = getExpirationDateDetails();
 
   return (
     <DialogBox width={600}>
@@ -436,8 +453,11 @@ export const SummaryDialog: React.FC = () => {
                   : []),
                 ...getFeeDetails(),
                 { isDivider: true, id: '6' },
-                ...getExpirationDateDetails(),
-                { isDivider: true, id: '7' },
+                // Zcash only: no second divider around an empty expiry row
+                ...(expirationDateDetails.length > 0 ||
+                selectedAccount?.familyId !== coinFamiliesMap.zcash
+                  ? [...expirationDateDetails, { isDivider: true, id: '7' }]
+                  : []),
                 ...getTotalAmount(),
               ]}
             />
