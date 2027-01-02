@@ -92,6 +92,7 @@ import {
   closeDialog,
   selectCurrentCurrencyPriceInfos,
   selectLanguage,
+  selectLastConnectedFirmware,
   useAppDispatch,
   useAppSelector,
 } from '~/store';
@@ -248,6 +249,7 @@ export const SendDialogProvider: FC<SendDialogContextProviderProps> = ({
   providerName,
 }) => {
   const lang = useAppSelector(selectLanguage);
+  const { isFirmwareBtcOnly } = useAppSelector(selectLastConnectedFirmware);
   const dispatch = useAppDispatch();
   const { currentCurrency } = useCurrency();
   const priceInfos = useAppSelector(state =>
@@ -1048,9 +1050,13 @@ export const SendDialogProvider: FC<SendDialogContextProviderProps> = ({
   });
 
   // Private send is only offered in the regular send flow (not swap, wallet
-  // connect or prefilled/dapp transactions)
+  // connect or prefilled/dapp transactions). The BTC only firmware doesn't
+  // support it
   const isPrivateSendAvailable =
-    source === SendFlowSource.DEFAULT && !isWalletConnectRequest && !txnData;
+    source === SendFlowSource.DEFAULT &&
+    !isWalletConnectRequest &&
+    !txnData &&
+    !isFirmwareBtcOnly;
 
   const {
     isPrivateSend,
@@ -1083,6 +1089,20 @@ export const SendDialogProvider: FC<SendDialogContextProviderProps> = ({
     onError,
     enabled: isPrivateSendAvailable,
   });
+
+  // The connected firmware can change while the dialog is open. Only go back to
+  // public send on the recipient step, where the user can see it. In the later
+  // steps a confirmed private send must fail instead of being sent publicly.
+  useEffect(() => {
+    if (currentTab === 1 && isPrivateSend && !isPrivateSendAvailable)
+      setIsPrivateSend(false);
+  }, [currentTab, isPrivateSend, isPrivateSendAvailable]);
+
+  // Support is normally checked on leaving the account step, so check it here
+  // if private send becomes available after that
+  useEffect(() => {
+    if (currentTab === 1 && isPrivateSendAvailable) verifyPrivateSendSupport();
+  }, [isPrivateSendAvailable]);
 
   // Some Canton instruments (eg. aSOL) must be broadcast within a short time of
   // being prepared, for which the server returns `validTill` with the prepared
