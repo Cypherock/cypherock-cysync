@@ -292,8 +292,8 @@ importers:
         specifier: ^0.0.37
         version: 0.0.37
       '@cypherock/sdk-core':
-        specifier: ^0.1.1
-        version: 0.1.1
+        specifier: ^0.1.3
+        version: 0.1.3
       '@cypherock/sdk-hw-hid':
         specifier: ^0.0.24
         version: 0.0.24
@@ -2336,8 +2336,8 @@ importers:
         specifier: ^0.2.0
         version: 0.2.0
       '@cypherock/sdk-core':
-        specifier: ^0.1.1
-        version: 0.1.1
+        specifier: ^0.1.3
+        version: 0.1.3
       '@cypherock/sdk-interfaces':
         specifier: ^0.0.16
         version: 0.0.16
@@ -6560,7 +6560,7 @@ packages:
     resolution: {integrity: sha512-H3ZOsM5fvbDcvTCQ7w/FZVo5e9Zox7rPpprmb9+rwCvn04kluifmyDAchk1EpHM4bR7UDvHU8NcW5+RQukU44Q==}
     dependencies:
       '@bitcoin-js/tiny-secp256k1-asmjs': 2.2.4
-      '@cypherock/sdk-core': 0.1.2
+      '@cypherock/sdk-core': 0.1.3
       '@cypherock/sdk-interfaces': 0.0.16
       '@cypherock/sdk-utils': 0.0.21
       axios: 1.10.0
@@ -6574,7 +6574,7 @@ packages:
   /@cypherock/sdk-app-canton@1.0.1:
     resolution: {integrity: sha512-1/ncoLYJqZDgcsZxadgVd+UOq4dTnqnj82Os06izPgrd4WgBUsoJqKYbzM/f7iU0X64DGIewmEtmHwYsE78ahQ==}
     dependencies:
-      '@cypherock/sdk-core': 0.1.2
+      '@cypherock/sdk-core': 0.1.3
       '@cypherock/sdk-interfaces': 0.0.16
       '@cypherock/sdk-utils': 0.0.21
       long: 5.3.2
@@ -6599,7 +6599,7 @@ packages:
   /@cypherock/sdk-app-evm@0.2.0:
     resolution: {integrity: sha512-FyRbLSAUK5G7aQMhdHyd1yq48loAKG/vryMLFbT5X0WJaR4gsMUZeWI4/3d9DW8PagZJ579Nzu6zfqV80eh8QA==}
     dependencies:
-      '@cypherock/sdk-core': 0.1.2
+      '@cypherock/sdk-core': 0.1.3
       '@cypherock/sdk-interfaces': 0.0.16
       '@cypherock/sdk-utils': 0.0.21
       bignumber.js: 9.3.0
@@ -6612,7 +6612,7 @@ packages:
   /@cypherock/sdk-app-exchange@1.2.0:
     resolution: {integrity: sha512-fOAybg+2fzqb0XEU3T9T4sT0YJ045lkREEpLcUMu6UrsANvLlyJAcMlBA4sBMpErv3zTeS+O0oeeSafXXoUJIA==}
     dependencies:
-      '@cypherock/sdk-core': 0.1.2
+      '@cypherock/sdk-core': 0.1.3
       '@cypherock/sdk-interfaces': 0.0.16
       '@cypherock/sdk-utils': 0.0.21
       long: 5.3.2
@@ -6648,7 +6648,7 @@ packages:
   /@cypherock/sdk-app-manager@0.0.37:
     resolution: {integrity: sha512-XR6EwhZayAFcuEzJD/bfT8hLktMbjGo00zxNDj83jo0VXCXmeFLh+jtOkYY+8+/HSa6ayuXJrpYBK1pGfWiqkw==}
     dependencies:
-      '@cypherock/sdk-core': 0.1.2
+      '@cypherock/sdk-core': 0.1.3
       '@cypherock/sdk-interfaces': 0.0.16
       '@cypherock/sdk-utils': 0.0.21
       axios: 1.10.0
@@ -6686,7 +6686,7 @@ packages:
   /@cypherock/sdk-app-solana@0.2.0:
     resolution: {integrity: sha512-uPKiFkZxl+v1MobjQnkYMe8dv+q4kBmGcz7FcL4vntz8cWUtXvigdasXWRyosgukA+ZRaN4lkTMtHsqM2BJ6mQ==}
     dependencies:
-      '@cypherock/sdk-core': 0.1.2
+      '@cypherock/sdk-core': 0.1.3
       '@cypherock/sdk-interfaces': 0.0.16
       '@cypherock/sdk-utils': 0.0.21
       axios: 1.10.0
@@ -6761,8 +6761,8 @@ packages:
       - debug
     dev: false
 
-  /@cypherock/sdk-core@0.1.2:
-    resolution: {integrity: sha512-kmbl2VF1j8wyulYsBkKOWaci4ikfn+srH0/U+Drlq0e3eESbSmWXNxN1/j7AL9UgXdV2ZQsSC8qROqfV7QTIIA==}
+  /@cypherock/sdk-core@0.1.3:
+    resolution: {integrity: sha512-UvjaaP0bIxcCcjhSr4BDulV19KyihNhQQeKABXMMr9NOrm8jXdF89PBo/FB7xI3gAM+U9pvRJicy4xpH4kVPNw==}
     dependencies:
       '@cypherock/sdk-interfaces': 0.0.16
       '@cypherock/sdk-utils': 0.0.21
